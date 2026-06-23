@@ -1,6 +1,7 @@
 ---
 title: "Quickstart"
 ---
+
 Get Kioku running locally in 5 minutes.
 
 <Steps>
@@ -10,17 +11,17 @@ Get Kioku running locally in 5 minutes.
     - (Optional) Cloudflare Tunnel for public access
   </Step>
 
-  <Step title="Bootstrap environment">
+  <Step title="Clone and setup">
     ```bash
     git clone https://github.com/kioku-org/kioku.git
     cd kioku/deployment/docker
 
-    # Copies .env.example, generates secure secrets, pulls base images
+    # Copies .env.example, generates secure secrets, pulls images
     ./scripts/setup.sh
     ```
   </Step>
 
-  <Step title="Configure secrets">
+  <Step title="Configure environment">
     ```bash
     # Required — set your Vexa admin token
     $EDITOR .env
@@ -37,6 +38,7 @@ Get Kioku running locally in 5 minutes.
     ```bash
     ./scripts/manage.sh start
     ```
+
     This starts stateful services (Postgres, Qdrant) first, then all stateless services (Hivemind, Vexa, Ollama, etc.).
   </Step>
 
@@ -44,24 +46,17 @@ Get Kioku running locally in 5 minutes.
     ```bash
     ./scripts/healthcheck.sh
     ```
+
     All services should show green checkmarks.
   </Step>
 
-  <Step title="Install the CLI">
+  <Step title="Install CLI">
     ```bash
     cd ../../apps/cli
     cargo install --path crates/cc-cli
 
     # Sign in (create an admin account first via API)
     kioku signin
-    ```
-  </Step>
-
-  <Step title="Optional: Cloudflare Tunnel">
-    ```bash
-    cp cloudflared.yml.example cloudflared.yml
-    # Edit with your tunnel ID and domains
-    # Set CLOUDFLARED_CREDENTIALS_DIR in .env
     ```
   </Step>
 </Steps>
@@ -73,7 +68,6 @@ Get Kioku running locally in 5 minutes.
 | Hivemind API | `9100` | Core API (auth, sessions, knowledge search, MCP) |
 | Vexa API Gateway | `8056` | Meeting bot API |
 | Vexa Admin API | `8057` | Admin operations |
-| Vexa MCP | `18888` | Vexa MCP server |
 | MinIO Console | `9001` | Object storage UI |
 | Ollama | `11434` | Local embedding model server |
 | Qdrant | `6333` | Vector DB REST API |
