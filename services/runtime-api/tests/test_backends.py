@@ -313,6 +313,7 @@ def test_runpod_backend_create_falls_back_to_next_gpu():
     )
 
     with patch("runtime_api.backends.runpod.config") as mock_config:
+        mock_config.MIN_BOT_POOL = 0
         mock_config.RUNPOD_CONTAINER_DISK_GB = 40
         mock_config.RUNPOD_CLOUD_TYPE = "COMMUNITY"
         mock_config.RUNPOD_GPU_TYPE = "NVIDIA GeForce RTX 3090"
@@ -357,6 +358,7 @@ def test_runpod_backend_create_reports_capacity_exhaustion():
     )
 
     with patch("runtime_api.backends.runpod.config") as mock_config:
+        mock_config.MIN_BOT_POOL = 0
         mock_config.RUNPOD_CONTAINER_DISK_GB = 40
         mock_config.RUNPOD_CLOUD_TYPE = "COMMUNITY"
         mock_config.RUNPOD_GPU_TYPE = "NVIDIA GeForce RTX 3090"

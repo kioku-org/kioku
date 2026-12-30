@@ -28,6 +28,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+gce = ["google-auth[requests]>=2.38"]
 kubernetes = ["kubernetes>=28.0"]
 cron = ["croniter>=2.0"]
 all = ["runtime-api[kubernetes,cron]"]

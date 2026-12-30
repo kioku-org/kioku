@@ -31,3 +31,11 @@ services/vexa/services/**/node_modules
 services/vexa/services/**/dist
 services/vexa/services/**/build
 services/vexa/services/**/.next
+
+**/.env
+**/.env.*
+**/.venv
+**/node_modules
+**/.next
+**/target
+**/__pycache__

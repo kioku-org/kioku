@@ -73,6 +73,12 @@ if [ ! -f "$BROWSER_UTILS" ]; then
   (cd /app/vexa-bot/core && node build-browser-utils.js) || echo "[Entrypoint] Failed to regenerate browser-utils.global.js"
 fi
 
+# Guest VMs have no remote desktop or debugging relay.
+if [ "${KIOKU_GUEST_ONLY:-}" = true ]; then
+  fluxbox &
+  exec node dist/docker.js
+fi
+
 # --- Remote Browser: VNC stack for browser session mode ---
 # Extract mode from BOT_CONFIG JSON (defaults to "meeting" if not set)
 BOT_MODE=$(echo "$BOT_CONFIG" | node -e "try{const c=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));console.log(c.mode||'meeting')}catch{console.log('meeting')}" 2>/dev/null || echo "meeting")

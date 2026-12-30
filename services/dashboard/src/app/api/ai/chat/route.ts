@@ -1,3 +1,5 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { streamText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
@@ -177,6 +179,10 @@ function convertMessages(messages: UIMessage[]): Array<{ role: "user" | "assista
 
 export async function POST(request: Request) {
   try {
+    if (process.env.AI_REQUIRE_SESSION === "true" && !(await getServerSession(authOptions))?.user) {
+      return Response.json({ error: "Sign in to use AI chat" }, { status: 401 });
+    }
+
     // Check if AI is configured
     if (!process.env.AI_MODEL) {
       return new Response(JSON.stringify({ error: "AI is not configured on this instance" }), {

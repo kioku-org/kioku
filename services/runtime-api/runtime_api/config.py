@@ -3,7 +3,7 @@
 import os
 
 # Backend selection
-ORCHESTRATOR_BACKEND = os.getenv("ORCHESTRATOR_BACKEND", "docker")
+ORCHESTRATOR_BACKEND = os.getenv("ORCHESTRATOR_BACKEND", "docker").lower()
 
 # Redis
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")

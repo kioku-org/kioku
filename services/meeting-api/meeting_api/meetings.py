@@ -419,6 +419,8 @@ async def choose_runtime_backend(db: AsyncSession) -> tuple[str, str]:
 
     Returns (backend_url, backend_name).
     """
+    if os.getenv("ORCHESTRATOR_BACKEND", "").lower() == "gce":
+        return LOCAL_BACKEND_URL, "gce"
     if not USE_LOCAL_RESOURCE:
         return RUNPOD_BACKEND_URL, "runpod"
 
@@ -517,7 +519,10 @@ async def _get_running_bots_from_runtime(user_id: int) -> list:
     # not started because RUNPOD_API_KEY is unset) must not blank out the
     # other's results — a shared try here made /bots return [] while a local
     # bot was live, blinding the CLI, MCP, and the dashboard alike.
-    for backend_url in ({LOCAL_BACKEND_URL, RUNPOD_BACKEND_URL} if USE_LOCAL_RESOURCE else {RUNPOD_BACKEND_URL}):
+    backends = {LOCAL_BACKEND_URL, RUNPOD_BACKEND_URL} if USE_LOCAL_RESOURCE else {RUNPOD_BACKEND_URL}
+    if os.getenv("ORCHESTRATOR_BACKEND", "").lower() == "gce":
+        backends = {LOCAL_BACKEND_URL}
+    for backend_url in backends:
         for profile in ("meeting", "browser-session"):
             try:
                 resp = await client.get(
@@ -919,6 +924,13 @@ async def request_bot(
 ):
     user_token, current_user = auth_data
 
+    if os.getenv("ORCHESTRATOR_BACKEND", "").lower() == "gce" and (
+        req.mode == "browser_session" or req.agent_enabled or req.authenticated
+        or req.recording_enabled or req.video or req.voice_agent_enabled
+        or req.transcribe_enabled is False
+    ):
+        raise HTTPException(422, "Cloud bots support guest meeting transcription only")
+
     # --- Agent-only mode ---
     if req.agent_enabled and req.platform is None:
         backend_url, backend_name = await choose_runtime_backend(db)
@@ -1168,7 +1180,9 @@ async def request_bot(
         meeting_data["teams_base_host"] = req.teams_base_host
     transcribe = True if req.transcribe_enabled is None else bool(req.transcribe_enabled)
     meeting_data["transcribe_enabled"] = transcribe
-    if req.video:
+    if os.getenv("ORCHESTRATOR_BACKEND", "").lower() == "gce":
+        meeting_data["recording_enabled"] = False
+    elif req.video:
         meeting_data["recording_enabled"] = True
         meeting_data["capture_modes"] = ["audio", "video"]
     elif req.recording_enabled is not None:
@@ -1350,6 +1364,8 @@ async def request_bot(
             bot_config["s3Bucket"] = s3_bucket
             bot_config["s3AccessKey"] = os.environ.get("MINIO_ACCESS_KEY", "")
             bot_config["s3SecretKey"] = os.environ.get("MINIO_SECRET_KEY", "")
+    if os.getenv("ORCHESTRATOR_BACKEND", "").lower() == "gce":
+        bot_config["recordingEnabled"] = False
     # Remove None values
     bot_config = {k: v for k, v in bot_config.items() if v is not None}
 
@@ -1458,7 +1474,7 @@ async def request_bot(
     #     browser-opened VNC/dashboard routes (the meeting_id is guessable and rejected there).
     #   - browser_session:{meeting_id} — for CDP, which is separately gated by X-API-Key+ownership.
     # The secret token is persisted to meeting.data so the dashboard builds /b/{session_token}/vnc.
-    if redis_client:
+    if redis_client and backend_name != "gce":
         session_token = (new_meeting.data or {}).get("session_token") or secrets.token_urlsafe(24)
         if (new_meeting.data or {}).get("session_token") != session_token:
             current_data = dict(new_meeting.data or {})

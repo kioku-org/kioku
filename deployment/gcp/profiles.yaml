@@ -1,0 +1,5 @@
+profiles:
+  meeting:
+    image: "${BOT_IMAGE_NAME}"
+    gpu: false
+    idle_timeout: 0

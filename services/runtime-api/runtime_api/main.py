@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 
 import redis.asyncio as aioredis
 from fastapi import FastAPI, Request
@@ -58,6 +59,23 @@ def create_app() -> FastAPI:
     if config.API_KEYS:
         app.add_middleware(APIKeyMiddleware)
 
+    if config.ORCHESTRATOR_BACKEND == "gce":
+        from runtime_api.backends.gce import bootstrap, callback
+
+        app.add_api_route("/gce/bootstrap", bootstrap, methods=["POST"])
+
+        app.add_api_route("/gce/callback/{name}/status_change", callback, methods=["POST"])
+
+        @app.middleware("http")
+        async def private_control(request, call_next):
+            # Run with --no-proxy-headers. The Meeting API shares this host's loopback.
+            guest = re.fullmatch(r"/gce/(bootstrap|callback/[a-zA-Z0-9_-]+/status_change)", request.scope["path"])
+            if not guest and (
+                not request.client or request.client.host != "127.0.0.1"
+            ):
+                return JSONResponse(status_code=403, content={"detail": "Local control only"})
+            return await call_next(request)
+
     app.include_router(router)
     app.include_router(scheduler_router)
 
@@ -91,7 +109,11 @@ def create_app() -> FastAPI:
             backend.set_redis(app.state.redis)
 
         # Reconcile state with backend reality
-        await reconcile_state(app.state.redis, backend)
+        if config.ORCHESTRATOR_BACKEND == "gce":
+            # Preserve callback metadata on restart. The VM poller reconciles durable jobs.
+            backend.redis = app.state.redis
+        else:
+            await reconcile_state(app.state.redis, backend)
 
         # Start event listener for exit detection
         async def on_exit(name: str, exit_code: int):
@@ -129,6 +151,9 @@ def _create_backend():
     """Create the configured backend instance."""
     backend_name = config.ORCHESTRATOR_BACKEND.lower()
 
+    if backend_name == "gce":
+        from runtime_api.backends.gce import GCEBackend
+        return GCEBackend()
     if backend_name == "docker":
         from runtime_api.backends.docker import DockerBackend
         return DockerBackend()
@@ -142,7 +167,7 @@ def _create_backend():
         from runtime_api.backends.runpod import RunPodBackend
         return RunPodBackend()
     else:
-        raise ValueError(f"Unknown backend: {backend_name}. Use: docker, kubernetes, process, runpod")
+        raise ValueError(f"Unknown backend: {backend_name}. Use: docker, kubernetes, process, runpod, gce")
 
 
 class APIKeyMiddleware(BaseHTTPMiddleware):

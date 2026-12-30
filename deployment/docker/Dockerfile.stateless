@@ -25,7 +25,7 @@ FROM mcr.microsoft.com/playwright:v1.56.0-jammy AS ts-builder
 WORKDIR /app/vexa-bot
 
 RUN apt-get update && apt-get install -y \
-    xvfb ffmpeg x11-utils pulseaudio x11-xserver-utils fluxbox \
+    xvfb ffmpeg x11-utils pulseaudio x11-xserver-utils fluxbox xdotool xclip \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy modules + core manifests together so that any module change invalidates
@@ -38,7 +38,7 @@ COPY services/vexa-bot/core/build-browser-utils.js ./core/
 
 WORKDIR /app/vexa-bot/core
 # shared/* have no @vexa deps; pipeline modules depend on shared; rest are independent
-RUN cd /modules/shared/whisper       && npm install --ignore-scripts && npm run build && \
+RUN --mount=type=cache,target=/root/.npm export PUPPETEER_SKIP_DOWNLOAD=true npm_config_audit=false && cd /modules/shared/whisper       && npm install --ignore-scripts && npm run build && \
     cd /modules/shared/buffer        && npm install --ignore-scripts && npm run build && \
     cd /modules/gmeet/capture        && npm install --ignore-scripts && npm run build && \
     cd /modules/gmeet/pipeline       && npm install --ignore-scripts && npm run build && \
@@ -75,6 +75,12 @@ RUN for m in shared/whisper shared/buffer gmeet/capture gmeet/pipeline \
 # @vexa/* symlinks to /modules/**, whose own node_modules carry their own copies.
 RUN rm -rf node_modules/onnxruntime-node node_modules/onnxruntime-web \
            node_modules/onnxruntime-common node_modules/@huggingface
+
+# Guest meetings need Chromium and the shared audio client only.
+FROM ts-builder AS cloud-bot
+ENV BOT_DEBUG_CDP=false DISPLAY=:99 KIOKU_GUEST_ONLY=true
+COPY --chmod=755 services/vexa-bot/core/entrypoint.sh /app/vexa-bot/entrypoint.sh
+ENTRYPOINT ["/app/vexa-bot/entrypoint.sh"]
 
 # ─── Stage 3: Build Rust transcription service (kiku, whisper.cpp CUDA) ───────
 # Needs the CUDA devel image for nvcc; GPU-less build hosts are fine (ggml
