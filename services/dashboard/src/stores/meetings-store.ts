@@ -4,7 +4,7 @@ import { KiokuAPIError, kiokuAPI } from "@/lib/api";
 import {
   type TranscriptManager,
   createTranscriptManager,
-} from "@vexaai/transcript-rendering";
+} from "@/lib/transcript-rendering";
 
 interface MeetingDataUpdate {
   name?: string;

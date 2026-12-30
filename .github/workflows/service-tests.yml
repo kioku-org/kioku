@@ -141,7 +141,7 @@ jobs:
         run: npm run build
         env:
           KIOKU_API_URL: http://localhost:8056
-          NEXT_PUBLIC_VEXA_OSS_VERSION: "0.1.0"
+          NEXT_PUBLIC_KIOKU_OSS_VERSION: "0.1.0"
 
   # MCP, API gateway and cloud transcription
   mcp-unit:
@@ -195,11 +195,6 @@ jobs:
           --health-timeout 3s
           --health-retries 15
           --health-start-period 15s
-      qdrant:
-        image: qdrant/qdrant:v1.10.1
-        ports:
-          - 6333:6333
-          - 6334:6334
     env:
       DATABASE_URL: postgres://kioku:kioku@localhost:5432/kioku
       HIVEMIND_URL: http://localhost:9100
@@ -216,17 +211,17 @@ jobs:
       - name: Make binary executable
         run: chmod +x hivemind-bin/kioku-hivemind
 
-      - name: Wait for Qdrant
+      - name: Wait for pgvector
         run: |
           for i in $(seq 1 20); do
             if curl -sf http://localhost:6333/healthz >/dev/null 2>&1; then
-              echo "Qdrant is ready"
+              echo "pgvector is ready"
               exit 0
             fi
-            echo "Waiting for Qdrant... ($i/20)"
+            echo "Waiting for pgvector... ($i/20)"
             sleep 3
           done
-          echo "Qdrant failed to become ready"
+          echo "pgvector failed to become ready"
           exit 1
 
       - name: Start hivemind
@@ -247,7 +242,6 @@ jobs:
           DB_NAME: kioku
           DB_USER: kioku
           DB_PASSWORD: kioku
-          QDRANT_URL: http://localhost:6334
           EMBEDDING_API_URL: http://localhost:11434
 
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -285,4 +279,4 @@ jobs:
         working-directory: services/dashboard
         env:
           KIOKU_API_URL: http://localhost:8056
-          NEXT_PUBLIC_VEXA_OSS_VERSION: "0.1.0"
+          NEXT_PUBLIC_KIOKU_OSS_VERSION: "0.1.0"

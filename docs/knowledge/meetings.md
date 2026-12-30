@@ -25,12 +25,12 @@ curl -X POST http://localhost:9100/meetings \
 
 Each transcript segment is embedded individually, preserving speaker attribution and timestamps in the vector store metadata.
 
-## Via Vexa Bot
+## Via Kioku Bot
 
-For live meetings, spawn a Vexa bot that captures and transcribes automatically:
+For live meetings, spawn a Kioku bot that captures and transcribes automatically:
 
 ```bash
-curl -X POST http://localhost:9100/vexa/bots \
+curl -X POST http://localhost:9100/kioku/bots \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{

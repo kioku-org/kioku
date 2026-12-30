@@ -132,7 +132,7 @@ export class RecordingService {
 
     log(`[Recording] Uploading ${fileStats.size} bytes to ${callbackUrl}`);
 
-    const boundary = `----VexaRecording${Date.now()}`;
+    const boundary = `----KiokuRecording${Date.now()}`;
     const metadata = JSON.stringify({
       meeting_id: this.meetingId,
       session_uid: this.sessionUid,
@@ -222,7 +222,7 @@ export class RecordingService {
     const uploadTimeoutMs = 30_000;
     const durationSeconds = this.startTime > 0 ? (Date.now() - this.startTime) / 1000 : undefined;
 
-    const boundary = `----VexaRecordingChunk${Date.now()}${chunkSeq}`;
+    const boundary = `----KiokuRecordingChunk${Date.now()}${chunkSeq}`;
     const metadata = JSON.stringify({
       meeting_id: this.meetingId,
       session_uid: this.sessionUid,

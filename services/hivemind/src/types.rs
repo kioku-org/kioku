@@ -191,11 +191,11 @@ pub struct MeetingIngestRequest {
     #[serde(default)]
     pub participants: Vec<String>,
     pub transcript: Vec<TranscriptSegment>,
-    #[serde(alias = "vexa_meeting_id")]
+    #[serde(default)]
     pub kioku_meeting_id: Option<i32>,
-    #[serde(alias = "vexa_platform")]
+    #[serde(default)]
     pub kioku_platform: Option<String>,
-    #[serde(alias = "vexa_native_meeting_id")]
+    #[serde(default)]
     pub kioku_native_meeting_id: Option<String>,
 }
 
@@ -212,10 +212,6 @@ pub struct MeetingOut {
     pub kioku_meeting_id: Option<i32>,
     pub kioku_platform: Option<String>,
     pub kioku_native_meeting_id: Option<String>,
-    // Temporary response aliases for clients predating the gateway rename.
-    pub vexa_meeting_id: Option<i32>,
-    pub vexa_platform: Option<String>,
-    pub vexa_native_meeting_id: Option<String>,
 }
 
 // ─── Knowledge ──────────────────────────────────────────────────────────────

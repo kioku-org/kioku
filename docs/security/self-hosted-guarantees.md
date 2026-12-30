@@ -10,7 +10,7 @@ database, vector index, object storage, and their persistent volumes. You choose
 network and operating-system access to them.
 
 With local bot execution, meeting bots and transcription workloads also run on your Docker
-host. The default embedding stack is local Ollama plus Qdrant, so document and transcript
+host. The default embedding stack is local Ollama plus pgvector, so document and transcript
 text does not need an external embedding provider.
 
 ## What self-hosting does not guarantee
@@ -54,7 +54,7 @@ Kioku does not apply application-level field encryption today. `HIVEMIND_ENCRYPT
 is required at deploy time, but the Hivemind service has no code that actually reads or
 uses it — passwords and API keys are bcrypt-hashed (one-way, not encryption), and
 everything else (transcripts, document text, session messages) is stored plaintext in
-PostgreSQL and Qdrant.
+PostgreSQL and pgvector.
 
 ## Audit and Compliance
 

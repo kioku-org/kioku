@@ -37,10 +37,10 @@ logger = logging.getLogger("admin_api")
 from admin_models.security_headers import SecurityHeadersMiddleware
 
 # App initialization — docs/redoc/openapi suppressed in production (see CVE-OSS-2).
-_VEXA_ENV = os.getenv("VEXA_ENV", "development")
-_PUBLIC_DOCS = _VEXA_ENV != "production"
+_KIOKU_ENV = os.getenv("KIOKU_ENV", "development")
+_PUBLIC_DOCS = _KIOKU_ENV != "production"
 app = FastAPI(
-    title="Vexa Admin API",
+    title="Kioku Admin API",
     docs_url="/docs" if _PUBLIC_DOCS else None,
     redoc_url="/redoc" if _PUBLIC_DOCS else None,
     openapi_url="/openapi.json" if _PUBLIC_DOCS else None,
@@ -957,4 +957,4 @@ app.include_router(user_router)
 # Root endpoint (optional)
 @app.get("/")
 async def root():
-    return {"message": "Vexa Admin API"}
+    return {"message": "Kioku Admin API"}

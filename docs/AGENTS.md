@@ -13,7 +13,7 @@
 - **Workspace** — Hivemind's tenancy unit (renamed from "company"; a user can belong to multiple)
 - **Knowledge** — searchable corpus from meetings + documents + ingested sessions
 - **Sessions** — conversation containers with messages and traces
-- **Meetings** — ingested transcript data (from Vexa bots or manual upload)
+- **Meetings** — ingested transcript data (from Kioku bots or manual upload)
 - **MCP** — the single unified `kioku-mcp` server (Rust) exposing both knowledge and meeting/bot tools to AI clients — not split across two services
 
 ## Style preferences
@@ -28,7 +28,7 @@
 
 - Document the public API and CLI commands
 - Don't document internal implementation details
-- Don't document Vexa internals in depth — Vexa is no longer a separate submodule/docs
+- Don't document Kioku internals in depth — Kioku is no longer a separate submodule/docs
   tree (its source was folded directly into `services/`), so treat it like any other
   internal service and only document what's covered elsewhere in these docs
-  ([Vexa](/architecture/vexa), [Vexa Proxy API](/api/vexa))
+  ([Kioku](/architecture/kioku), [Kioku Proxy API](/api/kioku))

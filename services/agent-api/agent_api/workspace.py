@@ -98,7 +98,7 @@ async def sync_up(user_id: str, container: str, workspace_name: str = "default")
 async def sync_up_s3_only(user_id: str, container: str, workspace_name: str = "default") -> bool:
     """Upload workspace to S3 WITHOUT git commit. Safety-net sync —
     catches changes even if the agent didn't explicitly save.
-    The agent's `vexa workspace save` does git commit + S3 (sync_up).
+    The agent's `kioku workspace save` does git commit + S3 (sync_up).
     This only does S3."""
     if config.STORAGE_BACKEND != "s3":
         return True
@@ -310,8 +310,8 @@ async def init_from_template(container: str, template: str = "knowledge") -> boo
     git_cmd = (
         f"cd {workspace} && "
         "git init && "
-        'git config user.name "vexa" && '
-        'git config user.email "vexa@system" && '
+        'git config user.name "kioku" && '
+        'git config user.email "kioku@system" && '
         "git add -A && "
         'git commit -m "init from template"'
     )

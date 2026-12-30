@@ -45,7 +45,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 ```
 
 Get a token via `kioku signin` then `kioku --token`. Any Kioku credential works — a
-Hivemind JWT, a `kioku_...` API key, or a Vexa API key — the server exchanges internally as
+Hivemind JWT, a `kioku_...` API key, or a Kioku API key — the server exchanges internally as
 needed.
 
 ## Claude Code

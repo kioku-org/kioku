@@ -19,13 +19,13 @@ Get Kioku running locally in 5 minutes.
     cp .env.example .env
     ```
 
-    (`services/vexa` was a Git submodule historically — it's since been fully absorbed;
+    (`services/kioku` was a Git submodule historically — it's since been fully absorbed;
     all source lives directly under `services/` now, no submodule init needed.)
   </Step>
 
   <Step title="Configure environment">
     ```bash
-    # Required — Hivemind secrets, Vexa admin token, dashboard secret
+    # Required — Hivemind secrets, Kioku admin token, dashboard secret
     $EDITOR .env
 
     # Optional — add API keys for integrations
@@ -42,15 +42,15 @@ Get Kioku running locally in 5 minutes.
     docker compose -f docker-compose.stateful.yml up -d
     ```
 
-    Everything — Postgres, Qdrant, Redis, MinIO, Ollama, Hivemind, the MCP server, all
-    Vexa services, and the dashboard — runs as supervisord-managed processes inside one
+    Everything — Postgres, pgvector, Redis, MinIO, Ollama, Hivemind, the MCP server, all
+    Kioku services, and the dashboard — runs as supervisord-managed processes inside one
     `kioku-stateful` container.
   </Step>
 
   <Step title="Verify health">
     ```bash
     curl http://localhost:9100/health      # Hivemind
-    curl http://localhost:8056/            # Vexa API gateway
+    curl http://localhost:8056/            # Kioku API gateway
     curl http://localhost:18888/health     # MCP server
     curl http://localhost:3001             # Dashboard
     ```
@@ -86,14 +86,14 @@ Get Kioku running locally in 5 minutes.
 |---------|------|-------------|
 | Hivemind API | `9100` | Core API (auth, workspaces, knowledge search) |
 | MCP server | `18888` | Unified MCP server (knowledge + meeting tools) |
-| Vexa API Gateway | `8056` | Meeting bot API |
-| Vexa Admin API | `8001` | Admin operations — internal-only, not exposed to the host |
+| Kioku API Gateway | `8056` | Meeting bot API |
+| Kioku Admin API | `8001` | Admin operations — internal-only, not exposed to the host |
 | Dashboard | `3001` | Web UI |
 | MinIO Console | `9001` | Object storage UI — internal-only, not exposed to the host |
 | Ollama | `11434` | Local embedding model server — internal-only, not exposed to the host |
-| Qdrant | `6334` (HTTP/REST) / `6335` (gRPC) | Vector DB — internal-only, not exposed to the host |
+| pgvector | `6334` (HTTP/REST) / `6335` (gRPC) | Vector DB — internal-only, not exposed to the host |
 
-Only Hivemind, MCP, the Vexa gateway, the dashboard, and sshd (`2222`) are published to the
+Only Hivemind, MCP, the Kioku gateway, the dashboard, and sshd (`2222`) are published to the
 host by `docker-compose.stateful.yml`. Everything else above is reachable only from inside
 the container (`docker exec kioku-stateful curl localhost:<port>/...`) or from
 `kioku-stateless` bot pods on `kioku-network` — see

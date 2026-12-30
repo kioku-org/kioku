@@ -30,7 +30,7 @@ async fn dispatch() {
     let pool = sqlx::PgPool::connect(&std::env::var("TEST_DATABASE_URL").unwrap())
         .await
         .unwrap();
-    sqlx::raw_sql("CREATE SCHEMA vexa; CREATE TABLE vexa.marker AS SELECT 7 AS value")
+    sqlx::raw_sql("CREATE SCHEMA kioku; CREATE TABLE kioku.marker AS SELECT 7 AS value")
         .execute(&pool)
         .await
         .unwrap();

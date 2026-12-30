@@ -54,7 +54,7 @@ export function savePendingZoomBotRequest(request: CreateBotRequest): void {
 export function consumePendingZoomBotRequest(): CreateBotRequest | null {
   if (typeof window === "undefined") return null;
 
-  const previousKey = "vexa.pending_zoom_bot_request";
+  const previousKey = "kioku.pending_zoom_bot_request";
   const raw = sessionStorage.getItem(PENDING_ZOOM_BOT_REQUEST_KEY) ?? sessionStorage.getItem(previousKey);
   sessionStorage.removeItem(previousKey);
   if (!raw) return null;

@@ -14,13 +14,13 @@ this file is the operating procedure.
 ```bash
 cd modules/eval
 cp secrets.env.example secrets.env && chmod 600 secrets.env
-#   fill: VEXA_BASE        — the API that launches bots + accepts /speak
+#   fill: KIOKU_BASE        — the API that launches bots + accepts /speak
 #         TRANSCRIPTS_BASE — where the captured transcript is read from
 #         PLATFORM         — teams | zoom | google_meet
 #         NATIVE_ID        — the meeting id
 #         TOK_A…TOK_H      — bot test-account keys (one per speaker)
 ```
-Live token/meeting values are in `~/vexa-test-rig/secrets.env`. Fixtures
+Live token/meeting values are in `~/kioku-test-rig/secrets.env`. Fixtures
 (`cache/`), `truth.jsonl`, and `secrets.env` are git-ignored — **never** in the repo.
 
 ## Preconditions
@@ -28,7 +28,7 @@ Live token/meeting values are in `~/vexa-test-rig/secrets.env`. Fixtures
 - A real meeting exists, its `NATIVE_ID` set, and a capture is running on it (the
   extension, or a transcription bot) whose transcript `TRANSCRIPTS_BASE` serves at
   `/transcripts/{PLATFORM}/{NATIVE_ID}`.
-- Clip pools exist in `cache/` (or `EVAL_CACHE` → `~/vexa-test-rig/cache`). If
+- Clip pools exist in `cache/` (or `EVAL_CACHE` → `~/kioku-test-rig/cache`). If
   missing: `FORCE_REGEN=1 ./bin/eval.sh corpus` (needs `DG_KEY`).
 
 ## Decide the test (what to stress), then set the dials
@@ -74,7 +74,7 @@ wrong label, true speaker from content). Compare runs by varying ONE dial at a t
 FORCE_REGEN=1 CLIPS_PER=16 ./bin/eval.sh corpus    # needs DG_KEY
 ```
 Delete `cache/<key>.json` to regen one speaker, or point `EVAL_CACHE` at an
-existing pool (`~/vexa-test-rig/cache`) to reuse it with zero Deepgram calls.
+existing pool (`~/kioku-test-rig/cache`) to reuse it with zero Deepgram calls.
 
 ## Invariants
 - **Service test accounts only**, staggered launches — never burst joins.

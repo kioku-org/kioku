@@ -62,7 +62,7 @@ docker compose -f docker-compose.stateless.yml pull --quiet --ignore-buildable 2
 
 # Pull the browser-bot image explicitly — it's spawned at runtime by runtime-api-local,
 # not listed as a compose service, so the pull above won't fetch it.
-BOT_IMAGE=$(grep "^VEXA_BOT_IMAGE=" .env 2>/dev/null | cut -d= -f2- || echo "ghcr.io/kioku-org/kioku-stateless:latest")
+BOT_IMAGE=$(grep "^KIOKU_BOT_IMAGE=" .env 2>/dev/null | cut -d= -f2- || echo "ghcr.io/kioku-org/kioku-stateless:latest")
 BOT_IMAGE="${BOT_IMAGE:-ghcr.io/kioku-org/kioku-stateless:latest}"
 info "Pulling browser-bot image ($BOT_IMAGE)..."
 docker pull "$BOT_IMAGE" \
@@ -77,8 +77,8 @@ info "  2. Run: ./scripts/manage.sh start"
 info "  3. Run: ./scripts/healthcheck.sh"
 info ""
 info "Default ports:"
-info "  Vexa API:         8056"
-info "  Vexa Admin:       8057"
+info "  Kioku API:         8056"
+info "  Kioku Admin:       8057"
 info "  Hivemind API:     9100"
 info "  Minio Console:    9001"
-info "  Vexa MCP:         18888"
+info "  Kioku MCP:         18888"

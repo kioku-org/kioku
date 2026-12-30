@@ -95,7 +95,7 @@ impl Config {
             cors_origins,
             vnc_host_override: env::var("VNC_HOST").ok(),
             is_production: env::var("KIOKU_ENV")
-                .or_else(|_| env::var("VEXA_ENV"))
+                .or_else(|_| env::var("KIOKU_ENV"))
                 .unwrap_or_else(|_| "development".to_string())
                 == "production",
         })

@@ -46,10 +46,10 @@ case "$TX_URL" in
     ;;
 esac
 
-# Start the vexa bot (foreground — blocks until bot exits)
-echo "[KIOKU-BOT] Starting vexa bot..."
-cd /app/vexa-bot/core
-/app/vexa-bot/entrypoint.sh &
+# Start the kioku bot (foreground — blocks until bot exits)
+echo "[KIOKU-BOT] Starting kioku bot..."
+cd /app/kioku-bot/core
+/app/kioku-bot/entrypoint.sh &
 BOT_PID=$!
 
 # Wait for bot to exit

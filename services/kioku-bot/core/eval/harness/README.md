@@ -12,7 +12,7 @@ Run (TOK = a valid local api key):
   node diar-stream-hints.cjs  <TOK>   # + speaker_activity hints → clusters rename
 
 Verify:
-  docker logs vexa-ingest-server-1 | grep Diarize   # new cluster / late-resolve
+  docker logs kioku-ingest-server-1 | grep Diarize   # new cluster / late-resolve
   psql … "SELECT speaker, count(*) FROM transcriptions WHERE meeting_id=<id> GROUP BY 1"
 
 Verified 2026-06-11: All-In clip (100s) → 2 distinct clusters with correct

@@ -45,4 +45,4 @@ kioku docs --delete doc-1
 # Deleted document doc-1
 ```
 
-Deleting a document removes it and all its embeddings from Qdrant. The knowledge search will no longer return results from that document.
+Deleting a document removes it and all its embeddings from pgvector. The knowledge search will no longer return results from that document.

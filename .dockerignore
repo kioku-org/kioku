@@ -17,20 +17,20 @@ tests
 
 services/hivemind/target
 
-services/vexa/docs
-services/vexa/tests3
-services/vexa/assets
-services/vexa/contracts
-services/vexa/deploy
-services/vexa/packages
-services/vexa/services/dashboard
-services/vexa/services/*/tests
-services/vexa/services/**/__pycache__
-services/vexa/services/**/.pytest_cache
-services/vexa/services/**/node_modules
-services/vexa/services/**/dist
-services/vexa/services/**/build
-services/vexa/services/**/.next
+services/kioku/docs
+services/kioku/tests3
+services/kioku/assets
+services/kioku/contracts
+services/kioku/deploy
+services/kioku/packages
+services/kioku/services/dashboard
+services/kioku/services/*/tests
+services/kioku/services/**/__pycache__
+services/kioku/services/**/.pytest_cache
+services/kioku/services/**/node_modules
+services/kioku/services/**/dist
+services/kioku/services/**/build
+services/kioku/services/**/.next
 
 **/.env
 **/.env.*

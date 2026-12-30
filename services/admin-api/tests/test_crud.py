@@ -399,4 +399,4 @@ class TestRootEndpoint:
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.get("/")
         assert resp.status_code == 200
-        assert "Vexa Admin API" in resp.json()["message"]
+        assert "Kioku Admin API" in resp.json()["message"]

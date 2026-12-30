@@ -55,8 +55,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("meeting_api")
 
-_VEXA_ENV = os.getenv("VEXA_ENV", "development")
-_PUBLIC_DOCS = _VEXA_ENV != "production"
+_KIOKU_ENV = os.getenv("KIOKU_ENV", "development")
+_PUBLIC_DOCS = _KIOKU_ENV != "production"
 app = FastAPI(
     title="Meeting API",
     description="Meeting bot management — join/stop bots, voice agent, recordings, webhooks, transcription collection",

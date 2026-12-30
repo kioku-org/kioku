@@ -7,7 +7,7 @@
 #   make debug-rate URLS=urls.txt COUNT=10 GAP=30                # find the IP throttle threshold
 #
 IMAGE := meet-join-debug
-ENV_IMAGE := vexa/meet-join-env:dev
+ENV_IMAGE := kioku/meet-join-env:dev
 SRC_MOUNT := -v $(CURDIR)/src:/pkg/src -v $(CURDIR)/scripts:/pkg/scripts
 CLOUD_HOST ?= bbb
 COUNT ?= 10

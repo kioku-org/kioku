@@ -128,7 +128,7 @@ Pushes and pull requests targeting `main` or `master` trigger this workflow when
 | `dashboard-build` | Next.js production build |
 | `mcp-unit` | Rust tests for MCP, the gateway and cloud transcription, plus an MCP binary for integration |
 | `mcp-lint` | Clippy for the same three packages |
-| `integration` | PostgreSQL, Qdrant, Hivemind, CLI, MCP and dashboard |
+| `integration` | PostgreSQL, pgvector, Hivemind, CLI, MCP and dashboard |
 
 To verify meeting link parsing with an MCP server running locally, run `bash services/mcp/tests/smoke.sh` from the repository root. Set `PORT` if the server uses a port other than 18888. The test initializes a session and calls the parser with a sample link. It never joins a meeting.
 

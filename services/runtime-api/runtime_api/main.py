@@ -35,8 +35,8 @@ logger = logging.getLogger("runtime_api")
 
 
 def create_app() -> FastAPI:
-    vexa_env = os.getenv("VEXA_ENV", "development")
-    public_docs = vexa_env != "production"
+    kioku_env = os.getenv("KIOKU_ENV", "development")
+    public_docs = kioku_env != "production"
     app = FastAPI(
         title="Container Lifecycle API",
         description="Generic container orchestration with pluggable backends",

@@ -55,8 +55,8 @@ else
 fi
 
 # Configuration
-IMAGE_NAME="vexaai/vexa-bot:test"
-DOCKER_NETWORK="${DOCKER_NETWORK:-vexa_dev_vexa_default}"
+IMAGE_NAME="kiokuai/kioku-bot:test"
+DOCKER_NETWORK="${DOCKER_NETWORK:-kioku_dev_kioku_default}"
 
 # Resolve core/dist for bind mount
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"  # core root

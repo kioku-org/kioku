@@ -1,6 +1,6 @@
 # Ingest server — the bot's Node transcription pipeline behind a WebSocket.
 # Deliberately lightweight: no Playwright, no Edge, no native Zoom addon. The
-# ingest path only needs Node + ws + redis + the @vexa pipeline/recorder bricks,
+# ingest path only needs Node + ws + redis + the @kioku pipeline/recorder bricks,
 # so this is a plain node:20-slim build, NOT the heavy kioku-bot browser image.
 #
 # Build context is the REPO ROOT (compose: context ../..) so the @kioku/* file:

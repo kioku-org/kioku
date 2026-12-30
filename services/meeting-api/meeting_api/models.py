@@ -10,9 +10,9 @@ from typing import Optional
 
 from .schemas import Platform
 
-VEXA_SCHEMA = "vexa"
+KIOKU_SCHEMA = "kioku"
 
-Base = declarative_base(metadata=MetaData(schema=VEXA_SCHEMA))
+Base = declarative_base(metadata=MetaData(schema=KIOKU_SCHEMA))
 
 
 class Meeting(Base):

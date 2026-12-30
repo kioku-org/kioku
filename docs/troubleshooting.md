@@ -17,7 +17,7 @@ description: "Fixes for common Kioku issues."
    docker logs <container_id> --tail 100
    ```
 
-3. Verify `VEXA_PUBLIC_URL` is set to a URL the bot container can actually reach — not `localhost` (bot container can't reach the host's localhost).
+3. Verify `KIOKU_PUBLIC_URL` is set to a URL the bot container can actually reach — not `localhost` (bot container can't reach the host's localhost).
 
 4. On Docker Compose, bot containers reach the stateful services via container name on `kioku-network`. Verify:
    ```bash
@@ -89,7 +89,7 @@ This happens after `docker image prune -a` removes unused images. If it happens 
 Common causes:
 1. Missing required env var — check the container logs: `docker logs kioku-stateful | head -100`
 2. Port conflict — another process on the host took a needed port before the container started
-3. Missing GPU — if GPU passthrough (`deploy.resources` in the compose file) is configured but no NVIDIA GPU is visible to the container, GPU-dependent processes (Ollama, Qdrant indexing) will fail. Check: `docker exec kioku-stateful nvidia-smi`
+3. Missing GPU — if GPU passthrough (`deploy.resources` in the compose file) is configured but no NVIDIA GPU is visible to the container, GPU-dependent processes (Ollama, pgvector indexing) will fail. Check: `docker exec kioku-stateful nvidia-smi`
 
 ## supervisorctl: no such file or socket
 
@@ -103,10 +103,10 @@ Workarounds:
 
 ## Dashboard connects to `meetings.kioku.chat` instead of my own server
 
-`docker-compose.stateful.yml` falls back to `VEXA_PUBLIC_API_URL=https://meetings.kioku.chat`
+`docker-compose.stateful.yml` falls back to `KIOKU_PUBLIC_API_URL=https://meetings.kioku.chat`
 if you don't set it explicitly. This makes a self-hosted dashboard's browser-side WebSocket
 connect to Kioku's production domain instead of your own server. Fix: set
-`VEXA_PUBLIC_API_URL` explicitly in your `.env` to your own public URL.
+`KIOKU_PUBLIC_API_URL` explicitly in your `.env` to your own public URL.
 
 ## Cloudflare Tunnel — 502 Bad Gateway
 

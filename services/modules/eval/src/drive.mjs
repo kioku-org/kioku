@@ -11,7 +11,7 @@
 //   OVERLAP        : GAP_MEAN (s, 0.5 — lower/negative = MORE overlap) · GAP_SD (0.8)
 //                    · GAP_MIN/GAP_MAX clamp (-1.5/+2.5).  gap<0 = two DIFFERENT
 //                    speakers overlap; gap>0 = a pause.
-//   RUN            : DURATION_S (900) · NATIVE_ID · PLATFORM · VEXA_BASE
+//   RUN            : DURATION_S (900) · NATIVE_ID · PLATFORM · KIOKU_BASE
 //
 //   source secrets.env first. Bots must already be admitted (run launch.mjs).
 import fs from 'fs';

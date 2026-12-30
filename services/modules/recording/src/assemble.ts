@@ -3,7 +3,7 @@
  *
  * This is the Node port of meeting-api's `recording_finalizer.py`
  * (`_build_wav_master` / `_build_webm_master`). It exists for hosts that have NO
- * meeting-api to assemble for them — i.e. the all-Node `vexa-desktop` backend,
+ * meeting-api to assemble for them — i.e. the all-Node `kioku-desktop` backend,
  * which stores chunks locally and must build `master.<fmt>` itself on stop.
  *
  * It does NOT replace meeting-api: production (the bot path) still uploads chunks

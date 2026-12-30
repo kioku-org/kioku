@@ -53,10 +53,10 @@ COPY services/kioku-bot/core/build-browser-utils.js ./core/
 
 # Copy and build @kioku/* modules. Build context is the repo root so file: deps
 # in core/package.json (e.g. file:../../../modules/join) resolve correctly.
-# Build order: leaves first (no @vexa deps), then dependents.
+# Build order: leaves first (no @kioku deps), then dependents.
 RUN npm install -g typescript
 
-# Leaf modules (no @vexa deps)
+# Leaf modules (no @kioku deps)
 COPY modules/join/                             /modules/join/
 COPY modules/recording/                        /modules/recording/
 COPY modules/recorder/                         /modules/recorder/

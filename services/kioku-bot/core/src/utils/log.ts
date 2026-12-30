@@ -94,7 +94,7 @@ const KNOWN_PREFIX_RE = /^\s*\[([^\]]+)\]\s*/;
  * Parse a leading `[Prefix]` from a message into {subsystem, rest}.
  * Returns {subsystem: undefined, rest: msg} when the message has no
  * recognizable prefix. Multiple chained prefixes are joined with `:`
- * (e.g. `[Kioku] [ZOOM_OBSERVE] tick=1` → subsystem `Vexa:ZOOM_OBSERVE`).
+ * (e.g. `[Kioku] [ZOOM_OBSERVE] tick=1` → subsystem `Kioku:ZOOM_OBSERVE`).
  */
 function extractSubsystem(msg: string): { subsystem?: string; rest: string } {
   const parts: string[] = [];

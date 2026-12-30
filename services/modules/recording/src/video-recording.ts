@@ -128,7 +128,7 @@ export class VideoRecordingService {
 
     log(`[VideoRecording] Uploading ${fileStats.size} bytes (${durationSeconds.toFixed(1)}s) to ${callbackUrl}`);
 
-    const boundary = `----VexaVideoRecording${Date.now()}`;
+    const boundary = `----KiokuVideoRecording${Date.now()}`;
     const contentTypeMap: Record<string, string> = {
       webm: 'video/webm',
       mkv: 'video/x-matroska',

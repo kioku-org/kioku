@@ -93,7 +93,7 @@ pub(crate) fn dispatch(request: GetPromptRequestParams) -> Result<GetPromptResul
     };
 
     match request.name.as_str() {
-        "kioku.meeting_prep" | "vexa.meeting_prep" => {
+        "kioku.meeting_prep" => {
             let (meeting_url, meeting_platform, meeting_id, notes) = (
                 get("meeting_url"),
                 get("meeting_platform"),
@@ -116,7 +116,7 @@ pub(crate) fn dispatch(request: GetPromptRequestParams) -> Result<GetPromptResul
                     or_none(&meeting_url), or_none(&meeting_platform), or_none(&meeting_id), or_none(&notes)
                 ))]).with_description("Meeting prep flow using Kioku MCP tools.".to_string()))
         }
-        "kioku.during_meeting" | "vexa.during_meeting" => {
+        "kioku.during_meeting" => {
             let (meeting_platform, meeting_id) = (get("meeting_platform"), get("meeting_id"));
             Ok(GetPromptResult::new(vec![prompt_text(format!(
                     "You are my during-meeting assistant using Kioku.\n\n\
@@ -128,7 +128,7 @@ pub(crate) fn dispatch(request: GetPromptRequestParams) -> Result<GetPromptResul
                      Then summarize key points and action items so far."
                 ))]).with_description("During-meeting helper prompt using Kioku MCP tools.".to_string()))
         }
-        "kioku.post_meeting" | "vexa.post_meeting" => {
+        "kioku.post_meeting" => {
             let (meeting_platform, meeting_id) = (get("meeting_platform"), get("meeting_id"));
             Ok(GetPromptResult::new(vec![prompt_text(format!(
                     "You are my post-meeting assistant using Kioku.\n\n\
@@ -139,7 +139,7 @@ pub(crate) fn dispatch(request: GetPromptRequestParams) -> Result<GetPromptResul
                      3) action items with owners (if known) and due dates (if mentioned)\n  4) open questions\n"
                 ))]).with_description("Post-meeting helper prompt using Kioku MCP tools.".to_string()))
         }
-        "kioku.teams_link_help" | "vexa.teams_link_help" => {
+        "kioku.teams_link_help" => {
             let meeting_url = get("meeting_url");
             Ok(GetPromptResult::new(vec![prompt_text(format!(
                     "Help me troubleshoot a Microsoft Teams meeting link for Kioku.\n\n\

@@ -22,7 +22,7 @@ The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is an open s
 | Local URL | `http://localhost:18888/mcp` |
 
 `kioku-mcp` doesn't hold its own database connection — it's a thin proxy in front of two
-backends: the Hivemind API (for knowledge tools) and the Vexa API gateway (for meeting/bot
+backends: the Hivemind API (for knowledge tools) and the Kioku API gateway (for meeting/bot
 tools).
 
 ## Quick Setup
@@ -73,17 +73,17 @@ kioku mcp
 
 1. An AI client (Claude, Cursor) connects to `/mcp`.
 2. It authenticates with `Authorization: Bearer <token>` (or an `x-api-key` header) —
-   any Kioku credential works: a Hivemind JWT, a `kioku_...` API key, or a raw Vexa API key.
+   any Kioku credential works: a Hivemind JWT, a `kioku_...` API key, or a raw Kioku API key.
 3. **Knowledge tools** (`search`, `meetings`, `transcript`, `documents`, ...) forward that
    token as-is to the Hivemind API, which validates it itself.
 4. **Meeting/bot tools** (`request_meeting_bot`, `stop_bot`, `get_meeting_bundle`, ...)
-   first call `GET /vexa/token` on Hivemind to exchange the token for the caller's own
-   per-user Vexa API key, then forward to the Vexa gateway as `X-API-Key`. If that exchange
+   first call `GET /kioku/token` on Hivemind to exchange the token for the caller's own
+   per-user Kioku API key, then forward to the Kioku gateway as `X-API-Key`. If that exchange
    fails, the original token is used as a fallback rather than hard-failing.
 5. Results are returned as structured data the AI can reason about.
 
 See [MCP Tools](/mcp/tools) for the full tool list, and
-[Vexa ↔ Hivemind credential linking](/architecture/vexa-hivemind-credentials) for how the
+[Kioku ↔ Hivemind credential linking](/architecture/kioku-hivemind-credentials) for how the
 token exchange works under the hood.
 
 ## Prompts
@@ -92,12 +92,12 @@ The server also registers 4 MCP prompts to help clients drive multi-step workflo
 
 | Prompt | Purpose |
 |---|---|
-| `vexa.meeting_prep` | Parse a meeting link, request a bot, attach prep notes |
-| `vexa.during_meeting` | Check bot status + a live transcript snapshot |
-| `vexa.post_meeting` | Fetch the meeting bundle and produce a summary/decisions/action items |
-| `vexa.teams_link_help` | Troubleshooting checklist for unsupported Teams meetup-join links |
+| `kioku.meeting_prep` | Parse a meeting link, request a bot, attach prep notes |
+| `kioku.during_meeting` | Check bot status + a live transcript snapshot |
+| `kioku.post_meeting` | Fetch the meeting bundle and produce a summary/decisions/action items |
+| `kioku.teams_link_help` | Troubleshooting checklist for unsupported Teams meetup-join links |
 
 <Note>
-  Both MCP sessions are scoped to your workspace/company context in Hivemind and Vexa
+  Both MCP sessions are scoped to your workspace/company context in Hivemind and Kioku
   respectively. `kioku mcp` outputs config using your current auth token.
 </Note>

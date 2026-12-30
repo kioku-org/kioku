@@ -1,5 +1,5 @@
 const { readFileSync } = require('fs');
-const WebSocket = require('/home/dima/dev/vexa/services/kioku-bot/node_modules/ws');
+const WebSocket = require('/home/dima/dev/kioku/services/kioku-bot/node_modules/ws');
 const TOK = process.argv[2];
 const buf = readFileSync('/tmp/diartest.f32');
 const f32 = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);

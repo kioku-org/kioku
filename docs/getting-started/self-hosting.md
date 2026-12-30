@@ -26,10 +26,10 @@ $EDITOR .env
 ```bash
 HIVEMIND_JWT_SECRET=<64-char hex>           # openssl rand -hex 32
 HIVEMIND_ENCRYPTION_SECRET=<64-char hex>    # openssl rand -hex 32
-VEXA_ADMIN_API_TOKEN=<random token>
+KIOKU_ADMIN_API_TOKEN=<random token>
 NEXTAUTH_SECRET=<random secret>             # openssl rand -base64 32
 NEXTAUTH_URL=https://dashboard.yourdomain.com
-VEXA_PUBLIC_URL=https://meetings.yourdomain.com
+KIOKU_PUBLIC_URL=https://meetings.yourdomain.com
 DOCKER_GID=<docker group GID>              # getent group docker | cut -d: -f3
 ```
 
@@ -42,7 +42,7 @@ docker compose -f docker-compose.stateful.yml up -d
 ### Verify
 
 ```bash
-curl http://localhost:8056/           # {"message":"Welcome to the Vexa API Gateway"}
+curl http://localhost:8056/           # {"message":"Welcome to the Kioku API Gateway"}
 curl http://localhost:9100/health     # {"status":"ok"}
 curl http://localhost:3001            # 200 (dashboard)
 curl http://localhost:18888/health    # {"status":"ok"} (MCP)
@@ -60,11 +60,11 @@ kioku register-admin
 `register-admin` is hidden from `--help` (it's for self-hosted servers only — it refuses
 to run against `api.kioku.chat`) but fully functional. Then sign in at `http://localhost:3001` or via `kioku signin`.
 
-To create a Vexa-side admin user directly (rarely needed — Hivemind provisions Vexa users lazily on first use):
+To create a Kioku-side admin user directly (rarely needed — Hivemind provisions Kioku users lazily on first use):
 
 ```bash
 curl -X POST http://localhost:8056/admin/users \
-  -H "X-Admin-API-Key: $VEXA_ADMIN_API_TOKEN" \
+  -H "X-Admin-API-Key: $KIOKU_ADMIN_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"email": "you@example.com"}'
 ```
@@ -120,7 +120,7 @@ All data is stored in named Docker volumes:
 | Volume | Contents |
 |---|---|
 | `kioku-postgres-data` | All relational data |
-| `kioku-qdrant-data` | Vector embeddings |
+| `kioku-pgvector-data` | Vector embeddings |
 | `kioku-minio-data` | Meeting recordings |
 | `kioku-redis-data` | Transcription streams |
 | `kioku-ollama-data` | Embedding model weights |

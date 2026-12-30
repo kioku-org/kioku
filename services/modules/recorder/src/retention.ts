@@ -11,7 +11,7 @@
  *
  * ENV (all off by default → zero behaviour change until enabled):
  *   CAPTURE_RETENTION=1            turn retention on
- *   VEXA_CAPTURE_RETENTION_DIR     root (default ~/.vexa/retention)
+ *   KIOKU_CAPTURE_RETENTION_DIR     root (default ~/.kioku/retention)
  *   CAPTURE_RETENTION_DAYS=7       sweep window
  */
 import * as fs from 'fs';
@@ -21,7 +21,7 @@ import { StreamCaptureWriter } from './stream-capture';
 import { CaptureMeta } from './contracts/capture-v1';
 
 export function retentionRoot(): string {
-  return process.env.VEXA_CAPTURE_RETENTION_DIR || path.join(os.homedir(), '.vexa', 'retention');
+  return process.env.KIOKU_CAPTURE_RETENTION_DIR || path.join(os.homedir(), '.kioku', 'retention');
 }
 
 export function retentionEnabled(): boolean {
@@ -42,7 +42,7 @@ function slug(s: string | number): string {
 }
 
 export interface RetentionKey extends CaptureMeta {
-  /** The Vexa internal meeting_id (preferred dump key). */
+  /** The Kioku internal meeting_id (preferred dump key). */
   meetingId?: string | number;
   /** Fallback when no meeting_id resolved (e.g. the ext connection id). */
   connectionId?: string;

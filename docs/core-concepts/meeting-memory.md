@@ -14,7 +14,7 @@ flowchart LR
     C --> D[Audio → transcription\n→ Redis stream]
     D --> E[meeting-api\nfinalizes]
     E --> F[Ollama embeds\nsegments]
-    F --> G[Qdrant stores\nvectors]
+    F --> G[pgvector stores\nvectors]
     G --> H[Searchable via\n/knowledge/search]
 ```
 

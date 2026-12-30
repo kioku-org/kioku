@@ -146,14 +146,14 @@ Your `metadata` dict from creation time is passed back in the callback — use i
 ### Docker Compose (recommended)
 
 ```bash
-curl -O https://raw.githubusercontent.com/vexa-ai/runtime-api/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/kioku-ai/runtime-api/main/docker-compose.yml
 docker compose up -d
 ```
 
 ### From source
 
 ```bash
-git clone https://github.com/vexa-ai/runtime-api.git
+git clone https://github.com/kioku-ai/runtime-api.git
 cd runtime-api
 pip install -e .
 uvicorn runtime_api.main:app --host 0.0.0.0 --port 8090
@@ -284,7 +284,7 @@ Limits that are silently ignored are NOT errors — the container starts and run
 **Choose your backend based on what isolation you need:**
 - **Multi-tenant with hard limits** → Kubernetes
 - **Single-host with memory isolation** → Docker
-- **Development / Vexa Lite / no container runtime** → Process (trusted workloads only)
+- **Development / Kioku Lite / no container runtime** → Process (trusted workloads only)
 
 ## Lifecycle Callbacks
 

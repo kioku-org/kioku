@@ -1,5 +1,5 @@
 """
-Token prefix scoping for Vexa API tokens.
+Token prefix scoping for Kioku API tokens.
 
 Format: vxa_<scope>_<random>
 Example: vxa_bot_a7f2b9c1d3e5f6...

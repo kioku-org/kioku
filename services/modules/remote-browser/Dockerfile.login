@@ -2,8 +2,8 @@
 # Inherits the join layer's runtime shape (Xvfb + humanized X11 + noVNC) — the SAME
 # Linux + --password-store=basic environment the bot runs in, so a session logged in
 # here is decryptable by the bot (macOS Keychain cookies are NOT portable to Linux).
-# Build vexa/meet-join-env:dev first:  cd ../join && make env
-FROM vexa/meet-join-env:dev
+# Build kioku/meet-join-env:dev first:  cd ../join && make env
+FROM kioku/meet-join-env:dev
 
 WORKDIR /pkg
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

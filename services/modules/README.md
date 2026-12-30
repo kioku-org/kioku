@@ -15,7 +15,7 @@ This file is for **a contributor fixing a thing** — the brick map + runbook.
 > (`@kioku/transcribe-buffer`, `@kioku/transcribe-whisper`, `@kioku/capture-codec`).
 > `speaker-attribution`, the diarizer monolith, and `separated-transcript.v1` are
 > **dropped** (names are capture-bound for gmeet, hints-only for mixed). The host
-> that composes the lanes lives in [`services/vexa-desktop`](../services/vexa-desktop/).
+> that composes the lanes lives in [`services/kioku-desktop`](../services/kioku-desktop/).
 
 ---
 
@@ -62,7 +62,7 @@ files; start at the lane:
   [`mixed/`](mixed/) (one mixed stream, hints namer) — the two topologies.
 - **Shared engine:** [`shared/`](shared/) — `capture-codec` (wire) · `buffer`
   (LocalAgreement-3 confirm) · `whisper` (stt.v1).
-- **Host:** [`services/vexa-desktop`](../services/vexa-desktop/) composes the lanes
+- **Host:** [`services/kioku-desktop`](../services/kioku-desktop/) composes the lanes
   into the all-Node backend (ingest + gateway + recording tee).
 - **Eval:** [`eval/`](eval/) drives a **live** meeting full of ground-truthed
   speaker bots to debug the stack hot; [`mixed/eval/`](mixed/eval/) scores the
@@ -127,14 +127,14 @@ it. Covers **capture → pipeline → delivery, online** (naming is folded into 
 
 *One-time setup:*
 ```bash
-cd services/vexa-desktop  && cp .env.example .env   # then put TRANSCRIPTION_SERVICE_TOKEN in .env
-cd ../vexa-extension      && npm run build          # then chrome://extensions → Load unpacked → dist/
+cd services/kioku-desktop  && cp .env.example .env   # then put TRANSCRIPTION_SERVICE_TOKEN in .env
+cd ../kioku-extension      && npm run build          # then chrome://extensions → Load unpacked → dist/
 ```
 
 *Each session — the hot loop:*
 ```bash
-cd services/vexa-desktop  && npm run dev    # hot backend: both lanes + gateway, reloads on any brick edit
-cd services/vexa-extension && npm run dev   # (optional, other terminal) rebuilds + auto-reloads the extension on edit
+cd services/kioku-desktop  && npm run dev    # hot backend: both lanes + gateway, reloads on any brick edit
+cd services/kioku-extension && npm run dev   # (optional, other terminal) rebuilds + auto-reloads the extension on edit
 ```
 In the extension **sidepanel**: `ingestUrl` = `ws://localhost:9099/ingest`,
 `gatewayUrl` = `http://localhost:8056`, **API key** = anything (not validated),
@@ -161,16 +161,16 @@ pull a real meeting.*
    ```bash
    cd modules/recorder && npm run capture     # WS recorder on :9099 → writes to the fixture store
    ```
-   Set the sidepanel `ingestUrl` = `ws://localhost:9099/ingest`, join → Start → talk → **Stop**. Fixture lands in `$VEXA_FIXTURE_CACHE/capture/v1/<platform>-<id>/` (default `~/.vexa/fixtures`).
+   Set the sidepanel `ingestUrl` = `ws://localhost:9099/ingest`, join → Start → talk → **Stop**. Fixture lands in `$KIOKU_FIXTURE_CACHE/capture/v1/<platform>-<id>/` (default `~/.kioku/fixtures`).
 2. **A meeting you control** — same flow on your own test meeting (no host needed for the extension).
 3. **Dump from a deployed Kioku** — pull a *real* (production) meeting's `capture.v1` to reproduce a prod bug locally. *Requires the deployment to **retain raw `capture.v1` for a rolling window** (e.g. N days) — the recorder tee on the ingest path + a `dump` command.* **Not yet wired** — tracked as the "probe prod for fixtures" item.
 
-Fixtures live in `$VEXA_FIXTURE_CACHE`, **never in the repo**; `FIXTURE_S3=1` pushes
+Fixtures live in `$KIOKU_FIXTURE_CACHE`, **never in the repo**; `FIXTURE_S3=1` pushes
 to the shared store. (Real-meeting transcripts are sensitive — keep them private.)
 
 *Replay it downstream* — no meeting:
 ```bash
-cd services/vexa-desktop
+cd services/kioku-desktop
 npm run replay -- <fixture-dir>             # gmeet (channel-routed) → transcript.v1
 ```
 

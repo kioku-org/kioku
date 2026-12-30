@@ -6,7 +6,7 @@ Thank you for your interest in contributing!
 
 ```bash
 # Clone and install
-git clone https://github.com/vexa-ai/runtime-api.git
+git clone https://github.com/kioku-ai/runtime-api.git
 cd runtime-api
 pip install -e ".[dev]"
 
@@ -25,7 +25,7 @@ ruff check runtime_api/ tests/
 ## Pull Requests
 
 > **Note:** If you're reading this on the standalone `runtime-api` repo, it's a read-only mirror.
-> Please submit pull requests to the main monorepo: [vexa-ai/vexa](https://github.com/vexa-ai/vexa).
+> Please submit pull requests to the main monorepo: [kioku-ai/kioku](https://github.com/kioku-ai/kioku).
 
 1. Fork the repo and create a feature branch
 2. Write tests for your changes

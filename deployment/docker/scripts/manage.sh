@@ -38,7 +38,7 @@ check_prerequisites() {
 
 cmd_start_stateful() {
     check_prerequisites
-    info "Starting stateful services (postgres, qdrant)..."
+    info "Starting stateful services (postgres + redis)..."
     compose_stateful up -d
     info "Stateful services started."
 }
@@ -58,12 +58,12 @@ cmd_down_stateful() {
 
 cmd_start_stateless() {
     check_prerequisites
-    info "Starting stateless services (assumes postgres + qdrant already running on kioku-network)..."
+    info "Starting stateless services (assumes postgres + redis already running on kioku-network)..."
     compose_stateless up -d --build
     info ""
     info "Platform is starting. Services will be available at:"
     info "  Hivemind API:   http://localhost:9100"
-    info "  Vexa API:       http://localhost:8056"
+    info "  Kioku API:       http://localhost:8056"
     info "  Dashboard:      http://localhost:3001"
     info ""
     info "Check health: ./scripts/healthcheck.sh"
@@ -71,7 +71,7 @@ cmd_start_stateless() {
 
 cmd_start() {
     check_prerequisites
-    info "Starting stateful services (postgres, qdrant)..."
+    info "Starting stateful services (postgres + redis)..."
     compose_stateful up -d
     info "Waiting for stateful services to be healthy..."
     sleep 5
@@ -80,9 +80,8 @@ cmd_start() {
     info ""
     info "Platform is starting. Services will be available at:"
     info "  Hivemind API:   http://localhost:9100"
-    info "  Vexa API:       http://localhost:8056"
-    info "  Vexa Admin:     http://localhost:8057"
-    info "  Qdrant:         http://localhost:6334"
+    info "  Kioku API:       http://localhost:8056"
+    info "  Kioku Admin:     http://localhost:8057"
     info "  Ollama:         http://localhost:11434"
     info "  Minio Console:  http://localhost:9001"
     info ""
@@ -163,10 +162,10 @@ cmd_backup() {
         --schema=hivemind --no-owner --no-privileges \
         > "$backup_dir/hivemind_$timestamp.sql"
 
-    info "Backing up vexa schema..."
+    info "Backing up kioku schema..."
     compose_stateful exec -T postgres pg_dump -U kioku -d kioku \
-        --schema=vexa --no-owner --no-privileges \
-        > "$backup_dir/vexa_$timestamp.sql"
+        --schema=kioku --no-owner --no-privileges \
+        > "$backup_dir/kioku_$timestamp.sql"
 
     info "Backup complete:"
     ls -lh "$backup_dir/"*"$timestamp"*
@@ -196,7 +195,7 @@ cmd_restore() {
 cmd_shell() {
     local service="${1:-postgres}"
     info "Opening shell in $service..."
-    if [[ "$service" == "postgres" || "$service" == "qdrant" ]]; then
+    if [[ "$service" == "postgres" ]]; then
         compose_stateful exec "$service" /bin/sh || compose_stateful exec "$service" /bin/bash
     else
         compose_stateless exec "$service" /bin/sh || compose_stateless exec "$service" /bin/bash
@@ -229,11 +228,11 @@ Full-stack commands (stateful + stateless):
   shell [service]    Open shell in a service container (default: postgres)
   db-shell           Open psql shell to the database
 
-Stateful-only commands (postgres, qdrant):
-  start-stateful     Start only postgres and qdrant
-  stop-stateful      Stop only postgres and qdrant
+Stateful-only commands (postgres + redis):
+  start-stateful     Start only postgres and redis
+  stop-stateful      Stop only postgres and redis
   down-stateful      Remove stateful containers (preserves volumes)
-  start-stateless    Start only stateless services (use when postgres + qdrant
+  start-stateless    Start only stateless services (use when postgres + redis
                      are managed externally and already on kioku-network)
 
 Examples:
@@ -242,7 +241,7 @@ Examples:
   $0 logs kioku-hivemind
   $0 backup
   $0 restore backups/kioku_20260401_120000.sql
-  $0 start-stateful          # bring up just postgres+qdrant
+  $0 start-stateful          # bring up just postgres+redis
 EOF
 }
 

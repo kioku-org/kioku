@@ -67,13 +67,13 @@ const refUtts = (dg.results?.utterances || [])
 // ── 3. stream through our mixed lane ───────────────────────────────
 const client = new TranscriptionClient({ serviceUrl: txUrl, apiToken: process.env.TRANSCRIPTION_SERVICE_TOKEN, sampleRate: SR });
 const boundaries: BoundaryEvent[] = [];
-const vexa: { speaker: string; text: string; start: number; end: number }[] = [];
+const kioku: { speaker: string; text: string; start: number; end: number }[] = [];
 // streaming proof: count real Whisper round-trips + real segmenter inference frames
 let sttCalls = 0, sttSamples = 0, segFrames = 0;
 const tc = await ChunkedTranscriber.create({
   language: 'en',                                      // @kioku/mixed-pipeline: segmentation-separated, hints-only naming, NO clustering (dropped per plan)
   transcribe: (pcm, prompt) => { sttCalls++; sttSamples += pcm.length; return client.transcribe(pcm, 'en', prompt); },
-  publish: (speaker, confirmed) => { for (const c of confirmed) vexa.push({ speaker, text: c.text, start: c.startMs / 1000, end: c.endMs / 1000 }); },  // pending (3rd arg) is the live draft — eval keeps only confirmed
+  publish: (speaker, confirmed) => { for (const c of confirmed) kioku.push({ speaker, text: c.text, start: c.startMs / 1000, end: c.endMs / 1000 }); },  // pending (3rd arg) is the live draft — eval keeps only confirmed
   publishPending: () => {}, clearPending: () => {}, rename: () => {},
   makeSegmenter: async (onBoundary): Promise<BoundarySource> => {
     const seg = await PyannoteSegmenter.create({ inferIntervalMs: 500, onBoundary: (ev) => { boundaries.push(ev); onBoundary(ev); } });
@@ -92,7 +92,7 @@ for (let off = 0; off < regionF32.length; off += FRAME) {
 await sleep(2000);            // let the tail submit
 await tc.dispose();           // flush + final confirm
 console.log(`[run] streamed: ${framesFed} frames fed (${FRAME}-sample chunks, not one buffer) → ${segFrames} reached real PyannoteSegmenter.appendFrame · ${sttCalls} real Whisper round-trips to ${new URL(txUrl).host} (${(sttSamples / SR).toFixed(0)}s of audio submitted)`);
-console.log(`[run] vexa: ${vexa.length} segments · pyannote: ${boundaries.length} boundaries (${boundaries.reduce((m: any, b) => ((m[b.kind] = (m[b.kind] || 0) + 1), m), {}) && JSON.stringify(boundaries.reduce((m: any, b) => ((m[b.kind] = (m[b.kind] || 0) + 1), m), {}))})`);
+console.log(`[run] kioku: ${kioku.length} segments · pyannote: ${boundaries.length} boundaries (${boundaries.reduce((m: any, b) => ((m[b.kind] = (m[b.kind] || 0) + 1), m), {}) && JSON.stringify(boundaries.reduce((m: any, b) => ((m[b.kind] = (m[b.kind] || 0) + 1), m), {}))})`);
 
 // ── 4. render the side-by-side page ────────────────────────────────
 const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
@@ -101,7 +101,7 @@ const audioDataUri = `data:audio/wav;base64,${fs.readFileSync(regionWavPath).toS
 const html = renderPage({
   meta, start, end, audioDataUri,
   deepgram: refUtts,
-  vexa,
+  kioku,
   boundaries: boundaries.map((b) => ({ t: b.tMs / 1000, kind: b.kind, conf: b.confidence })),
 });
 const out = arg('out', path.join(dir, `eval-${start}-${end}.html`))!;

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # HTTP-only smoke test — runs against remote URLs (RunPod or any deployment).
-# Usage: ci-smoke-test.sh <hivemind_url> <vexa_url> <vexa_admin_token>
+# Usage: ci-smoke-test.sh <hivemind_url> <kioku_url> <kioku_admin_token>
 set -euo pipefail
 
-HIVEMIND_URL="${1:?Usage: $0 <hivemind_url> <vexa_url> <vexa_admin_token>}"
-VEXA_URL="${2:?}"
-VEXA_ADMIN_TOKEN="${3:?}"
+HIVEMIND_URL="${1:?Usage: $0 <hivemind_url> <kioku_url> <kioku_admin_token>}"
+KIOKU_URL="${2:?}"
+KIOKU_ADMIN_TOKEN="${3:?}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -22,7 +22,7 @@ http() {
 echo "==============================="
 echo "  Kioku CI Smoke Test"
 echo "  Hivemind : $HIVEMIND_URL"
-echo "  Vexa     : $VEXA_URL"
+echo "  Kioku     : $KIOKU_URL"
 echo "==============================="
 echo ""
 
@@ -32,8 +32,8 @@ echo "--- Health ---"
 STATUS=$(http "$HIVEMIND_URL/health")
 [ "$STATUS" = "200" ] && log "Hivemind /health: 200" || fail "Hivemind /health: $STATUS"
 
-STATUS=$(http "$VEXA_URL/")
-[ "$STATUS" = "200" ] && log "Vexa gateway /: 200" || fail "Vexa gateway /: $STATUS"
+STATUS=$(http "$KIOKU_URL/")
+[ "$STATUS" = "200" ] && log "Kioku gateway /: 200" || fail "Kioku gateway /: $STATUS"
 
 # ── Auth flow ─────────────────────────────────────────────────────────────────
 echo ""
@@ -103,19 +103,19 @@ if [ -n "$TOKEN" ]; then
   [ "$STATUS" = "200" ] && log "Meetings: ingest 200" || fail "Meetings: ingest $STATUS"
 fi
 
-# ── Vexa auth guard ───────────────────────────────────────────────────────────
+# ── Kioku auth guard ───────────────────────────────────────────────────────────
 echo ""
-echo "--- Vexa ---"
+echo "--- Kioku ---"
 
-STATUS=$(http -X POST "$VEXA_URL/bots" \
+STATUS=$(http -X POST "$KIOKU_URL/bots" \
   -H "Content-Type: application/json" \
   -d '{"platform":"google_meet","native_meeting_id":"test"}')
 { [ "$STATUS" = "401" ] || [ "$STATUS" = "403" ]; } \
-  && log "Vexa: unauthenticated request rejected ($STATUS)" \
-  || fail "Vexa: expected 401/403, got $STATUS"
+  && log "Kioku: unauthenticated request rejected ($STATUS)" \
+  || fail "Kioku: expected 401/403, got $STATUS"
 
-STATUS=$(http "$VEXA_URL/bots" -H "X-API-Key: $VEXA_ADMIN_TOKEN")
-[ "$STATUS" = "200" ] && log "Vexa: list bots 200" || fail "Vexa: list bots $STATUS"
+STATUS=$(http "$KIOKU_URL/bots" -H "X-API-Key: $KIOKU_ADMIN_TOKEN")
+[ "$STATUS" = "200" ] && log "Kioku: list bots 200" || fail "Kioku: list bots $STATUS"
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""

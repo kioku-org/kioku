@@ -111,10 +111,10 @@ export function createTeamsSpeakers(opts: TeamsSpeakersOptions): TeamsSpeakers {
       }
     }
     if (!id) {
-      if (!(element as any).dataset.vexaGeneratedId) {
-        (element as any).dataset.vexaGeneratedId = 'teams-id-' + Math.random().toString(36).substr(2, 9);
+      if (!(element as any).dataset.kiokuGeneratedId) {
+        (element as any).dataset.kiokuGeneratedId = 'teams-id-' + Math.random().toString(36).substr(2, 9);
       }
-      id = (element as any).dataset.vexaGeneratedId as string;
+      id = (element as any).dataset.kiokuGeneratedId as string;
     }
     return id!;
   }
@@ -247,15 +247,15 @@ export function createTeamsSpeakers(opts: TeamsSpeakersOptions): TeamsSpeakers {
     states.delete(identity.id);
     speakingStates.delete(identity.id);
     cache.delete(identity.element);
-    delete (identity.element as any).dataset.vexaObserverAttached;
+    delete (identity.element as any).dataset.kiokuObserverAttached;
     log(`🗑️ [TeamsSpeakers] Removed: ${identity.name} (${identity.id})`);
   }
 
   function observeParticipant(element: HTMLElement): void {
-    if ((element as any).dataset.vexaObserverAttached) return;
+    if ((element as any).dataset.kiokuObserverAttached) return;
     if (!hasRequiredSignal(element)) return; // signal-only approach, no fallbacks
     const identity = getIdentity(element);
-    (element as any).dataset.vexaObserverAttached = 'true';
+    (element as any).dataset.kiokuObserverAttached = 'true';
     log(`👁️ [TeamsSpeakers] Observing: ${identity.name} (${identity.id})`);
     const voiceOutline = element.querySelector(VOICE_LEVEL_SELECTOR) as HTMLElement | null;
     if (!voiceOutline) return;

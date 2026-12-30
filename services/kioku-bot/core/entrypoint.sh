@@ -121,7 +121,7 @@ if [ "$BOT_MODE" = "browser_session" ]; then
   start_cdp_relay
 
   # SSH server — password is the session token (unique per session)
-  SSH_PASS=$(echo "$BOT_CONFIG" | node -e "try{const c=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));console.log(c.session_token||'vexa')}catch{console.log('vexa')}" 2>/dev/null || echo "vexa")
+  SSH_PASS=$(echo "$BOT_CONFIG" | node -e "try{const c=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));console.log(c.session_token||'kioku')}catch{console.log('kioku')}" 2>/dev/null || echo "kioku")
   echo "root:$SSH_PASS" | chpasswd
   echo "[entrypoint] Starting SSH server on port 22"
   /usr/sbin/sshd

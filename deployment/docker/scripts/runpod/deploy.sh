@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the kioku-stateful pod on RunPod using runpodctl.
-# Runs: all always-on services (postgres, qdrant, redis, minio, ollama,
-# hivemind, vexa services, runtime-api, cloudflared).
+# Runs: all always-on services (postgres, redis, minio, ollama,
+# hivemind, kioku services, runtime-api, cloudflared).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +27,7 @@ require_env() {
 require_env RUNPOD_API_KEY
 require_env HIVEMIND_JWT_SECRET
 require_env HIVEMIND_ENCRYPTION_SECRET
-require_env VEXA_ADMIN_API_TOKEN
+require_env KIOKU_ADMIN_API_TOKEN
 
 IMAGE="${IMAGE:-ghcr.io/kioku-org/kioku-stateful:latest}"
 POD_NAME="${POD_NAME:-${RUNPOD_POD_NAME:-kioku-stateful}}"
@@ -70,34 +70,33 @@ keys = [
     "REDIS_PASSWORD",
     "HIVEMIND_JWT_SECRET",
     "HIVEMIND_ENCRYPTION_SECRET",
-    "VEXA_ADMIN_API_TOKEN",
+    "KIOKU_ADMIN_API_TOKEN",
     "INTERNAL_API_SECRET",
     "ORCHESTRATOR_BACKEND",
     "RUNPOD_ACCOUNT_API_KEY",
     "BOT_IMAGE",
     "BROWSER_IMAGE",
-    "VEXA_PUBLIC_URL",
+    "KIOKU_PUBLIC_URL",
     "CORS_ORIGINS",
     "LOG_LEVEL",
-    "VEXA_ENV",
+    "KIOKU_ENV",
     "STORAGE_BACKEND",
     "MINIO_ACCESS_KEY",
     "MINIO_SECRET_KEY",
     "MINIO_BUCKET",
     "RECORDING_ENABLED",
-    "QDRANT_API_KEY",
     "RUNPOD_GPU_TYPE",
     "RUNPOD_GPU_TYPES",
     "RUNPOD_CLOUD_TYPE",
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "ANTHROPIC_API_KEY",
-    "VEXA_TRANSCRIBER_API_KEY",
+    "KIOKU_TRANSCRIBER_API_KEY",
     "ZOOM_CLIENT_ID",
     "ZOOM_CLIENT_SECRET",
     "PUBLIC_KEY",
     "NEXTAUTH_SECRET",
-    "VEXA_ALLOW_DIRECT_LOGIN",
+    "KIOKU_ALLOW_DIRECT_LOGIN",
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "USE_LOCAL_RESOURCE",
@@ -118,11 +117,11 @@ data.setdefault("REDIS_PASSWORD", "kioku-redis")
 data.setdefault("ORCHESTRATOR_BACKEND", "runpod")
 data.setdefault("CORS_ORIGINS", "*")
 data.setdefault("LOG_LEVEL", "INFO")
-data.setdefault("VEXA_ENV", "production")
+data.setdefault("KIOKU_ENV", "production")
 data.setdefault("STORAGE_BACKEND", "minio")
 data.setdefault("MINIO_ACCESS_KEY", "kioku")
 data.setdefault("MINIO_SECRET_KEY", "kioku-minio-password")
-data.setdefault("MINIO_BUCKET", "vexa-recordings")
+data.setdefault("MINIO_BUCKET", "kioku-recordings")
 data.setdefault("RECORDING_ENABLED", "false")
 data.setdefault("RUNPOD_GPU_TYPE", "NVIDIA GeForce RTX 3090")
 data.setdefault(
@@ -130,7 +129,7 @@ data.setdefault(
     "NVIDIA GeForce RTX 3090,NVIDIA GeForce RTX 5090,NVIDIA RTX A5000,NVIDIA RTX A4000",
 )
 data.setdefault("RUNPOD_CLOUD_TYPE", "COMMUNITY")
-data.setdefault("VEXA_ALLOW_DIRECT_LOGIN", "true")
+data.setdefault("KIOKU_ALLOW_DIRECT_LOGIN", "true")
 # This pod has no Docker socket to hand to runtime-api-local, so meeting-api's
 # local/RunPod backend picker (choose_runtime_backend in meeting_api/meetings.py)
 # must never choose "local" here — every bot spawn has to go through

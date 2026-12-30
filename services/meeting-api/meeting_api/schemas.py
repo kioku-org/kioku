@@ -609,7 +609,7 @@ class MeetingCreate(BaseModel):
     )
     default_avatar_url: Optional[str] = Field(
         None,
-        description="Custom default avatar image URL for the bot's camera feed. Shown when no screen content is active. If omitted, the default Vexa logo is used."
+        description="Custom default avatar image URL for the bot's camera feed. Shown when no screen content is active. If omitted, the default Kioku logo is used."
     )
     automatic_leave: Optional[AutomaticLeave] = Field(
         None,
@@ -640,13 +640,13 @@ class MeetingCreate(BaseModel):
     # When dry_run=True, meeting record is created but NO bot is launched
     # via runtime-api. Test driver controls full lifecycle via
     # /bots/internal/test/* + /bots/internal/callback/* endpoints.
-    # Requires VEXA_ENV != "production" (handler enforces); 422 in prod.
+    # Requires KIOKU_ENV != "production" (handler enforces); 422 in prod.
     # This is the "no platform bot for tests" surface — synthetic
     # scenarios run without contamination from real bot subprocess
     # firing its own callbacks.
     dry_run: Optional[bool] = Field(
         False,
-        description="Synthetic-test mode: create meeting without launching a real bot. Test driver drives lifecycle via internal callback endpoints. Gated by VEXA_ENV != 'production'.",
+        description="Synthetic-test mode: create meeting without launching a real bot. Test driver drives lifecycle via internal callback endpoints. Gated by KIOKU_ENV != 'production'.",
     )
 
     @field_validator('platform')

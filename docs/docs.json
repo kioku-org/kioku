@@ -36,9 +36,9 @@
         "pages": [
           "architecture-index",
           "architecture/hivemind",
-          "architecture/vexa",
+          "architecture/kioku",
           "architecture/cli",
-          "architecture/vexa-hivemind-credentials"
+          "architecture/kioku-hivemind-credentials"
         ]
       },
       {
@@ -89,7 +89,7 @@
           "api/knowledge",
           "api/meetings",
           "api/sessions",
-          "api/vexa"
+          "api/kioku"
         ]
       },
       {

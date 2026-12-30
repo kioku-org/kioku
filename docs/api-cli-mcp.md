@@ -49,11 +49,11 @@ default workspace is used.
 | `GET` | `/workspace/members` | List members |
 | `GET` / `POST` | `/workspace/invites` | List/create invites |
 | `GET` / `POST` | `/workspace/auth-keys` | List/create long-lived API keys |
-| `POST` | `/vexa/bots` | Spawn a meeting bot |
-| `GET` | `/vexa/bots/status` | List running bots |
-| `DELETE` | `/vexa/bots/:platform/:native_meeting_id` | Stop a bot |
-| `GET` | `/vexa/meetings` | List Vexa-recorded meetings |
-| `GET` | `/vexa/token` | Resolve the caller's per-user Vexa API key |
+| `POST` | `/kioku/bots` | Spawn a meeting bot |
+| `GET` | `/kioku/bots/status` | List running bots |
+| `DELETE` | `/kioku/bots/:platform/:native_meeting_id` | Stop a bot |
+| `GET` | `/kioku/meetings` | List Kioku-recorded meetings |
+| `GET` | `/kioku/token` | Resolve the caller's per-user Kioku API key |
 | `POST` | `/meetings` | Ingest a meeting transcript |
 | `GET` | `/meetings` | List all meetings |
 | `GET` | `/meetings/:id/transcript` | Get a meeting's transcript |
@@ -73,7 +73,7 @@ See individual endpoint docs in the **API** section for full request/response sc
 
 ## CLI
 
-The `kioku` CLI is a Rust binary that wraps Hivemind, Vexa, and Google Calendar.
+The `kioku` CLI is a Rust binary that wraps Hivemind, Kioku, and Google Calendar.
 
 ### Install
 
@@ -182,7 +182,7 @@ tools behind one endpoint and one credential.
 | `session` | Ingest a coding/work session |
 | `meeting` | Ingest a raw meeting transcript |
 
-### Meeting/bot tools (proxy to the Vexa gateway)
+### Meeting/bot tools (proxy to the Kioku gateway)
 
 | Tool | Description |
 |---|---|
@@ -192,7 +192,7 @@ tools behind one endpoint and one credential.
 | `get_bot_status` | Status of currently running bots |
 | `update_bot_config` | Update an active bot's config |
 | `stop_bot` | Remove a bot from a meeting |
-| `list_meetings` | List Vexa meetings, paginated/filterable |
+| `list_meetings` | List Kioku meetings, paginated/filterable |
 | `update_meeting_data` | Update meeting metadata |
 | `delete_meeting` | Purge/anonymize a finalized meeting |
 | `list_recordings` / `get_recording` / `delete_recording` | Recording management |
@@ -225,9 +225,9 @@ tools behind one endpoint and one credential.
 ### Auth
 
 Send `Authorization: Bearer <token>` (or `x-api-key: <token>`) with **any** Kioku
-credential — a Hivemind JWT, a `kioku_...` API key, or a raw Vexa API key. Knowledge tools
+credential — a Hivemind JWT, a `kioku_...` API key, or a raw Kioku API key. Knowledge tools
 forward that token straight to Hivemind; meeting/bot tools first exchange it for the
-caller's per-user Vexa key via Hivemind's `GET /vexa/token`. One credential works for
+caller's per-user Kioku key via Hivemind's `GET /kioku/token`. One credential works for
 every tool. See [MCP overview](/mcp/overview) for details.
 
 ### Connecting AI Clients

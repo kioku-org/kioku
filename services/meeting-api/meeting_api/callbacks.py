@@ -1,6 +1,6 @@
 """Internal callback handlers — /bots/internal/callback/*.
 
-These endpoints receive status updates from vexa-bot containers.
+These endpoints receive status updates from kioku-bot containers.
 Payload shapes are frozen (see tests/contracts/test_callback_contracts.py).
 """
 
@@ -1027,7 +1027,7 @@ async def bot_status_change_callback(
 # meeting-api but does NOT proxy a top-level `/internal/*` path.
 # Mirrors the existing `/bots/internal/callback/*` pattern.
 #
-# Gated by VEXA_ENV != "production" — endpoint returns 404 in production.
+# Gated by KIOKU_ENV != "production" — endpoint returns 404 in production.
 # Synthetic-test traffic must never reach prod meeting-api instances.
 
 class SyntheticSessionBootstrap(BaseModel):
@@ -1050,7 +1050,7 @@ async def synthetic_session_bootstrap(
     connection_id in subsequent callback POSTs.
     """
     import os
-    if os.getenv("VEXA_ENV") == "production":
+    if os.getenv("KIOKU_ENV") == "production":
         raise HTTPException(status_code=404, detail="Not Found")
 
     meeting = await db.get(Meeting, payload.meeting_id)
@@ -1095,10 +1095,10 @@ async def synthetic_seed_transcription(
 
     Lets the synthetic rig simulate a meeting that captured audio so the
     Pack J classifier (_classify_stopped_exit) counts > 0 segments and
-    routes the exit to COMPLETED. Gated by VEXA_ENV != 'production'.
+    routes the exit to COMPLETED. Gated by KIOKU_ENV != 'production'.
     """
     import os
-    if os.getenv("VEXA_ENV") == "production":
+    if os.getenv("KIOKU_ENV") == "production":
         raise HTTPException(status_code=404, detail="Not Found")
 
     meeting = await db.get(Meeting, payload.meeting_id)

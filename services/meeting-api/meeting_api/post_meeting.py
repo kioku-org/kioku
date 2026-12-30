@@ -357,7 +357,7 @@ async def finalize_in_progress_recordings(meeting: Meeting, db: AsyncSession) ->
 
 
 async def push_to_hivemind(meeting: Meeting, db: AsyncSession) -> None:
-    """Issue #46 — push Vexa transcript into Hivemind vector store after meeting ends."""
+    """Issue #46 — push Kioku transcript into Hivemind vector store after meeting ends."""
     meeting_id = meeting.id
     internal_secret = os.getenv("INTERNAL_API_SECRET", "")
 
@@ -414,7 +414,7 @@ async def push_to_hivemind(meeting: Meeting, db: AsyncSession) -> None:
         logger.info(f"[Hivemind] No segments for meeting {meeting_id}, skipping ingest")
         return
 
-    # 4. Map Vexa segments → Hivemind TranscriptSegment format
+    # 4. Map Kioku segments → Hivemind TranscriptSegment format
     hivemind_segments = [
         {
             "speaker": seg.get("speaker") or "Unknown",
@@ -449,9 +449,9 @@ async def push_to_hivemind(meeting: Meeting, db: AsyncSession) -> None:
         "duration_seconds": duration_seconds,
         "participants": meeting_data.get("participants") or [],
         "transcript": hivemind_segments,
-        "vexa_meeting_id": meeting_id,
-        "vexa_platform": meeting.platform,
-        "vexa_native_meeting_id": meeting.native_meeting_id,
+        "kioku_meeting_id": meeting_id,
+        "kioku_platform": meeting.platform,
+        "kioku_native_meeting_id": meeting.native_meeting_id,
     }
 
     # 6. Ingest into Hivemind

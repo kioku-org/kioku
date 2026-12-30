@@ -48,7 +48,7 @@ function syncWorkspaceFromGit(config: BrowserSessionConfig): void {
           console.log('[browser-session] Initialized empty workspace with remote');
         }
       }
-      execSync('git config user.email "bot@vexa.ai"', { cwd: WORKSPACE_DIR, stdio: 'pipe' });
+      execSync('git config user.email "bot@kioku.chat"', { cwd: WORKSPACE_DIR, stdio: 'pipe' });
       execSync('git config user.name "Kioku Bot"', { cwd: WORKSPACE_DIR, stdio: 'pipe' });
       console.log('[browser-session] Git clone complete');
     }

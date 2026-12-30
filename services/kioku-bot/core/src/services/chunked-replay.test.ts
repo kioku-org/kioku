@@ -35,7 +35,7 @@ const AUDIO = process.env.AUDIO || '';
 const CAPTIONS = process.env.CAPTIONS || '';
 const HINTS = process.env.HINTS || '';
 const MAX_SECONDS = parseFloat(process.env.MAX_SECONDS || '120');
-const TX_URL = process.env.TX_URL || process.env.TRANSCRIPTION_URL || 'https://transcription.vexa.ai';
+const TX_URL = process.env.TX_URL || process.env.TRANSCRIPTION_URL || 'https://transcription.kioku.chat';
 const TX_TOKEN = process.env.TX_TOKEN || process.env.TRANSCRIPTION_TOKEN || '';
 /** Word-loss ceiling (real words, fillers excluded). Live runs measured ~12%;
  *  threshold leaves headroom for content variance. */

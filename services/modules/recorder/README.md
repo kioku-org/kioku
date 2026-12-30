@@ -31,7 +31,7 @@ npm run capture     # WS recorder on :9099 → writes a capture.v1 fixture; Ctrl
 ## Two sinks
 Training corpus (full content, private S3, always-on under ToS) vs fixtures
 (shareable, PII-gated). Promoting a corpus capture into a fixture is the gate.
-Fixtures live in `$VEXA_FIXTURE_CACHE`, **never in the repo**.
+Fixtures live in `$KIOKU_FIXTURE_CACHE`, **never in the repo**.
 
 ## Gates
 `npm run check:isolation` · `npm run build`.

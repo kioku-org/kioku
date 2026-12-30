@@ -134,7 +134,7 @@ class TestUrlPlusPlatformTrustModel:
 
 class TestDryRunSchemaField:
     """Pack X dry_run is a first-class schema field. Production gate
-    (VEXA_ENV != 'production') enforced at request_bot handler;
+    (KIOKU_ENV != 'production') enforced at request_bot handler;
     schema-level test verifies the field exists and round-trips."""
 
     def test_dry_run_default_false(self):

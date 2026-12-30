@@ -48,7 +48,7 @@ pub async fn get_kioku_token(
     };
     let kioku_api_key = resolve_kioku_api_key(&state, &auth).await?;
     Ok(Json(
-        serde_json::json!({ "kioku_api_key": kioku_api_key, "vexa_api_key": kioku_api_key }),
+        serde_json::json!({ "kioku_api_key": kioku_api_key, "kioku_api_key": kioku_api_key }),
     ))
 }
 

@@ -216,10 +216,10 @@ export async function startGoogleRecording(page: Page, botConfig: BotConfig): Pr
                 }
               }
               if (!id) {
-                if (!(element as any).dataset.vexaGeneratedId) {
-                  (element as any).dataset.vexaGeneratedId = 'gm-id-' + Math.random().toString(36).substr(2, 9);
+                if (!(element as any).dataset.kiokuGeneratedId) {
+                  (element as any).dataset.kiokuGeneratedId = 'gm-id-' + Math.random().toString(36).substr(2, 9);
                 }
-                id = (element as any).dataset.vexaGeneratedId;
+                id = (element as any).dataset.kiokuGeneratedId;
               }
               return id as string;
             }
@@ -396,8 +396,8 @@ export async function startGoogleRecording(page: Page, botConfig: BotConfig): Pr
                 subtree: true
               });
 
-              if (!(participantElement as any).dataset.vexaObserverAttached) {
-                (participantElement as any).dataset.vexaObserverAttached = 'true';
+              if (!(participantElement as any).dataset.kiokuObserverAttached) {
+                (participantElement as any).dataset.kiokuObserverAttached = 'true';
               }
             }
 
@@ -419,7 +419,7 @@ export async function startGoogleRecording(page: Page, botConfig: BotConfig): Pr
               for (const sel of participantSelectors) {
                 document.querySelectorAll(sel).forEach((el) => {
                   const elh = el as HTMLElement;
-                  if (!(elh as any).dataset.vexaObserverAttached) {
+                  if (!(elh as any).dataset.kiokuObserverAttached) {
                     observeGoogleParticipant(elh);
                   }
                 });

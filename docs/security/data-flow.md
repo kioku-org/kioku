@@ -18,9 +18,9 @@ sequenceDiagram
     participant WH as transcription (kiku)
     participant RD as Redis
     participant OL as Ollama
-    participant QD as Qdrant
+    participant QD as pgvector
 
-    U->>HM: POST /vexa/bots
+    U->>HM: POST /kioku/bots
     HM->>MA: proxy bot request
     MA->>RA: spawn bot
     RA->>BOT: create container
@@ -51,7 +51,7 @@ leaving your infrastructure. See [RunPod](/deployment/runpod).
 
 ## Where Embeddings Are Computed
 
-`nomic-embed-text-v2-moe` runs locally via Ollama. Transcript text is embedded on your machine and stored in your local Qdrant instance. No text leaves your server for the embedding step.
+`nomic-embed-text-v2-moe` runs locally via Ollama. Transcript text is embedded on your machine and stored in your local pgvector instance. No text leaves your server for the embedding step.
 
 ## External Services
 
@@ -70,7 +70,7 @@ By default, Kioku calls no external APIs. External calls are only made if you ex
 | Data | Location | Encryption |
 |---|---|---|
 | Transcripts + meetings | PostgreSQL (`kioku-postgres-data` volume) | Plaintext (disk-level encryption is your responsibility) |
-| Vector embeddings | Qdrant (`kioku-qdrant-data` volume) | Plaintext |
+| Vector embeddings | pgvector (`kioku-pgvector-data` volume) | Plaintext |
 | Optional meeting recordings | MinIO (`kioku-minio-data` volume) and `kioku-recordings-data` | Plaintext |
 | Bot session cookies | Cookie service (`kioku-cookie-data` volume) | Plaintext |
 | Model weights | Ollama / whisper.cpp volumes | N/A (public models) |

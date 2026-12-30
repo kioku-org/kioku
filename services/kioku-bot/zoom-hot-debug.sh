@@ -6,13 +6,13 @@
 # (the LFX portal needs a human to click through — watch + click via noVNC), and
 # (2) the bot LISTENING (audio → real whisperlive via transcription-lb → segments).
 #
-# Faithful: same prod image (vexaai/vexa-bot:dev), real PulseAudio/Xvfb pipeline,
+# Faithful: same prod image (kiokuai/kioku-bot:dev), real PulseAudio/Xvfb pipeline,
 # real transcription backend. Hot: core/dist is mounted, so `npm run build` on the
 # host + `./zoom-hot-debug.sh restart` reloads your TypeScript changes in seconds —
 # no image rebuild.
 #
-# Wiring (all on docker network `vexa-network`):
-#   redis          → vexa-hot-redis        (dedicated, command + segment bus)
+# Wiring (all on docker network `kioku-network`):
+#   redis          → kioku-hot-redis        (dedicated, command + segment bus)
 #   transcription  → http://transcription-lb/v1/audio/transcriptions (live GPU whisperlive)
 #   noVNC          → http://localhost:16080/vnc.html  (watch the browser, click the LFX portal)
 #   CDP            → in-container (Chromium binds 127.0.0.1:9222, so hot-debug.js runs
@@ -41,9 +41,9 @@ CORE_DIR="$SCRIPT_DIR/core"
 MEETING_URL="${ZOOM_MEETING_URL:-https://zoom-lfx.platform.linuxfoundation.org/meeting/92446951537?password=68dbd899-2ada-41cf-800d-98249f2f8567}"
 BOT_NAME="${BOT_NAME:-Kioku HotDebug}"
 CONTAINER_NAME="${CONTAINER_NAME:-kioku-bot-hot}"
-NETWORK="${DOCKER_NETWORK:-vexa-network}"
-IMAGE="${BOT_IMAGE:-vexaai/vexa-bot:dev}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-vexa-hot-redis}"
+NETWORK="${DOCKER_NETWORK:-kioku-network}"
+IMAGE="${BOT_IMAGE:-kiokuai/kioku-bot:dev}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-kioku-hot-redis}"
 NOVNC_PORT="${NOVNC_PORT:-16080}"   # host port (6080 is taken host-side); → container 6080
 # CDP is NOT published: recent Chromium ignores --remote-debugging-address and binds
 # 127.0.0.1:9222, so we attach hot-debug.js from INSIDE the container via `docker exec`.

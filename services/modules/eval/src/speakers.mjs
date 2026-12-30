@@ -6,7 +6,7 @@
 // Secrets come from the environment (source secrets.env first) — NEVER hard-coded,
 // NEVER committed. See secrets.env.example.
 
-export const BASE = (process.env.VEXA_BASE || '').replace(/\/+$/, '');
+export const BASE = (process.env.KIOKU_BASE || '').replace(/\/+$/, '');
 export const PLATFORM = process.env.PLATFORM || 'google_meet';
 export const NATIVE = process.env.NATIVE_ID || '';
 
@@ -34,7 +34,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const hdr = (token) => ({ 'X-API-Key': token, 'Content-Type': 'application/json' });
 
 export function requireConfig() {
-  if (!BASE) { console.error('VEXA_BASE not set — source secrets.env'); process.exit(1); }
+  if (!BASE) { console.error('KIOKU_BASE not set — source secrets.env'); process.exit(1); }
   if (!NATIVE) { console.error('NATIVE_ID not set — the target meeting id'); process.exit(1); }
   if (!SPEAKERS.length) { console.error('no TOK_<key> set — at least one speaker token required'); process.exit(1); }
 }

@@ -555,13 +555,13 @@ async def _get_running_bots_from_runtime(user_id: int) -> list:
             except (ValueError, TypeError):
                 pass
 
-        # Fallback: parse container name (meeting-{user_id}-{hash} or vexa-bot-{id}-...)
+        # Fallback: parse container name (meeting-{user_id}-{hash} or kioku-bot-{id}-...)
         if meeting_id_int is None:
             try:
                 parts = name.split("-")
                 if len(parts) > 2 and parts[0] == "meeting":
                     meeting_id_from_name = parts[2]
-                elif len(parts) > 2 and parts[0] == "vexa" and parts[1] == "bot":
+                elif len(parts) > 2 and parts[0] == "kioku" and parts[1] == "bot":
                     meeting_id_from_name = parts[2]
                     meeting_id_int = int(meeting_id_from_name)
             except (ValueError, IndexError):
@@ -1011,7 +1011,7 @@ async def request_bot(
             s3_config = {
                 "userdataS3Path": f"users/{current_user.id}/browser-userdata",
                 "s3Endpoint": f"{'https' if minio_secure else 'http'}://{minio_endpoint}",
-                "s3Bucket": os.environ.get("MINIO_BUCKET", "vexa-recordings"),
+                "s3Bucket": os.environ.get("MINIO_BUCKET", "kioku-recordings"),
                 "s3AccessKey": os.environ.get("MINIO_ACCESS_KEY", ""),
                 "s3SecretKey": os.environ.get("MINIO_SECRET_KEY", ""),
             }
@@ -1305,7 +1305,7 @@ async def request_bot(
         "meeting_id": meeting_id,
         "platform": req.platform.value,
         "meetingUrl": constructed_url,
-        "botName": req.bot_name or f"VexaBot-{uuid_lib.uuid4().hex[:6]}",
+        "botName": req.bot_name or f"KiokuBot-{uuid_lib.uuid4().hex[:6]}",
         "token": meeting_token,
         "nativeMeetingId": native_meeting_id,
         "connectionId": connection_id,
@@ -1358,7 +1358,7 @@ async def request_bot(
             minio_endpoint = os.environ.get("MINIO_ENDPOINT", "minio:9000")
             minio_secure = os.environ.get("MINIO_SECURE", "false").lower() == "true"
             s3_endpoint_url = f"{'https' if minio_secure else 'http'}://{minio_endpoint}"
-            s3_bucket = os.environ.get("MINIO_BUCKET", "vexa-recordings")
+            s3_bucket = os.environ.get("MINIO_BUCKET", "kioku-recordings")
             bot_config["userdataS3Path"] = f"users/{current_user.id}/browser-userdata"
             bot_config["s3Endpoint"] = s3_endpoint_url
             bot_config["s3Bucket"] = s3_bucket
@@ -1408,9 +1408,9 @@ async def request_bot(
     # callbacks (which races synthetic callbacks under the previous
     # "real bot launches and exits in 5s" path).
     #
-    # Production gate: VEXA_ENV != "production". 422 in prod.
+    # Production gate: KIOKU_ENV != "production". 422 in prod.
     if req.dry_run:
-        if os.getenv("VEXA_ENV", "development") == "production":
+        if os.getenv("KIOKU_ENV", "development") == "production":
             raise HTTPException(
                 status_code=422,
                 detail="dry_run=true is a test-mode flag; not allowed in production",
@@ -1573,7 +1573,7 @@ async def delete_browser_storage(user_id: int):
     minio_endpoint = os.environ.get("MINIO_ENDPOINT", "minio:9000")
     minio_secure = os.environ.get("MINIO_SECURE", "false").lower() == "true"
     s3_endpoint = f"{'https' if minio_secure else 'http'}://{minio_endpoint}"
-    s3_bucket = os.environ.get("MINIO_BUCKET", "vexa-recordings")
+    s3_bucket = os.environ.get("MINIO_BUCKET", "kioku-recordings")
     prefix = f"users/{user_id}/browser-userdata/"
 
     try:

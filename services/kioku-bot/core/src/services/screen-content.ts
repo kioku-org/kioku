@@ -3,7 +3,7 @@ import { log } from '../utils';
 import * as fs from 'fs';
 import * as path from 'path';
 
-/** Embedded Vexa logo (dark background, light V) used when vexa-logo-light.png is not found. */
+/** Embedded Kioku logo (dark background, light V) used when kioku-logo-light.png is not found. */
 const EMBEDDED_LOGODARK_DATA_URI =
   'data:image/svg+xml;base64,' +
   Buffer.from(
@@ -32,7 +32,7 @@ export class ScreenContentService {
   private _currentUrl: string | null = null;
   private _initialized: boolean = false;
 
-  // Default avatar: Vexa logo (small, top-left corner on black background)
+  // Default avatar: Kioku logo (small, top-left corner on black background)
   // Can be overridden via setAvatar() API
   private _defaultAvatarDataUri: string | null = null;
   private _customAvatarDataUri: string | null = null;
@@ -44,21 +44,21 @@ export class ScreenContentService {
       this._customAvatarDataUri = defaultAvatarUrl;
       log(`[ScreenContent] Custom default avatar URL set from config: ${defaultAvatarUrl.substring(0, 80)}...`);
     }
-    // Load the built-in Vexa logo as fallback
+    // Load the built-in Kioku logo as fallback
     this._loadDefaultAvatar();
   }
 
   private _loadDefaultAvatar(): void {
     try {
       // Try multiple paths (dev vs Docker). The repository currently ships
-      // vexa-logo-default.png; keep vexa-logo-light.png as a legacy fallback.
+      // kioku-logo-default.png; keep kioku-logo-light.png as a legacy fallback.
       const possiblePaths = [
-        path.join(__dirname, '../../assets/vexa-logo-default.png'),
-        path.join(__dirname, '../assets/vexa-logo-default.png'),
-        path.join(__dirname, '../../assets/vexa-logo-light.png'),
-        path.join(__dirname, '../assets/vexa-logo-light.png'),
-        '/app/assets/vexa-logo-default.png',
-        '/app/assets/vexa-logo-light.png',
+        path.join(__dirname, '../../assets/kioku-logo-default.png'),
+        path.join(__dirname, '../assets/kioku-logo-default.png'),
+        path.join(__dirname, '../../assets/kioku-logo-light.png'),
+        path.join(__dirname, '../assets/kioku-logo-light.png'),
+        '/app/assets/kioku-logo-default.png',
+        '/app/assets/kioku-logo-light.png',
       ];
       for (const p of possiblePaths) {
         if (fs.existsSync(p)) {
@@ -68,9 +68,9 @@ export class ScreenContentService {
           return;
         }
       }
-      // No PNG found: use embedded Vexa logo (dark background, light V) so we never show the text placeholder
+      // No PNG found: use embedded Kioku logo (dark background, light V) so we never show the text placeholder
       this._defaultAvatarDataUri = EMBEDDED_LOGODARK_DATA_URI;
-      log('[ScreenContent] Default avatar: using embedded Vexa logo (no logo PNG found on disk)');
+      log('[ScreenContent] Default avatar: using embedded Kioku logo (no logo PNG found on disk)');
     } catch (err: any) {
       log(`[ScreenContent] Failed to load default avatar: ${err.message}`);
       this._defaultAvatarDataUri = EMBEDDED_LOGODARK_DATA_URI;
@@ -221,19 +221,19 @@ export class ScreenContentService {
 
     let deviceSelected = false;
 
-    const vexaOption = this.page.locator([
-      '[role="menuitemradio"]:has-text("Vexa Virtual Camera")',
-      '[role="option"]:has-text("Vexa Virtual Camera")',
-      'button:has-text("Vexa Virtual Camera")',
-      '[data-tid*="camera"]:has-text("Vexa Virtual Camera")',
-      'span:has-text("Vexa Virtual Camera")',
+    const kiokuOption = this.page.locator([
+      '[role="menuitemradio"]:has-text("Kioku Virtual Camera")',
+      '[role="option"]:has-text("Kioku Virtual Camera")',
+      'button:has-text("Kioku Virtual Camera")',
+      '[data-tid*="camera"]:has-text("Kioku Virtual Camera")',
+      'span:has-text("Kioku Virtual Camera")',
     ].join(', ')).first();
     try {
-      const vexaVisible = await vexaOption.isVisible().catch(() => false);
-      if (vexaVisible) {
-        await vexaOption.click({ force: true });
+      const kiokuVisible = await kiokuOption.isVisible().catch(() => false);
+      if (kiokuVisible) {
+        await kiokuOption.click({ force: true });
         deviceSelected = true;
-        log('[ScreenContent] Selected "Vexa Virtual Camera" in video options');
+        log('[ScreenContent] Selected "Kioku Virtual Camera" in video options');
       }
     } catch {}
 
@@ -846,7 +846,7 @@ export class ScreenContentService {
   }
 
   /**
-   * Clear the canvas — reverts to showing the default avatar (Vexa logo).
+   * Clear the canvas — reverts to showing the default avatar (Kioku logo).
    * If no avatar is available, shows black.
    */
   async clearScreen(): Promise<void> {
@@ -874,7 +874,7 @@ export class ScreenContentService {
   }
 
   /**
-   * Set a custom avatar image (replaces the default Vexa logo).
+   * Set a custom avatar image (replaces the default Kioku logo).
    * @param imageSource URL or base64 data URI of the avatar image
    */
   async setAvatar(imageSource: string): Promise<void> {
@@ -892,7 +892,7 @@ export class ScreenContentService {
   }
 
   /**
-   * Reset avatar to the default Vexa logo.
+   * Reset avatar to the default Kioku logo.
    */
   async resetAvatar(): Promise<void> {
     this._customAvatarDataUri = null;
@@ -1258,10 +1258,10 @@ export function getVirtualCameraInitScript(): string {
         const hasVideo = devices.some(d => d.kind === 'videoinput');
         if (!hasVideo) {
           devices.push({
-            deviceId: 'vexa-virtual-camera',
+            deviceId: 'kioku-virtual-camera',
             kind: 'videoinput',
-            label: 'Vexa Virtual Camera',
-            groupId: 'vexa-virtual',
+            label: 'Kioku Virtual Camera',
+            groupId: 'kioku-virtual',
             toJSON() { return { deviceId: this.deviceId, kind: this.kind, label: this.label, groupId: this.groupId }; }
           });
           console.log('[Kioku] Injected virtual camera into enumerateDevices');

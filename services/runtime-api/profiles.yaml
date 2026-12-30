@@ -38,14 +38,14 @@ profiles:
   # Lifetime: managed by meeting-api (scheduler max_bot_time + bot-side timers)
   meeting:
     image: "${BROWSER_IMAGE}"
-    command: ["/app/vexa-bot/entrypoint.sh"]
-    working_dir: "/app/vexa-bot"
+    command: ["/app/kioku-bot/entrypoint.sh"]
+    working_dir: "/app/kioku-bot"
     gpu: true
     resources:
       # 2026-04-26: Zoom Web bot was demanding ~3.2 cores due to a
       # software gpu-process (357% of one bot's 440% total CPU) running
       # SwiftShader + canvas compositing. 2026-04-27: adding the Chromium
-      # flag --in-process-gpu (services/vexa-bot/core/src/constans.ts)
+      # flag --in-process-gpu (services/kioku-bot/core/src/constans.ts)
       # collapsed that work into the renderer and per-bot demand dropped
       # to ~115% — back inside the original 1500m budget that matches
       # the prior gmeet/teams p95 (780m). Restoring those original
@@ -76,8 +76,8 @@ profiles:
   # Lifetime: gateway heartbeats /touch on every /b/{token}/* request + periodic while WS open
   browser-session:
     image: "${BROWSER_IMAGE}"
-    command: ["/app/vexa-bot/entrypoint.sh"]
-    working_dir: "/app/vexa-bot"
+    command: ["/app/kioku-bot/entrypoint.sh"]
+    working_dir: "/app/kioku-bot"
     resources:
       cpu_request: "1000m"     # same as meeting bot
       cpu_limit: "1500m"

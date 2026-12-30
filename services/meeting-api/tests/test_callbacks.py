@@ -1,7 +1,7 @@
 """Tests for internal callback endpoints — /bots/internal/callback/*.
 
 Validates frozen payload shapes and correct status transitions.
-These endpoints are the wire protocol between vexa-bot containers and meeting-api.
+These endpoints are the wire protocol between kioku-bot containers and meeting-api.
 """
 
 import json

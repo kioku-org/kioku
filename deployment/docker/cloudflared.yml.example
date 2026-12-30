@@ -5,7 +5,7 @@ ingress:
   - hostname: api.example.com
     service: http://kioku-hivemind:9100
   - hostname: meetings.example.com
-    service: http://vexa-api-gateway:8000
+    service: http://kioku-api-gateway:8000
   - hostname: dashboard.example.com
     service: http://kioku-dashboard:3001
   - hostname: mcp.example.com

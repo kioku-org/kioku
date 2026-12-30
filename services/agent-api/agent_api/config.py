@@ -26,7 +26,7 @@ ADMIN_API_URL = os.getenv("ADMIN_API_URL", "http://admin-api:8001")
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "")
 
 # Container defaults
-AGENT_IMAGE = os.getenv("AGENT_IMAGE", "vexaai/vexa-agent:latest")
+AGENT_IMAGE = os.getenv("AGENT_IMAGE", "kiokuai/kioku-agent:latest")
 DOCKER_NETWORK = os.getenv("DOCKER_NETWORK", "")
 CONTAINER_PREFIX = os.getenv("CONTAINER_PREFIX", "agent-")
 IDLE_TIMEOUT = int(os.getenv("IDLE_TIMEOUT", "300"))

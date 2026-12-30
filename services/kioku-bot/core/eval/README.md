@@ -11,5 +11,5 @@ from this harness — no vibes-tuning.
 - `run_eval.sh` — end-to-end gate run.
 
 Corpus: the AMI snippets (~590 MB) are NOT vendored. Default location:
-  /home/dima/dev/vexa-pack-pack-msteams-diarization-cutover/.agents/rnd/diarization-eval/
+  /home/dima/dev/kioku-pack-pack-msteams-diarization-cutover/.agents/rnd/diarization-eval/
 Override with EVAL_CORPUS_DIR.

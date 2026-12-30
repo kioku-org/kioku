@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run Zoom bot in a container and join the meeting via docker run.
-# Requires: vexa stack running (redis) and network vexa_dev_vexa_default.
+# Requires: kioku stack running (redis) and network kioku_dev_kioku_default.
 #
 # Usage:
 #   ./run-zoom-bot.sh
@@ -28,13 +28,13 @@ BOT_CONFIG="{\"platform\":\"zoom\",\"meetingUrl\":\"$MEETING_URL\",\"botName\":\
 
 echo "Joining Zoom meeting: $MEETING_URL"
 echo "Bot name: $BOT_NAME"
-echo "Network: vexa_dev_vexa_default"
+echo "Network: kioku_dev_kioku_default"
 echo ""
 
 docker run --rm \
   --platform linux/amd64 \
-  --network vexa_dev_vexa_default \
+  --network kioku_dev_kioku_default \
   -e "BOT_CONFIG=$BOT_CONFIG" \
   -e "ZOOM_CLIENT_ID=$ZOOM_CLIENT_ID" \
   -e "ZOOM_CLIENT_SECRET=$ZOOM_CLIENT_SECRET" \
-  vexaai/vexa-bot:dev
+  kiokuai/kioku-bot:dev

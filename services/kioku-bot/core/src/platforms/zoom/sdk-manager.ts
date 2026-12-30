@@ -1,7 +1,7 @@
 import { BotConfig } from '../../types';
 import * as crypto from 'crypto';
 
-// Load native addon (built to /vexa/services/kioku-bot/build/Release/)
+// Load native addon (built to /kioku/services/kioku-bot/build/Release/)
 let addon: any = null;
 let addonLoadError: unknown = null;
 

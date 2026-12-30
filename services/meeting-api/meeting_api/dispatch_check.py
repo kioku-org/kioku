@@ -9,7 +9,7 @@ and dispatch proceeds unchanged.
 This module is intentionally generic: it carries no payment-processor,
 account-credit, usage-cap, plan-tier, account-identifier, or recurring-charge
 semantics. OSS just asks an opaque authority an opaque question
-and gates on the response. The authority (typically a vexa-platform
+and gates on the response. The authority (typically a kioku-platform
 endpoint when env var is set; nothing when unset) decides why.
 
 Failure policy: fail-OPEN on network error, timeout, parse error, or

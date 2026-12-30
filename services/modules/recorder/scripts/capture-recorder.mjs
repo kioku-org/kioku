@@ -28,8 +28,8 @@ import * as os from 'node:os';
 import { StreamCaptureWriter, decodeAudioFrame, decodeEvent } from '../dist/index.js';
 
 const PORT = parseInt(process.env.PORT || '9099', 10);
-const DIAG_FILE = process.env.DIAG_FILE || '/tmp/vexa-diag.jsonl';
-const FIXTURE_ROOT = process.env.VEXA_FIXTURE_CACHE || path.join(os.homedir(), '.vexa', 'fixtures');
+const DIAG_FILE = process.env.DIAG_FILE || '/tmp/kioku-diag.jsonl';
+const FIXTURE_ROOT = process.env.KIOKU_FIXTURE_CACHE || path.join(os.homedir(), '.kioku', 'fixtures');
 try { writeFileSync(DIAG_FILE, ''); } catch { /* ignore */ }
 
 // Never die on a bad frame or a socket reset — fixture capture must survive
@@ -93,7 +93,7 @@ wss.on('connection', (ws, req) => {
     try {
       const dir = await writer.finalize();
       console.log(`\n[capture-recorder] ■ fixture: ${dir}  (audio=${chunks} events=${textFrames} channels=[${[...seenChannels].join(',')}])`);
-      console.log(`[capture-recorder]   replay: cd ../../services/vexa-desktop && npm run replay -- ${dir}`);
+      console.log(`[capture-recorder]   replay: cd ../../services/kioku-desktop && npm run replay -- ${dir}`);
       if (process.env.FIXTURE_S3 === '1') console.log(`[capture-recorder]   (S3 push of stream.capture: TODO — fixture is local for now)`);
     } catch (e) {
       console.error(`[capture-recorder] finalize error:`, e?.message || e);

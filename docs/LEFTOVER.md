@@ -47,8 +47,8 @@ processes come up cleanly there. `kioku-stateless` image builds from
 
 ```
 kioku-stateful (one always-on container, supervisord-managed)
-  Infrastructure:   postgres, qdrant, redis, minio, ollama
-  Vexa backends:    api-gateway (8056), admin-api (8001), meeting-api (8080),
+  Infrastructure:   postgres, pgvector, redis, minio, ollama
+  Kioku backends:    api-gateway (8056), admin-api (8001), meeting-api (8080),
                     agent-api (8100), tts (8002)
   Runtime:          runtime-api-local (8091), runtime-api-runpod (8092, only if RUNPOD_API_KEY set),
                     router (8090, proxies local↔runpod)
@@ -58,7 +58,7 @@ kioku-stateful (one always-on container, supervisord-managed)
 
 kioku-stateless (ephemeral per-meeting pod, spawned by runtime-api-local)
   Browser:          Playwright + Chromium + Xvfb + PulseAudio
-  Bot:              vexa-bot (TypeScript)
+  Bot:              kioku-bot (TypeScript)
   Transcription:    faster-whisper embedded (localhost:8000 inside pod)
   Model:            shared volume mount — one download, all bots reuse it
 ```
@@ -79,13 +79,13 @@ below) — the commit messages carry full root-cause writeups instead.
 **Bug 1 — `runtime-api-local`/`runtime-api-runpod` crash-loop forever, everywhere** (`f4a3e99`):
 `entrypoint-stateful-runtime.sh` hardcoded `PROFILES_PATH=/app/profiles.yaml` for both, but
 `Dockerfile.stateful` never copies `profiles.yaml` there — it only lands at
-`/opt/vexa/services/runtime-api/profiles.yaml`. `load_profiles()` raises `FileNotFoundError` at
+`/opt/kioku/services/runtime-api/profiles.yaml`. `load_profiles()` raises `FileNotFoundError` at
 FastAPI startup on a missing path, so both processes crashed on boot on *every* deployment (local
 Docker backend included, not just RunPod) — bot spawning has been broken this whole time until this
 fix. Confirmed live by temporarily exposing 8091/8092 and getting RunPod's "waiting for service to
 respond" indefinitely. Same commit also fixed `deploy.sh`: `USE_LOCAL_RESOURCE` was never set for a
 RunPod-only pod (defaults to `true`, meaning meeting-api tried the nonexistent local Docker backend
-first every time), and `NEXTAUTH_SECRET`/`VEXA_ALLOW_DIRECT_LOGIN`/Google OAuth vars were never
+first every time), and `NEXTAUTH_SECRET`/`KIOKU_ALLOW_DIRECT_LOGIN`/Google OAuth vars were never
 passed through (dashboard login would break on a from-scratch deploy).
 
 **Bug 2 — `runtime-api-runpod` callback + RunPod-key collision** (`a26adab`): even after Bug 1,
@@ -111,7 +111,7 @@ hostname when `RUNPOD_POD_ID` is unset). Also added the missing `8002`/`8099` po
 `deploy.sh` so the TTS/cookie proxy URLs actually resolve.
 
 **Bug 4 — dashboard WebSocket hardcoded to the real production domain** (`f66a3f1`): transcripts
-only ever updated on manual page refresh, never live. `VEXA_PUBLIC_API_URL` defaulted to
+only ever updated on manual page refresh, never live. `KIOKU_PUBLIC_API_URL` defaulted to
 `https://meetings.kioku.chat` in the dashboard's stanza, so *any* deployment that doesn't
 explicitly set it (RunPod included) had its browser-facing WebSocket URL silently pointed at the
 real prod domain instead of wherever it's actually running — confirmed via browser console
@@ -121,7 +121,7 @@ resolution) — which is exactly why refreshing "fixed" it. Root-caused that the
 was unnecessary in the first place: the dashboard's own `next.config.ts` already rewrites
 same-origin `/ws` requests straight to `http://localhost:8056` server-side, which correctly reaches
 api-gateway in both the real dual-subdomain prod topology and any single-origin deploy. Removed the
-hardcoded fallback; `VEXA_PUBLIC_API_URL` now defaults to empty everywhere.
+hardcoded fallback; `KIOKU_PUBLIC_API_URL` now defaults to empty everywhere.
 
 **`MIN_BOT_POOL` warm pool** (`6eeeced`, **verified live in rev 18**): keeps N stateless bot pods
 pre-spawned and idle (image already pulled) so a real meeting request claims one instantly instead
@@ -129,7 +129,7 @@ of always cold-spawning a fresh RunPod pod and waiting ~2-5 min on the ~3.8GB st
 pull. `RunPodBackend._pool_loop` (mirrors the existing `_reaper_loop`) tops up idle slots;
 `create()` tries `_claim_pool_slot()` first (atomic Redis `SPOP`, pushes the real `BOT_CONFIG` to
 `pool:assign:{pod_id}`, re-keys the tracking entry under the real meeting's container name) before
-falling back to a normal cold-spawn. `vexa-bot/core/entrypoint.sh` blocks on a new `pool-wait.js`
+falling back to a normal cold-spawn. `kioku-bot/core/entrypoint.sh` blocks on a new `pool-wait.js`
 helper (plain CommonJS, `BLPOP`s its own assignment) when `POOL_SLOT=true` and no `BOT_CONFIG` is
 present yet. Configured via `MIN_BOT_POOL` in the runpod `.env` (default `0` = disabled; set to `2`
 in the test `.env`). Confirmed live in rev 18: 2 idle `pool-*` pods spin up automatically on
@@ -137,12 +137,12 @@ in the test `.env`). Confirmed live in rev 18: 2 idle `pool-*` pods spin up auto
 meeting request actually claims one of these idle slots instead of cold-spawning** — the idle-spawn
 half works, the claim half is untested against a real bot join.
 
-**Also this session**: cloned `vexa-ai/vexa` upstream and diffed it against this fork — found that
+**Also this session**: cloned `kioku-ai/kioku` upstream and diffed it against this fork — found that
 RunPod support (`runtime_api/backends/runpod.py`, `choose_runtime_backend` in meeting-api) is
 **100% kioku's own addition**, not present upstream at all (upstream only has docker/k8s/process
 backends), which is why this whole RunPod path was this buggy — it's new, not inherited-working
 code. Also found kioku extracted `vad.ts`/`speaker-streams.ts`/`transcription-client.ts`/etc. into a
-private `@vexa/gmeet-pipeline` package (upstream keeps them in-repo open source); our fork's
+private `@kioku/gmeet-pipeline` package (upstream keeps them in-repo open source); our fork's
 `index.ts` has no `SileroVAD`/streaming-VAD wiring at its entry point, unlike upstream.
 
 ### MIN_BOT_POOL verified + orphaned pod cleanup (rev 18 — 2026-07-09)
@@ -182,7 +182,7 @@ Before wiring it into deployment, audited `request_bot` (flagged in its own code
 against the Python original and found gaps serious enough to break the golden path outright, not
 just feature-parity nits — fixed all of them:
 - `BOT_CONFIG` never included `meetingUrl`/`botName` (or used the wrong key casing throughout).
-  vexa-bot's zod schema requires these — every bot spawn would have crashed on startup.
+  kioku-bot's zod schema requires these — every bot spawn would have crashed on startup.
 - No `MeetingToken` was ever minted, so the bot had nothing valid to present when posting
   transcription segments — the whole collector pipeline could never authenticate.
 - `meeting.data` never got `webhook_url`/`webhook_secret`/`webhook_events`, so webhooks could
@@ -237,7 +237,7 @@ meeting join** — see Open Items below.
 | `transcript` | Get meeting transcript; `company_id` from JWT |
 | `documents` | List uploaded documents |
 | `document_delete` | Delete a document by id |
-| `session` | Ingest a coding/work session — chunks content via paragraph-aware splitter into `coding_sessions` + `knowledge_chunks` + Qdrant |
+| `session` | Ingest a coding/work session — chunks content via paragraph-aware splitter into `coding_sessions` + `knowledge_chunks` + pgvector |
 | `meeting` | Ingest a raw meeting transcript directly |
 
 **Paragraph-aware chunking** (`services/hivemind/src/services/knowledge.rs:307`):
@@ -248,8 +248,8 @@ meeting join** — see Open Items below.
 - `knowledge_chunks.session_id` FK added
 
 **Other Hivemind fixes done:**
-- Vexa → Hivemind transcript pipeline (`push_to_hivemind` in `post_meeting.py`)
-- Qdrant gRPC fix (qdrant-client 1.x needs `grpc_port: 6335`)
+- Kioku → Hivemind transcript pipeline (`push_to_hivemind` in `post_meeting.py`)
+- pgvector gRPC fix (pgvector-client 1.x needs `grpc_port: 6335`)
 - MCP lazy provision — existing users without hivemind token get one on next JWT refresh
 - `search` + `transcript` tools resolve `company_id` from JWT (not required as a tool arg)
 - `INTERNAL_API_SECRET` used for service-to-service provision calls (set in `.env`)
@@ -322,7 +322,7 @@ applies to `curl`, not the piped `sh` (see #62). Plain `curl ... | sh` with no
 - **Health API** (`/api/health`) now reports `githubOAuth.configured`
 
 ### Refactor (issue #40 closed)
-- Removed `services/vexa` submodule — all source now lives in `services/`
+- Removed `services/kioku` submodule — all source now lives in `services/`
 - Rewrote `Dockerfile.stateful` as a 4-stage multi-stage build:
   - Stage 1: Rust (hivemind binary)
   - Stage 2: python-builder (all Python services in one venv)
@@ -474,7 +474,7 @@ stored Google session cookies. Blocked by issue #38.
 
 ### Bot cleanup when left alone (issue #41)
 
-When the last human leaves a meeting, the bot should auto-exit. Needs idle-detection in vexa-bot.
+When the last human leaves a meeting, the bot should auto-exit. Needs idle-detection in kioku-bot.
 
 ### Makefile (issue #42)
 
@@ -524,7 +524,7 @@ steps in order — don't skip the issue or the live verification.
 4. **Implement the fix.** Minimal, targeted — no drive-by refactors.
 5. **Validate before committing:**
    - dashboard (TS): symlink `node_modules` from `services/dashboard` into the worktree copy,
-     run `node scripts/generate-release-version.js` (needs `NEXT_PUBLIC_VEXA_OSS_VERSION` set,
+     run `node scripts/generate-release-version.js` (needs `NEXT_PUBLIC_KIOKU_OSS_VERSION` set,
      e.g. `=0.1.0`, if no git tag/VERSION is resolvable), then `npx tsc --noEmit -p tsconfig.json`
      and `npx eslint <changed files>`.
    - python (admin-api/meeting-api/etc): `python3 -m py_compile <changed files>` at minimum.
@@ -610,7 +610,7 @@ ssh machine "docker builder prune --all -f && docker image prune -a -f"
 
 ```bash
 curl https://dashboard.kioku.chat           # 200
-curl https://meetings.kioku.chat/health     # {"message":"Welcome to the Vexa API Gateway"}
+curl https://meetings.kioku.chat/health     # {"message":"Welcome to the Kioku API Gateway"}
 curl https://mcp.kioku.chat/health          # {"status":"ok"}
 curl https://api.kioku.chat/health          # {"status":"ok"}
 curl https://api.kioku.chat/health | jq .   # hivemind health check
@@ -652,9 +652,9 @@ Rev 18's fix *was* filed properly (#91, closed via `Fixes #91`).
 - `#55` closed: profile page's max-bots showed "—" — `/api/auth/me` dropped `max_concurrent_bots` (gateway returns it as `max_concurrent`); also standardized the free-tier default from a hardcoded 3 to 1 across 3 places. Deployed; code-verified, live click-through as regular user still pending (no plaintext user API key available)
 - `#56` closed: CLI subcommand enhancements — `--json` global flag, `search --limit`, `kioku meeting`/`kioku transcript` (new Hivemind REST routes reusing the MCP tools' repo calls), `kioku completions`, removed orphaned agent-chat commands. Also consolidated `docs`/`upload`/`doc-delete` → `docs`/`docs <path>`/`docs --delete` and `keys`/`key-create`/`key-delete` → `keys`/`keys --create`/`keys --delete`. Deployed, live-verified against production with a real session.
 - `#57` open: e2e test coverage across the whole system — deliberately not started this session (explicit user instruction to hold off)
-- `#58` closed: `kioku meet` (join/list/kill bots) — 2 new Hivemind routes (`GET /vexa/bots/status`, `DELETE /vexa/bots/:platform/:id`) plus CLI wiring. Live-verified: `kioku meet` successfully round-tripped through the full #60 credential chain (lazy per-user Vexa token provisioning fired correctly, matched the existing Vexa user by email).
+- `#58` closed: `kioku meet` (join/list/kill bots) — 2 new Hivemind routes (`GET /kioku/bots/status`, `DELETE /kioku/bots/:platform/:id`) plus CLI wiring. Live-verified: `kioku meet` successfully round-tripped through the full #60 credential chain (lazy per-user Kioku token provisioning fired correctly, matched the existing Kioku user by email).
 - `#59` closed: `kioku cal` (list Google Calendar meetings today/`--week`/`--date`) — live-verified against the real Google Calendar API. The auth mechanism noted here previously (separate Desktop-app OAuth client) is gone, superseded by #65/#66's dashboard-mediated flow.
-- `#60` closed: Hivemind (`cmp_`/`kioku_` bcrypt keys, schema `hivemind`) ↔ Vexa (`api_tokens` plaintext, schema `vexa`) credential unification. Shipped: per-user Vexa token lazy-provisioning (`services/hivemind/src/handlers/vexa.rs`) replacing the single shared `vexa_admin_token`; `cmp_` → `kioku_` key prefix (backward compatible); `tier` column on `vexa.users`; MCP unification (`services/mcp` now exchanges any Kioku credential for the caller's Vexa token via new `GET /vexa/token`, so one credential works for both MCP servers). Deployed, live-verified via DB inspection and a real `kioku meet` call.
+- `#60` closed: Hivemind (`cmp_`/`kioku_` bcrypt keys, schema `hivemind`) ↔ Kioku (`api_tokens` plaintext, schema `kioku`) credential unification. Shipped: per-user Kioku token lazy-provisioning (`services/hivemind/src/handlers/kioku.rs`) replacing the single shared `kioku_admin_token`; `cmp_` → `kioku_` key prefix (backward compatible); `tier` column on `kioku.users`; MCP unification (`services/mcp` now exchanges any Kioku credential for the caller's Kioku token via new `GET /kioku/token`, so one credential works for both MCP servers). Deployed, live-verified via DB inspection and a real `kioku meet` call.
 - `#61` closed: admin-api crashed on startup during the #60 deploy — `schema_sync._col_default_sql()` emitted unquoted string `DEFAULT` values (`DEFAULT free` instead of `DEFAULT 'free'`), invalid SQL. Fixed with proper quoting + escaping, regression-tested, redeployed clean.
 - `#62` open: `install.sh`'s default (no `KIOKU_VERSION`) path 404s — every CLI release ever published is a GitHub pre-release, so `releases/latest` (what the script falls back to) never resolves. Needs either a real non-prerelease release cut, or the installer's fallback logic changed to consider prereleases via the GitHub API. The `keys` (plural, not singular `key`) naming portion of this issue is fixed and shipped (`cli/v0.1.2-dev.2`).
 - `#66` closed: `kioku signin` now chains Google Calendar consent into the same OAuth round trip when signing in via Google — no more separate `kioku cal` connect step later. Superseded the original design (a second, CLI-embedded Desktop-app Google OAuth client, `KIOKU_GOOGLE_CALENDAR_CLIENT_ID`/`_SECRET`) with a dashboard-mediated one: a second NextAuth provider (`google-calendar`, wider scope, CLI-only — the web `/login` page is unaffected) reuses the dashboard's existing confidential Google client, and a new `/api/cli/google-calendar/refresh` route lets the CLI refresh its access token without ever holding the client secret. `KIOKU_GOOGLE_CALENDAR_CLIENT_ID`/`_SECRET` removed from `docker-compose.stateful.yml` and `.env.example` — no longer needed anywhere.

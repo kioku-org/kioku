@@ -1,7 +1,7 @@
 # Hot Dev Kit (local to kioku-bot)
-IMAGE_NAME ?= vexaai/vexa-bot:test
+IMAGE_NAME ?= kiokuai/kioku-bot:test
 MEETING_URL ?=
-DOCKER_NETWORK ?= vexa_dev_vexa_default
+DOCKER_NETWORK ?= kioku_dev_kioku_default
 HOT_CHANNEL := bot_commands:meeting:999
 
 BOT := $(CURDIR)

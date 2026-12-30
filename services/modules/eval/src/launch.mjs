@@ -10,7 +10,7 @@
 //   LANG       meeting language (default 'en')
 //   WAIT_S     how long to wait for all bots to reach 'active' (default 180; 0 = don't wait)
 //
-//   source secrets.env first (VEXA_BASE, NATIVE_ID, PLATFORM, TOK_*).
+//   source secrets.env first (KIOKU_BASE, NATIVE_ID, PLATFORM, TOK_*).
 import { BASE, PLATFORM, NATIVE, SPEAKERS as ALL, sleep, hdr, activeKeys, requireConfig } from './speakers.mjs';
 
 requireConfig();

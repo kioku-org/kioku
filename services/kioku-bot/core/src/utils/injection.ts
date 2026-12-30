@@ -25,7 +25,7 @@ export async function ensureBrowserUtils(page: Page, scriptFsPath: string): Prom
         if (!factory || typeof factory.createPolicy !== 'function') {
           return Promise.reject(new Error('Trusted Types not available'));
         }
-        const policy = factory.createPolicy('vexaPolicy', {
+        const policy = factory.createPolicy('kiokuPolicy', {
           createScript: (s: string) => s,
           createScriptURL: (s: string) => s
         } as any);
@@ -43,7 +43,7 @@ export async function ensureBrowserUtils(page: Page, scriptFsPath: string): Prom
           try {
             const factory = (window as any).trustedTypes;
             if (factory && typeof factory.createPolicy === 'function') {
-              const policy = factory.createPolicy('vexaPolicy', {
+              const policy = factory.createPolicy('kiokuPolicy', {
                 createScriptURL: (u: string) => u
               } as any);
               if (policy && typeof (policy as any).createScriptURL === 'function') {

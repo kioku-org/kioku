@@ -34,7 +34,7 @@ flowchart LR
     A[PDF upload] --> B[pdf-extract\ntext extraction]
     B --> C[chunking]
     C --> D[Ollama embed\nnomic-embed-text-v2-moe]
-    D --> E[Qdrant store]
+    D --> E[pgvector store]
 ```
 
 Each chunk is stored with:
@@ -61,7 +61,7 @@ A result tagged `chunk_type: pdf_document` (or `docx_document`/`pptx_document`/`
 # List
 kioku docs
 
-# Delete (removes document + all its embeddings from Qdrant)
+# Delete (removes document + all its embeddings from pgvector)
 kioku docs --delete doc-1
 ```
 

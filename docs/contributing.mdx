@@ -23,13 +23,13 @@ kioku/
 │   │   └── migrations/          # SQL migrations
 │   ├── mcp/                     # MCP server (Rust) — search/meetings/docs tools
 │   ├── meeting-api/             # Meeting lifecycle + transcript collection (Python)
-│   ├── api-gateway/             # Public Vexa-compatible gateway (Rust)
+│   ├── api-gateway/             # Public Kioku-compatible gateway (Rust)
 │   ├── admin-api/                # Admin/billing API (Python)
 │   ├── agent-api/                # AI agent chat backend (Python)
 │   ├── runtime-api/              # Bot pod orchestration — local Docker or RunPod (Python)
 │   ├── transcription/             # STT service (Rust, kiku/whisper.cpp) — local GPU/CPU
 │   │                               # or cloud (Chirp/gpt-4o-mini-transcribe via OpenRouter)
-│   ├── vexa-bot/                  # Meeting-joining browser bot (TypeScript, Playwright)
+│   ├── kioku-bot/                  # Meeting-joining browser bot (TypeScript, Playwright)
 │   ├── dashboard/                 # Next.js web dashboard
 │   ├── cookie/                    # Google session cookie service (Python)
 │   ├── libs/                      # Shared Rust libs (admin-models, meeting-models, schema-sync)
@@ -42,7 +42,7 @@ kioku/
 └── docs/                       # This documentation
 ```
 
-`services/vexa` was a Git submodule historically; it's since been fully absorbed —
+`services/kioku` was a Git submodule historically; it's since been fully absorbed —
 all source now lives directly under `services/`, no submodule init needed.
 
 ## Development
@@ -166,7 +166,7 @@ cp .env.example .env
 Fill in `.env`:
 - `RUNPOD_API_KEY` — from your RunPod account (or read it out of `runpodctl`'s own
   config at `~/.runpod/config.toml` if you're already authenticated there)
-- `HIVEMIND_JWT_SECRET`, `HIVEMIND_ENCRYPTION_SECRET`, `VEXA_ADMIN_API_TOKEN` — any
+- `HIVEMIND_JWT_SECRET`, `HIVEMIND_ENCRYPTION_SECRET`, `KIOKU_ADMIN_API_TOKEN` — any
   random values for a throwaway test pod (`openssl rand -hex 32`); these don't need
   to match production
 

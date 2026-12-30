@@ -36,7 +36,7 @@ SSRF_SAMPLES = [
     "http://[fe80::1]/",
     # Multicast
     "http://224.0.0.1/",
-    # Internal Vexa Docker service hostnames
+    # Internal Kioku Docker service hostnames
     "http://redis:6379/",
     "http://postgres:5432/",
     "http://meeting-api:8080/leak",
@@ -55,7 +55,7 @@ PERMITTED_SAMPLES = [
     # subdomains like `hooks.example.org` intentionally don't, so stick to
     # the bases (or a path under them) for these positive-case tests.
     "https://example.com/webhook",
-    "https://example.org/vexa",
+    "https://example.org/kioku",
     "http://example.net/endpoint",
 ]
 

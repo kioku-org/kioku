@@ -141,11 +141,11 @@ async function trySelectCameraFromVideoOptions(page: Page): Promise<boolean> {
   }
 
   try {
-    const vexaOption = page.locator(teamsVirtualCameraOptionSelectors.join(", ")).first();
-    const vexaVisible = await vexaOption.isVisible().catch(() => false);
-    if (vexaVisible) {
-      await vexaOption.click({ force: true });
-      log('✅ Selected "Vexa Virtual Camera" in video options');
+    const kiokuOption = page.locator(teamsVirtualCameraOptionSelectors.join(", ")).first();
+    const kiokuVisible = await kiokuOption.isVisible().catch(() => false);
+    if (kiokuVisible) {
+      await kiokuOption.click({ force: true });
+      log('✅ Selected "Kioku Virtual Camera" in video options');
       await page.keyboard.press("Escape").catch(() => {});
       await page.waitForTimeout(200);
       return true;
@@ -257,7 +257,7 @@ export async function joinMicrosoftTeams(page: Page, botConfig: BotConfig): Prom
             audioEl.autoplay = true;
             audioEl.muted = false;
             audioEl.volume = 1.0;
-            audioEl.dataset.vexaInjected = 'true';
+            audioEl.dataset.kiokuInjected = 'true';
             audioEl.style.position = 'absolute';
             audioEl.style.left = '-9999px';
             audioEl.style.width = '1px';
@@ -469,7 +469,7 @@ export async function joinMicrosoftTeams(page: Page, botConfig: BotConfig): Prom
         try {
           el.muted = false;
           el.autoplay = true;
-          el.dataset.vexaTouched = 'true';
+          el.dataset.kiokuTouched = 'true';
           if (typeof el.play === 'function') {
             el.play().catch(() => {});
           }

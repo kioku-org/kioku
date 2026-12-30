@@ -1,9 +1,9 @@
 ---
-title: "Vexa"
+title: "Kioku"
 ---
-Vexa is the meeting-bot platform tracked in Kioku as a Git submodule from
-[kioku-org/vexa](https://github.com/kioku-org/vexa), which carries Kioku's RunPod backend,
-workspace-schema split, and voice/agent extensions on top of the upstream Vexa codebase.
+Kioku is the meeting-bot platform tracked in Kioku as a Git submodule from
+[kioku-org/kioku](https://github.com/kioku-org/kioku), which carries Kioku's RunPod backend,
+workspace-schema split, and voice/agent extensions on top of the upstream Kioku codebase.
 
 ## Services
 
@@ -20,7 +20,7 @@ workspace-schema split, and voice/agent extensions on top of the upstream Vexa c
 | mcp | 18888 | Rust (`kioku-mcp`) | The one unified MCP server — see [MCP overview](/mcp/overview) |
 | redis | 6379 | — | Transcription streams, bot pool/reaper coordination |
 | minio | 9000 | — | Recording storage |
-| vexa-bot | — | TypeScript (Playwright) | Browser bot that joins meetings |
+| kioku-bot | — | TypeScript (Playwright) | Browser bot that joins meetings |
 
 <Note>
   There is no standalone `router` service. Earlier revisions had a separate process that picked between the local-Docker and RunPod backends; that logic is now folded directly into **meeting-api**'s `choose_runtime_backend()` (counts active local-backend meetings in Postgres and picks `LOCAL_BACKEND_URL` or `RUNPOD_BACKEND_URL`) and independently into **api-gateway**. If you see "router :8090" in older diagrams, treat it as a conceptual role these two services perform, not a real process.
@@ -54,7 +54,7 @@ agent-container spawning via runtime-api is not wired up yet.
 
 ```
 1. SPAWN
-   kioku meet <link> (or POST /vexa/bots) → Hivemind → meeting-api → runtime-api → bot pod starts
+   kioku meet <link> (or POST /kioku/bots) → Hivemind → meeting-api → runtime-api → bot pod starts
 
 2. MEETING
    Bot joins Google Meet/Zoom/Teams
@@ -94,7 +94,7 @@ project if you need them documented in more depth.
 
 Kioku adds a custom `runpod` backend (`runtime_api/backends/runpod.py`) that spawns
 ephemeral GPU pods via the RunPod REST API — this is 100% a Kioku addition, not present in
-upstream Vexa.
+upstream Kioku.
 
 - Bot pods run the `kioku-stateless` image (Playwright + embedded transcription (kiku) + GPU).
 - **Key precedence**: `RUNPOD_ACCOUNT_API_KEY` is preferred over `RUNPOD_API_KEY` — RunPod

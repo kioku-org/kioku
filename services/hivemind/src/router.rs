@@ -95,7 +95,7 @@ pub fn build(state: AppState) -> Router {
             patch(trace::update),
         )
         .nest("/kioku", gateway_routes())
-        .nest("/vexa", gateway_routes()) // Retire after legacy client cutover.
+        .nest("/kioku", gateway_routes()) // Retire after legacy client cutover.
         .with_state(state)
         .layer(CorsLayer::permissive())
 }

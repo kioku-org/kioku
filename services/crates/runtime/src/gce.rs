@@ -426,6 +426,6 @@ mod tests {
     fn invalid_instance_names_are_rejected_before_request() {
         assert!(validate_instance_name("kioku-bot-0123456789abcdef01234567").is_ok());
         assert!(validate_instance_name("kioku-bot-../instances/other").is_err());
-        assert!(validate_instance_name("vexa-bot-0123456789abcdef01234567").is_err());
+        assert!(validate_instance_name("other-bot-0123456789abcdef01234567").is_err());
     }
 }

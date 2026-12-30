@@ -3,7 +3,7 @@ DO $$
 BEGIN
  IF to_regnamespace('kioku') IS NULL AND to_regnamespace('vexa') IS NOT NULL THEN
    ALTER SCHEMA vexa RENAME TO kioku;
- ELSIF to_regnamespace('kioku') IS NOT NULL AND to_regclass('vexa.meetings') IS NOT NULL THEN
+ ELSIF to_regnamespace('kioku') IS NOT NULL AND to_regclass('kioku.meetings') IS NOT NULL THEN
    RAISE EXCEPTION 'Conflicting meeting schemas. Reconcile before cutover.';
  END IF;
 END $$;

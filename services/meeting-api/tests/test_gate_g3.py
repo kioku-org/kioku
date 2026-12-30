@@ -26,14 +26,14 @@ PG_HOST = os.getenv("DB_HOST", "localhost")
 PG_PORT = os.getenv("DB_PORT", "5438")
 PG_USER = os.getenv("DB_USER", "postgres")
 PG_PASS = os.getenv("DB_PASSWORD", "postgres")
-PG_DB = os.getenv("DB_NAME", "vexa")
+PG_DB = os.getenv("DB_NAME", "kioku")
 
 
 def _psql(query: str) -> str:
     """Run a psql query and return stdout. Raises SkipTest on failure."""
     env = os.environ.copy()
     env["PGPASSWORD"] = PG_PASS
-    env["PGOPTIONS"] = "-c search_path=vexa,public"
+    env["PGOPTIONS"] = "-c search_path=kioku,public"
     try:
         result = subprocess.run(
             ["psql", "-h", PG_HOST, "-p", PG_PORT, "-U", PG_USER,

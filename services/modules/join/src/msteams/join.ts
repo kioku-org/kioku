@@ -230,7 +230,7 @@ export async function joinMicrosoftTeams(
         try {
           el.muted = false;
           el.autoplay = true;
-          el.dataset.vexaTouched = 'true';
+          el.dataset.kiokuTouched = 'true';
           if (typeof el.play === 'function') {
             el.play().catch(() => {});
           }

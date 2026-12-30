@@ -5,7 +5,7 @@ description = "Container lifecycle API — generic container orchestration with 
 license = "Apache-2.0"
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "Vexa AI", email = "hello@vexa.ai" }]
+authors = [{ name = "Kioku AI", email = "hello@kioku.chat" }]
 keywords = ["containers", "orchestration", "docker", "kubernetes", "lifecycle"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -43,9 +43,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/vexa-ai/vexa-runtime"
-Repository = "https://github.com/vexa-ai/vexa-runtime"
-Issues = "https://github.com/vexa-ai/vexa-runtime/issues"
+Homepage = "https://github.com/kioku-ai/kioku-runtime"
+Repository = "https://github.com/kioku-ai/kioku-runtime"
+Issues = "https://github.com/kioku-ai/kioku-runtime/issues"
 
 [build-system]
 requires = ["hatchling"]

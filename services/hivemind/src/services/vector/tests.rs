@@ -95,12 +95,12 @@ async fn upgrade_and_search() -> anyhow::Result<()> {
     assert_eq!(
         count(
             &db,
-            "SELECT count(*) FROM users WHERE vexa_token IS NOT NULL"
+            "SELECT count(*) FROM users WHERE kioku_token IS NOT NULL"
         )
         .await?,
         0
     );
-    db.execute("UPDATE meetings SET vexa_platform='google_meet' WHERE kioku_meeting_id=100")
+    db.execute("UPDATE meetings SET kioku_platform='google_meet' WHERE kioku_meeting_id=100")
         .await?;
     assert_eq!(
         count(
@@ -116,7 +116,7 @@ async fn upgrade_and_search() -> anyhow::Result<()> {
     let (a, b, empty) = (ids[0], ids[1], ids[2]);
 
     let repeated = serde_json::from_value(json!({
-        "title": "duplicate", "date": 1, "transcript": [], "vexa_meeting_id": 100
+        "title": "duplicate", "date": 1, "transcript": [], "kioku_meeting_id": 100
     }))?;
     let (existing, created) = crate::repos::meeting::MeetingRepo::new(db.clone())
         .create(a, repeated, 1)

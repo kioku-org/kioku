@@ -7,7 +7,7 @@
  * reproduce a real prod meeting with no live session.
  *
  *   node scripts/dump.mjs list                 # what's retained
- *   node scripts/dump.mjs <name-or-substring>  # → $VEXA_FIXTURE_CACHE/capture/v1/<name>/
+ *   node scripts/dump.mjs <name-or-substring>  # → $KIOKU_FIXTURE_CACHE/capture/v1/<name>/
  *   node scripts/dump.mjs <query> --out DIR    # → a chosen dir
  *   node scripts/dump.mjs sweep [--days N]     # prune the window now
  *
@@ -23,7 +23,7 @@ const cmd = argv[0];
 const flag = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 
 const fixtureStore = () =>
-  process.env.VEXA_FIXTURE_CACHE || path.join(os.homedir(), '.vexa', 'fixtures');
+  process.env.KIOKU_FIXTURE_CACHE || path.join(os.homedir(), '.kioku', 'fixtures');
 
 if (!cmd || cmd === 'help' || cmd === '--help') {
   console.log('usage: dump <name|substring> [--out DIR] | dump list | dump sweep [--days N]');

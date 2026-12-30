@@ -19,7 +19,7 @@ DEEPGRAM_API_KEY=$(grep -o 'sk-[^ ]*\|[A-Za-z0-9]\{32,\}' /tmp/.dg.env | head -1
 #   → fixtures/<id>/{audio.wav, deepgram.json, meta.json}    (fixtures/ is git-ignored)
 
 # 2. evaluate a chosen region through our pipeline → side-by-side page
-set -a; source ../../../services/vexa-desktop/.env; set +a   # our Whisper egress
+set -a; source ../../../services/kioku-desktop/.env; set +a   # our Whisper egress
 npm run run -- --id <id> --start <sec> --end <sec> [--speed 3]
 #   → fixtures/<id>/eval-<start>-<end>.html
 ```

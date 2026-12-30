@@ -24,7 +24,7 @@ graph TD
         DB[(PostgreSQL :5432)]
         RD[(Redis :6379)]
         MN[(MinIO :9000)]
-        QD[(Qdrant :6334 HTTP / :6335 gRPC)]
+        QD[(pgvector :6334 HTTP / :6335 gRPC)]
         OL[Ollama :11434]
         CF[cloudflared — optional]
     end
@@ -46,7 +46,7 @@ socket locally, or the RunPod REST API) and removed after the meeting ends.
 
 <Note>
   There is no standalone `router` service on port 8090. Local-vs-RunPod backend selection
-  is handled directly by meeting-api and api-gateway. See [Vexa](/architecture/vexa).
+  is handled directly by meeting-api and api-gateway. See [Kioku](/architecture/kioku).
 </Note>
 
 ## Files
@@ -68,12 +68,12 @@ deployment/docker/
 | Port | Service | URL |
 |---|---|---|
 | 9100 | Hivemind API | `localhost:9100` |
-| 8056 | Vexa API gateway | `localhost:8056` |
+| 8056 | Kioku API gateway | `localhost:8056` |
 | 3001 | Dashboard | `localhost:3001` |
 | 18888 | MCP server | `localhost:18888` |
 | 2222 | sshd (mapped from container port 22) | `ssh -p 2222 ...` |
 
-Everything else — PostgreSQL, Redis, Qdrant, MinIO, Ollama, and all the internal Vexa
+Everything else — PostgreSQL, Redis, pgvector, MinIO, Ollama, and all the internal Kioku
 services (meeting-api, admin-api, agent-api, cookie, runtime-api-*) — stays
 internal to the container and is reachable only from processes inside it, or from
 `kioku-stateless` bot pods via the `kioku-stateful` container-name hostname.
@@ -91,7 +91,7 @@ docker compose -f docker-compose.stateful.yml up -d
 <Note>
   The `scripts/setup.sh`, `scripts/manage.sh`, and `scripts/healthcheck.sh` helper scripts
   in this directory predate the current single-container design — they still assume
-  separate `kioku-hivemind`/`kioku-dashboard`/`kioku-ollama`/etc. containers and a Vexa
+  separate `kioku-hivemind`/`kioku-dashboard`/`kioku-ollama`/etc. containers and a Kioku
   Admin API on port 8057. They don't reflect the current topology and shouldn't be relied
   on as the primary path. Use `docker compose -f docker-compose.stateful.yml up -d`
   directly, and `docker exec kioku-stateful supervisorctl status` for health, until these
@@ -106,22 +106,22 @@ See `.env.example` for the full reference, and [Environment Variables](/deployme
 |---|---|
 | `HIVEMIND_JWT_SECRET` | JWT signing secret (64-char hex) |
 | `HIVEMIND_ENCRYPTION_SECRET` | Field encryption key (64-char hex) |
-| `VEXA_ADMIN_API_TOKEN` | Admin API token |
+| `KIOKU_ADMIN_API_TOKEN` | Admin API token |
 | `NEXTAUTH_SECRET` | Dashboard session secret |
 | `NEXTAUTH_URL` | Dashboard public URL |
-| `VEXA_PUBLIC_API_URL` | Public URL the browser uses for the dashboard's WebSocket connection — see the warning below |
+| `KIOKU_PUBLIC_API_URL` | Public URL the browser uses for the dashboard's WebSocket connection — see the warning below |
 | `DOCKER_GID` | Docker group GID (for socket access), auto-detected by `setup.sh` |
-| `VEXA_BOT_IMAGE` / `BOT_IMAGE` | Bot image, default `ghcr.io/kioku-org/kioku-stateless:latest` |
+| `KIOKU_BOT_IMAGE` / `BOT_IMAGE` | Bot image, default `ghcr.io/kioku-org/kioku-stateless:latest` |
 | `USE_LOCAL_RESOURCE` | `true` to spawn bots via the Docker socket (default) |
 | `LOCAL_BOT_THRESHOLD` | Max local bots before overflow to RunPod |
 | `RUNPOD_API_KEY` | Required if overflowing to RunPod |
 
 <Warning>
-  `docker-compose.stateful.yml` still sets `VEXA_PUBLIC_API_URL` with a fallback of
+  `docker-compose.stateful.yml` still sets `KIOKU_PUBLIC_API_URL` with a fallback of
   `https://meetings.kioku.chat` at the compose level. If you don't explicitly set
-  `VEXA_PUBLIC_API_URL` in your `.env`, a self-hosted deployment's dashboard will silently
+  `KIOKU_PUBLIC_API_URL` in your `.env`, a self-hosted deployment's dashboard will silently
   point its browser-facing WebSocket at Kioku's own production domain instead of your
-  server. Always set `VEXA_PUBLIC_API_URL` explicitly in `.env` for self-hosted
+  server. Always set `KIOKU_PUBLIC_API_URL` explicitly in `.env` for self-hosted
   deployments.
 </Warning>
 
@@ -132,7 +132,7 @@ All data persists across restarts in named volumes:
 | Volume | Contents |
 |---|---|
 | `kioku-postgres-data` | All relational data |
-| `kioku-qdrant-data` | Vector embeddings |
+| `kioku-pgvector-data` | Vector embeddings |
 | `kioku-minio-data` | Meeting recordings |
 | `kioku-redis-data` | Transcription streams |
 | `kioku-ollama-data` | Embedding model weights |

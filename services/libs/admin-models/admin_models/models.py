@@ -3,9 +3,9 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func, text
 from sqlalchemy.orm import declarative_base, relationship
 
-VEXA_SCHEMA = "vexa"
+KIOKU_SCHEMA = "kioku"
 
-Base = declarative_base(metadata=MetaData(schema=VEXA_SCHEMA))
+Base = declarative_base(metadata=MetaData(schema=KIOKU_SCHEMA))
 
 
 class User(Base):

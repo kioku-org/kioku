@@ -18,12 +18,12 @@ Driver: [`zoom-hot-debug.sh`](./zoom-hot-debug.sh). Default target is the LFX me
   **inside** the container via `docker exec`. (CDP is opt-in via `BOT_DEBUG_CDP=true`,
   added to `getBrowserArgs` in `core/src/constans.ts` — inert for prod bots.)
 
-## Wiring (all on docker network `vexa-network`)
+## Wiring (all on docker network `kioku-network`)
 
 | Piece          | Where                                                        |
 |----------------|-------------------------------------------------------------|
-| bot image      | `vexaai/vexa-bot:dev`, `core/dist` mounted for hot-reload    |
-| redis          | `vexa-hot-redis` (auto-started; command + segment bus)       |
+| bot image      | `kiokuai/kioku-bot:dev`, `core/dist` mounted for hot-reload    |
+| redis          | `kioku-hot-redis` (auto-started; command + segment bus)       |
 | transcription  | `http://transcription-lb/...` (live `large-v3-turbo`, CUDA)  |
 | noVNC          | `http://localhost:16080/vnc.html` (watch + click the portal) |
 | CDP            | in-container `127.0.0.1:9222`, driven by `docker exec`        |

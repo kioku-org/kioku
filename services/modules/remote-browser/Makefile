@@ -3,13 +3,13 @@
 # they are LIVE login cookies). The same profile dir is what the bot mounts/syncs to
 # join authenticated.
 #
-#   make image                                  # build the harness (needs vexa/meet-join-env:dev)
+#   make image                                  # build the harness (needs kioku/meet-join-env:dev)
 #   make login PLATFORM=google                  # log in via http://localhost:6080/vnc.html
 #   make watch                                  # follow the login container's logs
 #   make validate PLATFORM=google               # confirm the saved session is still logged in
 #
 IMAGE := remote-browser-harness
-ENV_IMAGE := vexa/meet-join-env:dev
+ENV_IMAGE := kioku/meet-join-env:dev
 PROFILES_DIR ?= $(CURDIR)/profiles
 PLATFORM ?= google
 SRC_MOUNT := -v $(CURDIR)/src:/pkg/src -v $(CURDIR)/scripts:/pkg/scripts -v $(PROFILES_DIR):/data/profiles

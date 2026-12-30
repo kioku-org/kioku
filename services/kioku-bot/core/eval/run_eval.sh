@@ -3,7 +3,7 @@
 # Mounts host core/src (latest fixed TS) + harness + samples + shared model cache.
 #   run_eval.sh <sample.wav-basename> <out.json-basename> <config-json> [label]
 set -euo pipefail
-REPO="/home/dima/dev/vexa-pack-pack-msteams-diarization-cutover"
+REPO="/home/dima/dev/kioku-pack-pack-msteams-diarization-cutover"
 CORE="$REPO/services/kioku-bot/core"
 SAMPLES="$REPO/.agents/rnd/diarization-eval/samples"
 WAV="$1"; OUT="$2"; CFG="$3"; LABEL="${4:-eval}"
@@ -27,5 +27,5 @@ docker run --rm \
   -e DIAR_CACHE=/hfcache \
   -w /app/kioku-bot/core \
   --entrypoint bash \
-  vexaai/vexa-bot:dev \
+  kiokuai/kioku-bot:dev \
   -c "npx tsx eval-diarizer.ts --wav /data/$WAV --out /data/$OUT --config '$CFG'"

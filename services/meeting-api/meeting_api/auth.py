@@ -1,4 +1,4 @@
-"""Dual-mode auth: gateway headers (Vexa deployment) or standalone API keys."""
+"""Dual-mode auth: gateway headers (Kioku deployment) or standalone API keys."""
 
 import os
 import logging

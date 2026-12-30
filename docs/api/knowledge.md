@@ -56,7 +56,7 @@ curl -X POST http://localhost:9100/knowledge/documents \
   -F "file=@report.pdf"
 ```
 
-Text is extracted (with an OCR fallback for scanned PDFs), chunked, embedded via Ollama, and stored in Qdrant.
+Text is extracted (with an OCR fallback for scanned PDFs), chunked, embedded via Ollama, and stored in pgvector.
 
 ### Response
 
@@ -72,7 +72,7 @@ Text is extracted (with an OCR fallback for scanned PDFs), chunked, embedded via
 
 <Endpoint method="DELETE" path="/knowledge/documents/:document_id" />
 
-Removes the document and all its embeddings from Qdrant.
+Removes the document and all its embeddings from pgvector.
 
 ## Ingest a Session
 
@@ -84,9 +84,9 @@ meeting transcripts).
 
 ```json
 {
-    "title": "Fix Qdrant gRPC issue",
+    "title": "Fix pgvector gRPC issue",
     "content": "Full session content here...",
-    "tags": ["rust", "qdrant"]
+    "tags": ["rust", "pgvector"]
 }
 ```
 

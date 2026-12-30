@@ -8,6 +8,7 @@ on:
       - 'deployment/docker/Dockerfile.*'
       - 'deployment/docker/entrypoint-*.sh'
       - '.github/workflows/ci.yml'
+      - 'scripts/check-branding.sh'
   release:
     types: [published]
   workflow_dispatch:
@@ -19,6 +20,13 @@ on:
         default: false
 
 jobs:
+  branding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check legacy branding is removed
+        run: ./scripts/check-branding.sh
+
   build-stateful:
     runs-on: ubuntu-latest
     permissions:

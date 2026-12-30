@@ -1,5 +1,5 @@
 """
-Storage client abstraction for Vexa recording media files.
+Storage client abstraction for Kioku recording media files.
 
 Supports MinIO (S3-compatible) and local filesystem backends.
 MinIO is the default for development (Docker Compose) and production.
@@ -95,9 +95,9 @@ class MinIOStorageClient(StorageClient):
             raise ImportError("boto3 is required for MinIO storage. Install it: pip install boto3")
 
         self.endpoint = os.environ.get("MINIO_ENDPOINT", "minio:9000") if endpoint is None else endpoint
-        self.access_key = os.environ.get("MINIO_ACCESS_KEY", "vexa-access-key") if access_key is None else access_key
-        self.secret_key = os.environ.get("MINIO_SECRET_KEY", "vexa-secret-key") if secret_key is None else secret_key
-        self.bucket = bucket or os.environ.get("MINIO_BUCKET", "vexa-recordings")
+        self.access_key = os.environ.get("MINIO_ACCESS_KEY", "kioku-access-key") if access_key is None else access_key
+        self.secret_key = os.environ.get("MINIO_SECRET_KEY", "kioku-secret-key") if secret_key is None else secret_key
+        self.bucket = bucket or os.environ.get("MINIO_BUCKET", "kioku-recordings")
         if secure is None:
             self.secure = os.environ.get("MINIO_SECURE", "false").lower() == "true"
         else:
@@ -265,7 +265,7 @@ class LocalStorageClient(StorageClient):
     """Filesystem-based storage client for development/testing."""
 
     def __init__(self, base_dir: Optional[str] = None):
-        self.base_dir = base_dir or os.environ.get("LOCAL_STORAGE_DIR", "/tmp/vexa-recordings")
+        self.base_dir = base_dir or os.environ.get("LOCAL_STORAGE_DIR", "/tmp/kioku-recordings")
         self.fsync_enabled = os.environ.get("LOCAL_STORAGE_FSYNC", "true").lower() == "true"
         os.makedirs(self.base_dir, exist_ok=True)
         logger.info(f"Local storage client initialized: base_dir={self.base_dir}, fsync={self.fsync_enabled}")
@@ -366,7 +366,7 @@ def create_storage_client(backend: Optional[str] = None) -> StorageClient:
             endpoint=os.environ.get("S3_ENDPOINT", ""),
             access_key=os.environ.get("AWS_ACCESS_KEY_ID", ""),
             secret_key=os.environ.get("AWS_SECRET_ACCESS_KEY", ""),
-            bucket=os.environ.get("S3_BUCKET", os.environ.get("MINIO_BUCKET", "vexa-recordings")),
+            bucket=os.environ.get("S3_BUCKET", os.environ.get("MINIO_BUCKET", "kioku-recordings")),
             secure=os.environ.get("S3_SECURE", "true").lower() == "true",
         )
     elif backend == "local":

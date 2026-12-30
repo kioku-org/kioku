@@ -4,7 +4,7 @@
  * Pure browser code (no Node, no Playwright imports). Consumed by BOTH:
  *  - the bot: bundled into browser-utils.global.js, instantiated in-page by
  *    googlemeet/recording.ts; its onSpeaking hints feed recordMixedHint().
- *  - the extension: imported directly by vexa-extension/src/inpage.ts; its
+ *  - the extension: imported directly by kioku-extension/src/inpage.ts; its
  *    onSpeaking hints become `speaker_activity` (dom-active) WS messages.
  *
  * SoC: this module extracts RAW SIGNALS only — it reads who Meet is visibly

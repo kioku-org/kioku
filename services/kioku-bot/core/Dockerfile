@@ -55,9 +55,9 @@ RUN arch=$(uname -m) && if [ "$arch" = "x86_64" ] || [ "$arch" = "amd64" ]; then
 # modules/join/Dockerfile.env) — Playwright + the humanized-X11 stack
 # (xvfb·xdotool·xclip·x11vnc·novnc·websockify). The bot does NOT re-declare those
 # (MANIFEST P6: service env = union of bricks' shapes, depended-on not duplicated).
-# Build order: vexa/meet-join-env:dev must exist first (the deploy build builds
+# Build order: kioku/meet-join-env:dev must exist first (the deploy build builds
 # brick env bases before service images).
-FROM vexa/meet-join-env:dev AS runtime
+FROM kioku/meet-join-env:dev AS runtime
 
 # Set working directory
 WORKDIR /app

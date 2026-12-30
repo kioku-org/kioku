@@ -246,8 +246,6 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       // Preserve sessions issued before the Kioku field rename.
-      token.kiokuUser ??= token.vexaUser;
-      token.kiokuToken ??= token.vexaToken;
       if (token.kiokuUser) {
         (session as any).kiokuUser = token.kiokuUser;
         (session as any).kiokuToken = token.kiokuToken;

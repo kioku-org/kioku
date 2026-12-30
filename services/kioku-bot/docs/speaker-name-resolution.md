@@ -133,8 +133,8 @@ For Google Spaces/Chat devices, `aria-label` contains `"Google Participant (spac
 `isJunkName()` rejects `"Google Participant (spaces/..."`, `spaces/`, `devices/` patterns.
 
 ### Test results (2-speaker real Google Meet)
-- Track 0 → "info vexa" LOCKED (3/3 votes, 100%) — correct
-- Track 1 → first assigned "info vexa" (stale speaking signal), self-corrected to "Dmitriy Grankin" at 10s re-resolve
+- Track 0 → "info kioku" LOCKED (3/3 votes, 100%) — correct
+- Track 1 → first assigned "info kioku" (stale speaking signal), self-corrected to "Dmitriy Grankin" at 10s re-resolve
 - After the "already locked elsewhere" fix: track 1 won't steal track 0's locked name
 
 ## Scaling risk: large meetings (>9 participants)

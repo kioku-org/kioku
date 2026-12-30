@@ -9,7 +9,7 @@ Kioku ships as two Docker images:
 
 - **`kioku-stateful`** — one always-on container. Every backend service runs as a
   [supervisord](http://supervisord.org/)-managed process inside it (not as a separate
-  container) — around 19 processes: Postgres, Redis, Qdrant, MinIO, Ollama, sshd, and 12
+  container) — around 19 processes: Postgres, Redis, pgvector, MinIO, Ollama, sshd, and 12
   application services. See [Docker Compose](/deployment/docker-compose) for the full
   process list.
 - **`kioku-stateless`** — the ephemeral, per-meeting bot pod. Spawned on demand by
@@ -38,7 +38,7 @@ graph TD
             RAL["runtime-api-local :8091 (Docker backend)"]
             RAR["runtime-api-runpod :8092 (RunPod backend, only if RUNPOD_API_KEY set)"]
         end
-        INFRA["Infra: postgres · redis · qdrant · minio · ollama · sshd (:2222)"]
+        INFRA["Infra: postgres · redis · pgvector · minio · ollama · sshd (:2222)"]
         CF["Optional: cloudflared (only if a tunnel config is mounted)"]
     end
 
@@ -55,7 +55,7 @@ graph TD
 enforces per-route scopes, and owns a substantial amount of application logic itself:
 VNC/CDP browser-remote-control proxying, transcript-sharing links, a multiplexed
 WebSocket, and live-meeting-context injection for agent chat. See
-[Vexa](/architecture/vexa) for the full picture.
+[Kioku](/architecture/kioku) for the full picture.
 
 `hivemind` does **not** run its own MCP server — that capability was fully migrated into
 the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every MCP tool
@@ -66,7 +66,7 @@ the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every
 
 ### Meeting → Knowledge
 
-1. `kioku meet <link>` (or `POST /vexa/bots` on Hivemind, which proxies to Vexa
+1. `kioku meet <link>` (or `POST /kioku/bots` on Hivemind, which proxies to Kioku
    meeting-api) requests a bot
 2. runtime-api spawns a `kioku-stateless` pod (Docker container locally, or a RunPod pod)
 3. The bot joins the meeting (Google Meet, Zoom, or MS Teams), captures audio
@@ -74,7 +74,7 @@ the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every
    OpenRouter) transcribes in real time → segments stream to Redis
 5. meeting-api's collector consumer writes segments to Postgres
 6. On exit, meeting-api finalizes the meeting and posts the transcript to Hivemind
-7. Hivemind chunks and embeds the transcript via Ollama → stores vectors in Qdrant
+7. Hivemind chunks and embeds the transcript via Ollama → stores vectors in pgvector
 8. Searchable via `POST /knowledge/search` or the `search` MCP tool
 
 ### Document → Knowledge
@@ -85,7 +85,7 @@ the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every
    parser for PPTX, raw UTF-8 for TXT/MD), with an OCR fallback for scanned PDFs when
    extracted text is unexpectedly short
 3. Text is chunked (400 words, 80-word overlap) and embedded via Ollama
-   (`nomic-embed-text-v2-moe`) → stored in Qdrant
+   (`nomic-embed-text-v2-moe`) → stored in pgvector
 4. Searchable via `POST /knowledge/search`
 
 ### MCP Integration
@@ -93,7 +93,7 @@ the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every
 1. An AI client (Claude, Cursor) connects to the unified `kioku-mcp` server's `/mcp`
    endpoint (Streamable HTTP)
 2. It authenticates with a bearer token — either a Hivemind JWT/API key (routed straight
-   to Hivemind's REST API for the 8 knowledge tools) or a Vexa API key (routed to the Vexa
+   to Hivemind's REST API for the 8 knowledge tools) or a Kioku API key (routed to the Kioku
    gateway for the 17 meeting/bot tools, with automatic exchange between the two)
 3. The AI client calls any of the 25 registered tools; results come back as structured
    data it can reason about

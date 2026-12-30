@@ -19,7 +19,7 @@ import { CaptureV1Sink, AudioChunk, MeetingEvent, CaptureMeta } from './contract
 
 /** The fixture store root — env-configured, local now (S3 later). */
 function fixtureStoreRoot(): string {
-  return process.env.VEXA_FIXTURE_CACHE || path.join(os.homedir(), '.vexa', 'fixtures');
+  return process.env.KIOKU_FIXTURE_CACHE || path.join(os.homedir(), '.kioku', 'fixtures');
 }
 import { uploadCaptureToS3 } from './s3-upload';
 
@@ -61,7 +61,7 @@ export class RawCaptureService implements CaptureV1Sink {
 
   constructor(meetingId: string | number, meta: RecorderMeta = {}) {
     this.meta = meta;
-    // capture.v1 fixture store: $VEXA_FIXTURE_CACHE/capture/v1/<name> (local now → S3 later).
+    // capture.v1 fixture store: $KIOKU_FIXTURE_CACHE/capture/v1/<name> (local now → S3 later).
     this.outputDir = path.join(fixtureStoreRoot(), 'capture', 'v1', String(meetingId));
     this.audioDir = path.join(this.outputDir, 'audio');
     this.eventsPath = path.join(this.outputDir, 'events.txt');

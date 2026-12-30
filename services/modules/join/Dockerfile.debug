@@ -3,8 +3,8 @@
 # Reproduces the prod-faithful setup: Linux + Xvfb display + humanized X11 input,
 # and exposes the live view over noVNC (port 6080).
 # Inherits the join layer's runtime shape (the source of truth, Dockerfile.env).
-# Build vexa/meet-join-env:dev first (make env).
-FROM vexa/meet-join-env:dev
+# Build kioku/meet-join-env:dev first (make env).
+FROM kioku/meet-join-env:dev
 
 WORKDIR /pkg
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

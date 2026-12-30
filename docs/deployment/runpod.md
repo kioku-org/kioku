@@ -13,7 +13,7 @@ Kioku supports two RunPod deployment modes:
 ```mermaid
 graph TD
     subgraph stateful["kioku-stateful pod (CPU, always-on)"]
-        PG[(PostgreSQL)] & RD[(Redis)] & QD[(Qdrant)]
+        PG[(PostgreSQL)] & RD[(Redis)] & QD[(pgvector)]
         OL[Ollama] & MN[MinIO]
         HM[Hivemind :9100] & MA[meeting-api :8080]
         RA[runtime-api-runpod\nORCHESTRATOR_BACKEND=runpod]
@@ -49,7 +49,7 @@ Images are built and pushed by GitHub Actions on every push to `master`/`main` a
 `deployment/docker/scripts/runpod/deploy.sh` automates the full-stack-on-RunPod mode using
 `runpodctl` (not raw REST calls). It reads its own `.env` at `deployment/docker/scripts/runpod/.env`
 (separate from `deployment/docker/.env`) — required keys: `RUNPOD_API_KEY`,
-`HIVEMIND_JWT_SECRET`, `HIVEMIND_ENCRYPTION_SECRET`, `VEXA_ADMIN_API_TOKEN`.
+`HIVEMIND_JWT_SECRET`, `HIVEMIND_ENCRYPTION_SECRET`, `KIOKU_ADMIN_API_TOKEN`.
 
 It builds the pod's environment automatically (covering ~40 keys — DB, Hivemind, RunPod,
 storage, OAuth, `MIN_BOT_POOL`, etc.), **defaults `USE_LOCAL_RESOURCE=false`** (there's no
@@ -109,7 +109,7 @@ RUNPOD_CLOUD_TYPE=COMMUNITY
 
 ```mermaid
 flowchart TD
-    A[POST /vexa/bots] --> B{Local bots\n< threshold?}
+    A[POST /kioku/bots] --> B{Local bots\n< threshold?}
     B -- yes --> C[Docker socket\nspawn on host]
     B -- no --> D[RunPod REST API\nGPU pod]
     C & D --> E[Bot joins meeting]
@@ -173,5 +173,5 @@ A 1-hour meeting costs ~$0.27–0.46 in GPU compute.
 
 - **Redis** — requires `REDIS_PASSWORD`; port 6379 must be exposed for RunPod bots
 - **PostgreSQL** — internal only, never exposed
-- **MinIO / Qdrant** — internal only
+- **MinIO / pgvector** — internal only
 - **meeting-api** — uses `INTERNAL_API_SECRET` for bot callbacks

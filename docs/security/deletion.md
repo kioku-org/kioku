@@ -8,7 +8,7 @@ description: "How to delete meetings, documents, and user data from Kioku."
 There is no per-meeting delete endpoint yet — Hivemind's `/meetings` routes are
 list/create/get/transcript only, no `DELETE`. To remove a single meeting's data today,
 delete directly from PostgreSQL (cascades to `knowledge_chunks` via `ON DELETE CASCADE`)
-and clean up its Qdrant vectors:
+and clean up its pgvector vectors:
 
 ```sql
 -- Inside the PostgreSQL container
@@ -16,14 +16,14 @@ DELETE FROM meetings WHERE id = '<meeting-id>';
 ```
 
 ```bash
-# Qdrant filter delete for that meeting's vectors (metadata.meeting_id, see Qdrant Collections above)
+# pgvector filter delete for that meeting's vectors (metadata.meeting_id, see pgvector Collections above)
 curl -X POST http://localhost:6334/collections/knowledge/points/delete \
   -H "Content-Type: application/json" \
   -d '{"filter": {"must": [{"key": "metadata.meeting_id", "match": {"value": "<meeting-id>"}}]}}'
 ```
 
 If `RECORDING_ENABLED=true`, also remove the recording objects for that meeting from the
-MinIO `vexa-recordings` bucket.
+MinIO `kioku-recordings` bucket.
 
 ## Delete a Document
 
@@ -35,19 +35,19 @@ curl -X DELETE http://localhost:9100/knowledge/documents/<id> \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Deleting a document removes the metadata from PostgreSQL and all chunk embeddings from Qdrant.
+Deleting a document removes the metadata from PostgreSQL and all chunk embeddings from pgvector.
 
 ## Delete a User
 
 There is no user-delete endpoint on either side today. `admin-api` (port 8001, not 8056)
 only exposes `PATCH /admin/users/{user_id}` (update fields) and `DELETE
-/admin/tokens/{token_id}` (revoke a single API token) — no way to remove the Vexa-side user
+/admin/tokens/{token_id}` (revoke a single API token) — no way to remove the Kioku-side user
 record itself via the API. Hivemind has no user-delete route either.
 
-To fully remove a user, delete their row directly from both databases: the Vexa-side
+To fully remove a user, delete their row directly from both databases: the Kioku-side
 `users` table (via `admin-api`'s DB) and Hivemind's `hivemind.users` table (cascades to
-their `workspace_members` rows). See [Vexa ↔ Hivemind credential
-linking](/architecture/vexa-hivemind-credentials) for how the two are linked.
+their `workspace_members` rows). See [Kioku ↔ Hivemind credential
+linking](/architecture/kioku-hivemind-credentials) for how the two are linked.
 
 ## Delete All Data for a Workspace
 
@@ -69,10 +69,10 @@ DELETE FROM workspace_members WHERE workspace_id = 'w-123';
 DELETE FROM workspaces WHERE id = 'w-123';
 ```
 
-Then clean up orphaned Qdrant vectors:
+Then clean up orphaned pgvector vectors:
 
 ```bash
-# Delete all vectors for a workspace (Qdrant filter delete)
+# Delete all vectors for a workspace (pgvector filter delete)
 curl -X POST http://localhost:6334/collections/knowledge/points/delete \
   -H "Content-Type: application/json" \
   -d '{"filter": {"must": [{"key": "workspace_id", "match": {"value": "w-123"}}]}}'

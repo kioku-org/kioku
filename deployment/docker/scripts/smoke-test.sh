@@ -85,21 +85,20 @@ echo "--- Checking containers ---"
 
 STATEFUL_CONTAINERS=(
     "postgres"
-    "qdrant"
 )
 
 STATELESS_CONTAINERS=(
     "kioku-ollama"
     "kioku-hivemind"
-    "kioku-vexa-api-gateway"
-    "kioku-vexa-admin-api"
-    "kioku-vexa-meeting-api"
-    "kioku-vexa-agent-api"
-    "kioku-vexa-transcription-service"
-    "kioku-vexa-runtime-api-local"
+    "kioku-kioku-api-gateway"
+    "kioku-kioku-admin-api"
+    "kioku-kioku-meeting-api"
+    "kioku-kioku-agent-api"
+    "kioku-kioku-transcription-service"
+    "kioku-kioku-runtime-api-local"
     "kioku-mcp"
-    "kioku-vexa-redis"
-    "kioku-vexa-minio"
+    "kioku-kioku-redis"
+    "kioku-kioku-minio"
 )
 
 for container in "${STATEFUL_CONTAINERS[@]}" "${STATELESS_CONTAINERS[@]}"; do
@@ -135,8 +134,8 @@ check_http() {
 check_http "Hivemind Health" "http://localhost:9100/health" "200" \
     && log "Hivemind Health: HTTP 200" || fail "Hivemind Health: unreachable or non-200 at :9100/health"
 
-check_http "Vexa API Gateway" "http://localhost:8056/" "200" \
-    && log "Vexa API Gateway: HTTP 200" || fail "Vexa API Gateway: unreachable or non-200 at :8056/"
+check_http "Kioku API Gateway" "http://localhost:8056/" "200" \
+    && log "Kioku API Gateway: HTTP 200" || fail "Kioku API Gateway: unreachable or non-200 at :8056/"
 
 #####################################
 # 4. Internal service health (via docker exec)
@@ -151,22 +150,15 @@ else
     fail "Postgres: not accepting connections"
 fi
 
-if docker exec kioku-vexa-redis redis-cli ping 2>/dev/null | grep -qF PONG; then
+if docker exec kioku-kioku-redis redis-cli ping 2>/dev/null | grep -qF PONG; then
     log "Redis: PONG"
 else
     fail "Redis: no PONG"
 fi
 
-check_http "Vexa Admin API" "http://vexa-admin-api:8001/admin/health" "2xx" \
-    && log "Vexa Admin API: healthy" \
-    || warn "Vexa Admin API: health endpoint may not exist at /admin/health"
-
-QDRANT_RESP=$(docker exec kioku-hivemind curl -s "http://qdrant:6334/collections" --max-time 5 2>/dev/null || echo '{"error":"unreachable"}')
-if echo "$QDRANT_RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'result' in d" 2>/dev/null; then
-    log "Qdrant: responding with collections"
-else
-    warn "Qdrant: not yet reachable from hivemind container"
-fi
+check_http "Kioku Admin API" "http://kioku-admin-api:8001/admin/health" "2xx" \
+    && log "Kioku Admin API: healthy" \
+    || warn "Kioku Admin API: health endpoint may not exist at /admin/health"
 
 #####################################
 # 5. Hivemind API tests
@@ -247,31 +239,31 @@ if [ -n "$TOKEN" ]; then
 fi
 
 #####################################
-# 6. Vexa API tests
+# 6. Kioku API tests
 #####################################
 
 echo ""
-echo "--- Testing Vexa API Gateway ---"
+echo "--- Testing Kioku API Gateway ---"
 
-VEXA_URL="http://localhost:8056"
-VEXA_KEY="${VEXA_ADMIN_API_TOKEN:-token}"
+KIOKU_URL="http://localhost:8056"
+KIOKU_KEY="${KIOKU_ADMIN_API_TOKEN:-token}"
 
-UNAUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$VEXA_URL/bots" \
+UNAUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$KIOKU_URL/bots" \
     -H "Content-Type: application/json" \
     -d '{"platform":"google_meet","native_meeting_id":"test"}' \
     --max-time 10)
 if [ "$UNAUTH_STATUS" = "403" ] || [ "$UNAUTH_STATUS" = "401" ]; then
-    log "Vexa: unauthenticated bot request rejected ($UNAUTH_STATUS)"
+    log "Kioku: unauthenticated bot request rejected ($UNAUTH_STATUS)"
 else
-    warn "Vexa: unauthenticated bot request returned $UNAUTH_STATUS (expected 401/403)"
+    warn "Kioku: unauthenticated bot request returned $UNAUTH_STATUS (expected 401/403)"
 fi
 
-BOTS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$VEXA_URL/bots" \
-    -H "X-API-Key: $VEXA_KEY" --max-time 10)
+BOTS_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$KIOKU_URL/bots" \
+    -H "X-API-Key: $KIOKU_KEY" --max-time 10)
 if [ "$BOTS_STATUS" = "200" ]; then
-    log "Vexa: list bots returns 200"
+    log "Kioku: list bots returns 200"
 else
-    warn "Vexa: list bots returns $BOTS_STATUS (voice stack may need more time)"
+    warn "Kioku: list bots returns $BOTS_STATUS (voice stack may need more time)"
 fi
 
 #####################################
@@ -282,9 +274,9 @@ echo ""
 echo "--- Checking database schemas ---"
 
 SCHEMAS=$(docker exec postgres psql -U kioku -d kioku -t -c \
-    "SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('public','hivemind','vexa') ORDER BY schema_name;" 2>/dev/null || echo "")
+    "SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('public','hivemind','kioku') ORDER BY schema_name;" 2>/dev/null || echo "")
 
-for schema in public hivemind vexa; do
+for schema in public hivemind kioku; do
     if echo "$SCHEMAS" | grep -q "$schema"; then
         log "Schema '$schema': exists"
     else
@@ -293,8 +285,8 @@ for schema in public hivemind vexa; do
 done
 
 TABLE_COUNT=$(docker exec postgres psql -U kioku -d kioku -t -c \
-    "SELECT count(*) FROM pg_tables WHERE schemaname IN ('public','hivemind','vexa');" 2>/dev/null | tr -d ' ')
-log "Total tables across hivemind/public/vexa schemas: $TABLE_COUNT"
+    "SELECT count(*) FROM pg_tables WHERE schemaname IN ('public','hivemind','kioku');" 2>/dev/null | tr -d ' ')
+log "Total tables across hivemind/public/kioku schemas: $TABLE_COUNT"
 
 #####################################
 # Summary

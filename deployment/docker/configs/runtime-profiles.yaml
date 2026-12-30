@@ -1,12 +1,12 @@
 # Runtime-api container profiles for the kioku deployment server.
-# Mounted into vexa-runtime-api at /app/profiles.yaml.
+# Mounted into kioku-runtime-api at /app/profiles.yaml.
 # Env vars here are substituted at runtime by the runtime-api process.
 
 profiles:
   meeting:
     image: "${BROWSER_IMAGE}"
-    command: ["/app/vexa-bot/entrypoint.sh"]
-    working_dir: "/app/vexa-bot"
+    command: ["/app/kioku-bot/entrypoint.sh"]
+    working_dir: "/app/kioku-bot"
     gpu: true
     resources:
       cpu_request: "1000m"
@@ -53,8 +53,8 @@ profiles:
 
   browser-session:
     image: "${BROWSER_IMAGE}"
-    command: ["/app/vexa-bot/entrypoint.sh"]
-    working_dir: "/app/vexa-bot"
+    command: ["/app/kioku-bot/entrypoint.sh"]
+    working_dir: "/app/kioku-bot"
     resources:
       cpu_request: "1000m"
       cpu_limit: "1500m"

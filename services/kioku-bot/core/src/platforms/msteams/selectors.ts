@@ -244,7 +244,7 @@ export const teamsContinueButtonSelectors: string[] = [
 // We click "Continue without audio or video" — equivalent to dismissing the
 // modal. We don't actually need browser-level media permissions: the bot
 // receives audio via the RTCPeerConnection ontrack hook (see join.ts
-// addInitScript) and the Vexa Virtual Camera shim handles voice-agent video.
+// addInitScript) and the Kioku Virtual Camera shim handles voice-agent video.
 //
 // Multi-selector coverage: aria-label, exact text, partial text (locale
 // variants), and a generic [role="dialog"] descendant fallback.
@@ -289,11 +289,11 @@ export const teamsVideoOptionsButtonSelectors: string[] = [
 ];
 
 export const teamsVirtualCameraOptionSelectors: string[] = [
-  '[role="menuitemradio"]:has-text("Vexa Virtual Camera")',
-  '[role="option"]:has-text("Vexa Virtual Camera")',
-  'button:has-text("Vexa Virtual Camera")',
-  '[data-tid*="camera"]:has-text("Vexa Virtual Camera")',
-  'span:has-text("Vexa Virtual Camera")'
+  '[role="menuitemradio"]:has-text("Kioku Virtual Camera")',
+  '[role="option"]:has-text("Kioku Virtual Camera")',
+  'button:has-text("Kioku Virtual Camera")',
+  '[data-tid*="camera"]:has-text("Kioku Virtual Camera")',
+  'span:has-text("Kioku Virtual Camera")'
 ];
 
 // Teams audio option selectors (pre-join screen)

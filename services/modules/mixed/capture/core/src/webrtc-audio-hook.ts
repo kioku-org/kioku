@@ -3,7 +3,7 @@
  *
  * Pure browser code (no Node, no Playwright). Patches RTCPeerConnection so that
  * every remote participant's audio track (each a separate WebRTC MediaStream
- * track) is mirrored into a hidden <audio data-vexa-injected> element. The
+ * track) is mirrored into a hidden <audio data-kioku-injected> element. The
  * existing per-element capture (gmeet-capture.findMediaElements, BrowserAudio
  * Service) then captures EACH participant separately — i.e. multi-channel,
  * NOT a mix.
@@ -49,7 +49,7 @@ export function installRemoteAudioHook(opts: WebRtcAudioHookOptions = {}): boole
       audioEl.autoplay = true;
       audioEl.muted = false;
       audioEl.volume = 1.0;
-      audioEl.dataset.vexaInjected = 'true';
+      audioEl.dataset.kiokuInjected = 'true';
       audioEl.style.position = 'absolute';
       audioEl.style.left = '-9999px';
       audioEl.style.width = '1px';

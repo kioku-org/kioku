@@ -2,7 +2,7 @@
 title: "MCP Tools"
 ---
 The Kioku MCP server (`kioku-mcp`) exposes 25 tools to AI clients: 8 knowledge tools
-(proxied to Hivemind) and 17 meeting/bot tools (proxied to the Vexa gateway). See
+(proxied to Hivemind) and 17 meeting/bot tools (proxied to the Kioku gateway). See
 [MCP overview](/mcp/overview) for the auth model.
 
 ## Knowledge tools
@@ -87,9 +87,9 @@ from `content` automatically.
 {
     "tool": "session",
     "arguments": {
-        "title": "Fix Qdrant gRPC issue",
-        "content": "Identified that qdrant-client uses gRPC but Qdrant had no grpc_port configured. Fixed by setting grpc_port: 6335.",
-        "tags": ["rust", "qdrant", "hivemind"]
+        "title": "Fix pgvector gRPC issue",
+        "content": "Identified that pgvector-client uses gRPC but pgvector had no grpc_port configured. Fixed by setting grpc_port: 6335.",
+        "tags": ["rust", "pgvector", "hivemind"]
     }
 }
 ```
@@ -152,7 +152,7 @@ Remove a bot from a meeting.
 
 ### list_meetings
 
-List Vexa meetings, paginated and filterable.
+List Kioku meetings, paginated and filterable.
 
 ```json
 { "tool": "list_meetings", "arguments": { "limit": 20, "status": "completed", "platform": "google_meet" } }
@@ -238,8 +238,8 @@ Claude calls `meetings`, finds the latest, then calls `transcript`.
 Ask Claude:
 > Join https://meet.google.com/abc-defg-hij and give me a bundle summary when it's done.
 
-Claude uses the `vexa.meeting_prep` prompt (parse link → `request_meeting_bot`), and later
-the `vexa.post_meeting` prompt (`get_meeting_bundle` → summary/decisions/action items).
+Claude uses the `kioku.meeting_prep` prompt (parse link → `request_meeting_bot`), and later
+the `kioku.post_meeting` prompt (`get_meeting_bundle` → summary/decisions/action items).
 
 ### "Store this coding session"
 

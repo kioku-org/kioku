@@ -11,7 +11,7 @@
 #
 
 MODE="${1:---all}"
-CONTAINER="vexa_dev-redis-1"
+CONTAINER="kioku_dev-redis-1"
 STREAM="transcription_segments"
 
 if ! docker ps --format '{{.Names}}' | grep -q "$CONTAINER" 2>/dev/null; then

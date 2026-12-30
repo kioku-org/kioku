@@ -165,17 +165,17 @@ pub fn load() -> Settings {
     for (canonical, legacy, value) in [
         (
             "KIOKU_GATEWAY_URL",
-            "VEXA_API_URL",
+            "KIOKU_API_URL",
             &mut settings.kioku_gateway_url,
         ),
         (
             "KIOKU_ADMIN_API_URL",
-            "VEXA_ADMIN_API_URL",
+            "KIOKU_ADMIN_API_URL",
             &mut settings.kioku_admin_api_url,
         ),
         (
             "KIOKU_ADMIN_TOKEN",
-            "VEXA_ADMIN_TOKEN",
+            "KIOKU_ADMIN_TOKEN",
             &mut settings.kioku_admin_token,
         ),
     ] {

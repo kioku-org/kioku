@@ -8,7 +8,7 @@ from sqlalchemy.sql import text
 
 # Import Base from models within the same package
 # Ensure models are imported somewhere before init_db is called so Base is populated.
-from .models import Base, VEXA_SCHEMA
+from .models import Base, KIOKU_SCHEMA
 
 logger = logging.getLogger("admin_models.database")
 
@@ -66,7 +66,7 @@ elif DB_SSL_MODE and DB_SSL_MODE.lower() == "disable":
 
 # --- SQLAlchemy Async Engine & Session ---
 # Use pool settings appropriate for async connections
-VEXA_SEARCH_PATH = f"{VEXA_SCHEMA},public"
+KIOKU_SEARCH_PATH = f"{KIOKU_SCHEMA},public"
 
 connect_args = {}
 if asyncpg_ssl is not None:
@@ -75,7 +75,7 @@ if asyncpg_ssl is not None:
 # Disable prepared statement caching for pgbouncer compatibility
 # This is required when using pgbouncer in transaction or statement pooling mode
 connect_args["statement_cache_size"] = 0
-connect_args["server_settings"] = {"search_path": VEXA_SEARCH_PATH}
+connect_args["server_settings"] = {"search_path": KIOKU_SEARCH_PATH}
 
 engine = create_async_engine(
     DATABASE_URL,
@@ -96,7 +96,7 @@ async_session_local = sessionmaker(
 # --- Sync Engine (For Alembic migrations) ---
 sync_engine = create_engine(
     DATABASE_URL_SYNC,
-    connect_args={"options": f"-c search_path={VEXA_SEARCH_PATH}"},
+    connect_args={"options": f"-c search_path={KIOKU_SEARCH_PATH}"},
 )
 
 # --- FastAPI Dependency ---
@@ -130,12 +130,12 @@ async def recreate_db():
     logger.warning(f"!!! DANGEROUS OPERATION: Dropping and recreating all tables in {DB_NAME} at {DB_HOST}:{DB_PORT} !!!")
     try:
         async with engine.begin() as conn:
-            logger.warning(f"Dropping {VEXA_SCHEMA} schema with CASCADE...")
-            await conn.execute(text(f"DROP SCHEMA IF EXISTS {VEXA_SCHEMA} CASCADE;"))
-            logger.warning(f"{VEXA_SCHEMA} schema dropped.")
-            logger.info(f"Recreating {VEXA_SCHEMA} schema...")
-            await conn.execute(text(f"CREATE SCHEMA {VEXA_SCHEMA};"))
-            logger.info(f"{VEXA_SCHEMA} schema recreated.")
+            logger.warning(f"Dropping {KIOKU_SCHEMA} schema with CASCADE...")
+            await conn.execute(text(f"DROP SCHEMA IF EXISTS {KIOKU_SCHEMA} CASCADE;"))
+            logger.warning(f"{KIOKU_SCHEMA} schema dropped.")
+            logger.info(f"Recreating {KIOKU_SCHEMA} schema...")
+            await conn.execute(text(f"CREATE SCHEMA {KIOKU_SCHEMA};"))
+            logger.info(f"{KIOKU_SCHEMA} schema recreated.")
 
             logger.info("Recreating all tables based on models...")
             await conn.run_sync(Base.metadata.create_all)

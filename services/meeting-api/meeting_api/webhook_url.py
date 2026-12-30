@@ -35,7 +35,7 @@ _BLOCKED_HOSTNAMES = frozenset([
     "metadata.google.internal",
     "metadata.amazonaws.com",
     "metadata",
-    # Vexa Docker services
+    # Kioku Docker services
     "api-gateway",
     "admin-api",
     "meeting-api",

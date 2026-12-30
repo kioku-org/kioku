@@ -1,13 +1,13 @@
 ---
-title: "Vexa Proxy API"
+title: "Kioku Proxy API"
 ---
-Hivemind proxies bot requests to the Vexa meeting-bot platform, and lazily provisions each
-Hivemind user their own linked Vexa credential the first time they use one of these routes
-— see [Vexa ↔ Hivemind credential linking](/architecture/vexa-hivemind-credentials).
+Hivemind proxies bot requests to the Kioku meeting-bot platform, and lazily provisions each
+Hivemind user their own linked Kioku credential the first time they use one of these routes
+— see [Kioku ↔ Hivemind credential linking](/architecture/kioku-hivemind-credentials).
 
 ## Request Bot
 
-<Endpoint method="POST" path="/vexa/bots" />
+<Endpoint method="POST" path="/kioku/bots" />
 
 Spawns a meeting bot that joins the specified meeting, captures audio, and transcribes.
 
@@ -21,32 +21,32 @@ Spawns a meeting bot that joins the specified meeting, captures audio, and trans
 ```
 
 <Note>
-  Requires the full Vexa stack running (meeting-api, runtime-api, transcription, vexa-bot)
+  Requires the full Kioku stack running (meeting-api, runtime-api, transcription, kioku-bot)
   — always true in the default `kioku-stateful` deployment.
 </Note>
 
 ## Bot Status
 
-<Endpoint method="GET" path="/vexa/bots/status" />
+<Endpoint method="GET" path="/kioku/bots/status" />
 
 List currently running bots for the workspace.
 
 ## Stop Bot
 
-<Endpoint method="DELETE" path="/vexa/bots/:platform/:native_meeting_id" />
+<Endpoint method="DELETE" path="/kioku/bots/:platform/:native_meeting_id" />
 
-## List Vexa Meetings
+## List Kioku Meetings
 
-<Endpoint method="GET" path="/vexa/meetings" />
+<Endpoint method="GET" path="/kioku/meetings" />
 
-Returns meetings recorded by Vexa bots, including their status, transcripts, and recordings.
+Returns meetings recorded by Kioku bots, including their status, transcripts, and recordings.
 
-## Vexa Token Exchange
+## Kioku Token Exchange
 
-<Endpoint method="GET" path="/vexa/token" />
+<Endpoint method="GET" path="/kioku/token" />
 
 Resolves the caller's Kioku credential (JWT, `kioku_...` key, or session token) into their
-own per-user Vexa API key. Used internally by the MCP service so one Kioku credential
+own per-user Kioku API key. Used internally by the MCP service so one Kioku credential
 works against both the knowledge and meeting toolsets — see [MCP overview](/mcp/overview).
 
 ## Platforms
@@ -67,5 +67,5 @@ works against both the knowledge and meeting toolsets — see [MCP overview](/mc
 5. **Exit** — bot leaves (user stop, alone-timeout, or max-duration timeout)
 6. **Ingest** — transcript sent to Hivemind `POST /meetings` → embedded → searchable
 
-See [Vexa](/architecture/vexa) for the full architecture, including the RunPod warm-pool
+See [Kioku](/architecture/kioku) for the full architecture, including the RunPod warm-pool
 and orphan-cleanup behavior.

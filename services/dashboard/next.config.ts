@@ -25,7 +25,7 @@ function getVersion(): string {
   return "dev";
 }
 
-const KIOKU_API_URL = process.env.KIOKU_API_URL || process.env.VEXA_API_URL;
+const KIOKU_API_URL = process.env.KIOKU_API_URL || process.env.KIOKU_API_URL;
 if (!KIOKU_API_URL) {
   throw new Error("KIOKU_API_URL is required: dashboard rewrites must use the deploy SSOT, not a baked fallback");
 }
@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       // Support dashboard tabs opened before the route migration.
-      { source: "/api/vexa/:path*", destination: "/api/kioku/:path*" },
+      { source: "/api/kioku/:path*", destination: "/api/kioku/:path*" },
       {
         source: "/b/:path*",
         destination: `${KIOKU_API_URL}/b/:path*`,

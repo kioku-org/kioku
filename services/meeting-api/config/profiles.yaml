@@ -1,9 +1,9 @@
-# Vexa meeting bot container profile for Runtime API.
+# Kioku meeting bot container profile for Runtime API.
 # Hot-reload: send SIGHUP to the runtime-api process after editing.
 
 profiles:
   meeting:
-    image: "${BOT_IMAGE_NAME:-vexaai/vexa-bot:latest}"
+    image: "${BOT_IMAGE_NAME:-kiokuai/kioku-bot:latest}"
     resources:
       cpu_request: "500m"
       cpu_limit: "2000m"
@@ -12,7 +12,7 @@ profiles:
       shm_size: 2147483648   # 2GB shared memory (Chrome/Chromium)
     idle_timeout: 0           # managed by meeting-api, not idle loop
     auto_remove: false
-    network: "${DOCKER_NETWORK:-vexa-network}"
+    network: "${DOCKER_NETWORK:-kioku-network}"
     ports:
       "9222/tcp": {}          # CDP remote debugging
     max_per_user: 5
@@ -25,7 +25,7 @@ profiles:
     # per-container via the config.env override in the create request.
 
   agent:
-    image: "${AGENT_IMAGE:-vexaai/vexa-agent:latest}"
+    image: "${AGENT_IMAGE:-kiokuai/kioku-agent:latest}"
     resources:
       cpu_request: "250m"
       cpu_limit: "1000m"
@@ -33,7 +33,7 @@ profiles:
       memory_limit: "512Mi"
     idle_timeout: 300           # 5 minutes, then killed
     auto_remove: true
-    network: "${DOCKER_NETWORK:-vexa-network}"
+    network: "${DOCKER_NETWORK:-kioku-network}"
     max_per_user: 1
     gpu: false
     env:

@@ -7,7 +7,7 @@ Kioku is built around three core concepts: **knowledge**, **sessions**, and **me
 
 Knowledge is the searchable corpus that Kioku builds from your data. It lives in three forms:
 
-- **Documents** — PDF, DOCX, PPTX, TXT, or MD files you upload. Text is extracted (with an OCR fallback for scanned PDFs), chunked, embedded via Ollama, and stored in Qdrant.
+- **Documents** — PDF, DOCX, PPTX, TXT, or MD files you upload. Text is extracted (with an OCR fallback for scanned PDFs), chunked, embedded via Ollama, and stored in pgvector.
 - **Meetings** — transcripts from recorded meetings. Each transcript segment is embedded and indexed.
 - **Sessions** — arbitrary ingested content (e.g. a coding session summary) via `POST /knowledge/sessions`, chunked with a paragraph-aware splitter.
 
@@ -27,9 +27,9 @@ Sessions are conversation containers. Each session has:
 
 ## Meetings
 
-Meetings are ingested from Vexa's bot platform. The lifecycle:
+Meetings are ingested from Kioku's bot platform. The lifecycle:
 
-1. A bot is requested via `kioku meet <link>` (or `POST /vexa/bots`)
+1. A bot is requested via `kioku meet <link>` (or `POST /kioku/bots`)
 2. The bot joins the meeting (Google Meet, Zoom, or MS Teams)
 3. Audio is captured and transcribed in real-time by an embedded transcription service (kiku/whisper.cpp, or cloud STT via OpenRouter) inside the bot pod
 4. When the meeting ends, the transcript is sent to Hivemind

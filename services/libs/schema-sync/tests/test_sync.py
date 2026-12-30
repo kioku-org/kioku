@@ -6,7 +6,7 @@ from sqlalchemy.orm import declarative_base
 from schema_sync import sync
 
 
-Base = declarative_base(metadata=MetaData(schema="vexa"))
+Base = declarative_base(metadata=MetaData(schema="kioku"))
 
 
 class Widget(Base):
@@ -29,7 +29,7 @@ def test_ensure_schemas_creates_declared_schema():
     sync._ensure_schemas(conn, Base)
 
     executed = conn.execute.call_args.args[0]
-    assert executed.text == 'CREATE SCHEMA IF NOT EXISTS "vexa"'
+    assert executed.text == 'CREATE SCHEMA IF NOT EXISTS "kioku"'
 
 
 def test_sync_columns_uses_schema_aware_introspection_and_qualified_alter():
@@ -41,11 +41,11 @@ def test_sync_columns_uses_schema_aware_introspection_and_qualified_alter():
     with patch("schema_sync.sync.inspect", return_value=inspector):
         sync._sync_columns(conn, Base)
 
-    inspector.get_table_names.assert_called_once_with(schema="vexa")
-    inspector.get_columns.assert_called_once_with("widgets", schema="vexa")
+    inspector.get_table_names.assert_called_once_with(schema="kioku")
+    inspector.get_columns.assert_called_once_with("widgets", schema="kioku")
     executed = conn.execute.call_args.args[0]
     assert executed.text == (
-        'ALTER TABLE "vexa"."widgets" ADD COLUMN "name" VARCHAR(32) NOT NULL DEFAULT \'\''
+        'ALTER TABLE "kioku"."widgets" ADD COLUMN "name" VARCHAR(32) NOT NULL DEFAULT \'\''
     )
 
 
@@ -78,5 +78,5 @@ def test_sync_columns_quotes_string_server_default_in_alter_statement():
 
     executed = conn.execute.call_args.args[0]
     assert executed.text == (
-        'ALTER TABLE "vexa"."gadgets" ADD COLUMN "tier" VARCHAR(16) NOT NULL DEFAULT \'free\''
+        'ALTER TABLE "kioku"."gadgets" ADD COLUMN "tier" VARCHAR(16) NOT NULL DEFAULT \'free\''
     )

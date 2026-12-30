@@ -43,8 +43,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("agent_api")
 
-_VEXA_ENV = os.getenv("VEXA_ENV", "development")
-_PUBLIC_DOCS = _VEXA_ENV != "production"
+_KIOKU_ENV = os.getenv("KIOKU_ENV", "development")
+_PUBLIC_DOCS = _KIOKU_ENV != "production"
 app = FastAPI(
     title="Agent Runtime",
     version="0.1.0",
@@ -137,7 +137,7 @@ async def startup():
     # Periodic workspace sync — S3-only safety net (no git commit).
     # Catches workspace changes even if the agent forgets to save or the
     # SSE stream is cancelled by client disconnect / scheduler timeout.
-    # Agent's explicit `vexa workspace save` still does git commit + S3.
+    # Agent's explicit `kioku workspace save` still does git commit + S3.
     async def _periodic_workspace_sync():
         interval = int(os.getenv("WORKSPACE_SYNC_INTERVAL", "60"))
         while True:
@@ -236,8 +236,8 @@ def _chat_stream(req: ChatRequest, context_prefix: str = ""):
 
     # NOTE: Auto-save after SSE stream is unreliable in async generators.
     # Workspace persistence relies on:
-    # 1. Agent calling `vexa workspace save` (CLAUDE.md instruction, DNS + auth fixed)
-    # 2. The /internal/workspace/save endpoint (vexa CLI inside container)
+    # 1. Agent calling `kioku workspace save` (CLAUDE.md instruction, DNS + auth fixed)
+    # 2. The /internal/workspace/save endpoint (kioku CLI inside container)
 
 
 @app.post("/api/chat", dependencies=[Depends(require_api_key)])
@@ -358,7 +358,7 @@ async def write_workspace_template_file(name: str, req: FileWriteRequest):
 
 @app.post("/api/schedule", dependencies=[Depends(require_api_key)])
 async def schedule_bridge(req: ScheduleRequest):
-    """Bridge: vexa CLI -> agent-api -> runtime-api scheduler.
+    """Bridge: kioku CLI -> agent-api -> runtime-api scheduler.
 
     Translates agent-friendly schedule requests into scheduler job specs.
     The scheduler is generic — it fires HTTP callbacks. This endpoint

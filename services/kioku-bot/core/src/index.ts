@@ -544,7 +544,7 @@ const handleRedisMessage = async (message: string, channel: string, page: Page |
                                   }
                               }, 500);
                               try {
-                                  const ev = new CustomEvent('vexa:reconfigure', { detail: { lang, task } });
+                                  const ev = new CustomEvent('kioku:reconfigure', { detail: { lang, task } });
                                   document.dispatchEvent(ev);
                               } catch {}
                           }
@@ -625,7 +625,7 @@ const handleRedisMessage = async (message: string, channel: string, page: Page |
         }
 
       } else if (command.action === 'avatar_reset') {
-        // Reset avatar to the default Vexa logo
+        // Reset avatar to the default Kioku logo
         log('Processing avatar_reset command');
         if (screenContentService) {
           await screenContentService.resetAvatar();
@@ -2182,7 +2182,7 @@ function startBotResourceSampler(): BotResourceSampler {
 // This MUST live in the bot's own Node process (not entrypoint.sh) so it runs in BOTH
 // execution models:
 //   - containerized bot (compose/helm): entrypoint.sh used to start a socat relay
-//   - in-process bot (vexa-lite all-in-one): entrypoint.sh never runs, so the relay
+//   - in-process bot (kioku-lite all-in-one): entrypoint.sh never runs, so the relay
 //     was missing → gateway CDP proxy hit a dead :9223 and returned 502.
 // A pure-Node TCP proxy (no socat dependency) works identically in both.
 let __cdpRelayStarted = false;

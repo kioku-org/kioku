@@ -51,10 +51,10 @@ background, so the response returns before the transcript is searchable.
 
 ## Request a Bot (live meeting)
 
-<Endpoint method="POST" path="/vexa/bots" />
+<Endpoint method="POST" path="/kioku/bots" />
 
-Proxy to Vexa meeting-api to spawn a bot for a live meeting. `bot_name` is auto-filled
-from the workspace name if omitted. Requires the Vexa stack running (always true in the
+Proxy to Kioku meeting-api to spawn a bot for a live meeting. `bot_name` is auto-filled
+from the workspace name if omitted. Requires the Kioku stack running (always true in the
 default `kioku-stateful` deployment).
 
 ```json
@@ -68,16 +68,16 @@ default `kioku-stateful` deployment).
 
 ## Bot Status
 
-<Endpoint method="GET" path="/vexa/bots/status" />
+<Endpoint method="GET" path="/kioku/bots/status" />
 
 List currently running bots for the workspace.
 
 ## Stop a Bot
 
-<Endpoint method="DELETE" path="/vexa/bots/:platform/:native_meeting_id" />
+<Endpoint method="DELETE" path="/kioku/bots/:platform/:native_meeting_id" />
 
-## List Vexa Meetings
+## List Kioku Meetings
 
-<Endpoint method="GET" path="/vexa/meetings" />
+<Endpoint method="GET" path="/kioku/meetings" />
 
-Proxy to Vexa meeting-api. Returns meetings recorded by Vexa bots.
+Proxy to Kioku meeting-api. Returns meetings recorded by Kioku bots.

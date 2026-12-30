@@ -30,14 +30,14 @@ erDiagram
 
 - A `User` can have **memberships in multiple workspaces**, each with its own role.
 - Every `Meeting`, `Document`, and vector embedding stores a `workspace_id`.
-- Every query in Qdrant is filtered by `workspace_id` — cross-tenant reads are structurally impossible at the API level.
+- Every query in pgvector is filtered by `workspace_id` — cross-tenant reads are structurally impossible at the API level.
 
 ## Authentication and Isolation
 
 1. User signs in → JWT issued, containing `user_id`, a default `workspace_id`, `role`, and the full list of `memberships: [{workspace_id, role}]`.
 2. Every API request verifies the JWT.
 3. The **active workspace** is resolved from an optional `X-Workspace-Id` header (must be one of the token's memberships) or falls back to the token's default workspace.
-4. All database queries AND Qdrant searches include a `workspace_id` filter derived from the resolved active workspace.
+4. All database queries AND pgvector searches include a `workspace_id` filter derived from the resolved active workspace.
 5. No endpoint accepts a `workspace_id` parameter from the client body — it comes only from the verified token/header.
 6. Signing out invalidates the token **server-side** (its `auth_tokens` row is deleted and re-checked on every subsequent request), not just client-side.
 
