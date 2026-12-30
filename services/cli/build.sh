@@ -10,7 +10,7 @@
 # e.g. --notes "..." or --notes-file CHANGELOG.md. Default: --generate-notes
 # (GitHub auto-generates from merged PRs since the previous release).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 VERSION="${1:?usage: ./build.sh v<X.Y.Z>[-dev.N] [--build-only | gh-release-args...]}"
 shift
@@ -18,18 +18,24 @@ TARGET="x86_64-unknown-linux-gnu"
 REPO="kioku-org/kioku"
 
 # Sync the workspace version to the tag so the binary self-reports it —
-# every crate inherits [workspace.package] version from this Cargo.toml.
+# every CLI crate inherits [workspace.package] version from this Cargo.toml.
 BARE="${VERSION#v}"
+if [[ ! "$BARE" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+  echo "Invalid CLI release version" >&2
+  exit 1
+fi
 CARGO_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
 if [ "$BARE" != "$CARGO_VERSION" ]; then
   sed -i "0,/^version = \"$CARGO_VERSION\"/s//version = \"$BARE\"/" Cargo.toml
-  echo "synced Cargo.toml version: $CARGO_VERSION -> $BARE (remember to commit the bump)"
+  cargo tree --depth 0 -p kioku-cli >/dev/null
+  echo "Synced CLI version $CARGO_VERSION -> $BARE. Commit services/Cargo.toml and services/Cargo.lock."
 fi
 
-cargo build --release -p kioku-cli
+OUTPUT="${CARGO_TARGET_DIR:-target}"
+cargo build --locked --target-dir "$OUTPUT" --profile release-cli -p kioku-cli
 
-TARBALL="target/release/kioku-${VERSION}-${TARGET}.tar.gz"
-tar -czf "$TARBALL" -C target/release kioku
+TARBALL="$OUTPUT/release-cli/kioku-${VERSION}-${TARGET}.tar.gz"
+tar -czf "$TARBALL" -C "$OUTPUT/release-cli" kioku
 echo "built $TARBALL"
 
 [ "${1:-}" = "--build-only" ] && exit 0

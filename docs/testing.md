@@ -5,27 +5,27 @@ How to run and write tests for Kioku.
 
 ## Test Overview
 
-Kioku has three test layers:
+Run `cargo test --locked --workspace --profile ci` from `services/` for the Rust workspace. The live Hivemind and CLI integration tests require a running server.
 
 | Layer | Location | Requires Server | Run With |
 |---|---|---|---|
 | CLI unit tests | `services/cli/crates/*/tests/` | No | `cargo test` |
 | Hivemind unit tests | `services/hivemind/` (inline) | No | `cargo test --bin kioku-hivemind` |
 | Hivemind integration tests | `services/hivemind/tests/` | Yes | `cargo test` |
-| CLI integration tests | `services/cli/crates/cc-kioku/tests/` | Yes | `cargo test --features integration` |
+| CLI integration tests | `services/cli/crates/cc-kioku/tests/` | Yes | `cargo test -p cc-kioku --features integration` |
 
 ## CLI Unit Tests
 
 These test serialization, auth file handling, and API types. No running server needed.
 
 ```bash
-cd services/cli
+cd services
 
 # Run all unit tests
-cargo test --lib --bins --tests
+cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade
 
 # Run with output
-cargo test --lib --bins --tests -- --nocapture
+cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- --nocapture
 ```
 
 ### Test Coverage
@@ -72,8 +72,8 @@ cp .env.example .env   # fill in secrets
 docker compose -f docker-compose.stateful.yml up -d
 
 # Run integration tests
-cd ../../services/hivemind
-cargo test
+cd ../../services/hivemind/tests
+cargo test --locked
 ```
 
 Tests cover:
@@ -98,8 +98,8 @@ Some knowledge tests require a running Ollama instance. These auto-skip in CI an
 Tests the `cc-kioku` client library against a live server:
 
 ```bash
-cd services/cli
-HIVEMIND_URL=http://localhost:9100 cargo test --test integration_test --features integration
+cd services
+HIVEMIND_URL=http://localhost:9100 cargo test --locked -p cc-kioku --test integration_test --features integration
 ```
 
 Tests cover:
@@ -116,43 +116,25 @@ GitHub Actions runs two workflows:
 
 ### Service Tests (`.github/workflows/service-tests.yml`)
 
-Triggered on push or PR to `main`/`master`, path-filtered to `services/dashboard/**`,
-`services/mcp/**`, `services/hivemind/**`, and `services/cli/**` (not all of `services/**`
-— changes to meeting-api, admin-api, agent-api, api-gateway, runtime-api, cookie,
-transcription, or vexa-bot don't trigger this workflow):
+Pushes and pull requests targeting `main` or `master` trigger this workflow when you change a Rust service, the CLI, dashboard, shared Cargo manifests, lockfile, toolchain or workflow itself.
 
 | Job | What it tests |
 |---|---|
-| `hivemind-lint` | cargo fmt + clippy |
+| `hivemind-lint` | Workspace formatting and Hivemind Clippy checks |
 | `hivemind-build` | Build release binary + unit tests + upload artifact |
-| `cli-lint` | cargo fmt + clippy |
+| `cli-lint` | Clippy for all four CLI packages |
 | `cli-unit` | Unit tests (excluding integration) |
 | `dashboard-unit` | vitest |
 | `dashboard-build` | Next.js production build |
-| `mcp-unit` | pytest (⚠ stale — `services/mcp` is now a Rust binary with no `requirements.txt`/`tests/`; this job currently fails on any PR touching `services/mcp/**`) |
-| `mcp-lint` | ruff (⚠ same staleness as above) |
-| `integration` | Full integration: Postgres + Qdrant + hivemind + CLI + MCP + dashboard |
+| `mcp-unit` | Rust tests for MCP, the gateway and cloud transcription, plus an MCP binary for integration |
+| `mcp-lint` | Clippy for the same three packages |
+| `integration` | PostgreSQL, Qdrant, Hivemind, CLI, MCP and dashboard |
 
-### RunPod Integration Test (`test` job in `.github/workflows/ci.yml`)
+To verify meeting link parsing with an MCP server running locally, run `bash services/mcp/tests/smoke.sh` from the repository root. Set `PORT` if the server uses a port other than 18888. The test initializes a session and calls the parser with a sample link. It never joins a meeting.
 
-Not a separate workflow file — it's the `test` job inside `ci.yml`, gated on the
-`build-stateful`/`build-stateless` jobs completing (`needs:`), same workflow that builds
-and pushes the images:
+### Container builds (`.github/workflows/ci.yml`)
 
-1. Deploys a stateful pod on RunPod from the just-built images
-2. Runs `deployment/docker/scripts/ci-smoke-test.sh` (Hivemind `/health`, plus a rejected
-   unauthenticated bot request and an authenticated bot-list call against Vexa)
-3. Runs hivemind integration tests against the live pod
-4. Runs CLI integration tests against the live pod
-5. Destroys the test pod
-
-`ci.yml` has no `image_sha` input — the only `workflow_dispatch` input is `skip_tests`. To
-manually trigger a run (e.g. to rebuild images without a new commit, or skip the RunPod
-test):
-
-```bash
-gh workflow run ci.yml -f skip_tests=false
-```
+This workflow builds and publishes the stateful and stateless images. Run the service tests separately before publishing a release.
 
 ## Writing New Tests
 

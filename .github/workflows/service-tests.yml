@@ -8,6 +8,10 @@ on:
       - 'services/mcp/**'
       - 'services/hivemind/**'
       - 'services/cli/**'
+      - 'services/api-gateway/**'
+      - 'services/transcription/**'
+      - 'services/Cargo.*'
+      - 'services/rust-toolchain.toml'
       - '.github/workflows/service-tests.yml'
   pull_request:
     branches: [main, master]
@@ -16,6 +20,11 @@ on:
       - 'services/mcp/**'
       - 'services/hivemind/**'
       - 'services/cli/**'
+      - 'services/api-gateway/**'
+      - 'services/transcription/**'
+      - 'services/Cargo.*'
+      - 'services/rust-toolchain.toml'
+      - '.github/workflows/service-tests.yml'
 
 jobs:
   # ── Hivemind ──────────────────────────────────────────────────────────────
@@ -26,16 +35,16 @@ jobs:
         working-directory: services/hivemind
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: services/hivemind
+          workspaces: services
       - name: Format check
-        run: cargo fmt --check
+        run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy -- -W clippy::all
+        run: cargo clippy --locked -p kioku-hivemind -- -W clippy::all
         env:
           SQLX_OFFLINE: "true"
 
@@ -46,22 +55,22 @@ jobs:
         working-directory: services/hivemind
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.95.0
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: services/hivemind
+          workspaces: services
       - name: Build release binary
-        run: cargo build --release
+        run: cargo build --locked --release -p kioku-hivemind
         env:
           SQLX_OFFLINE: "true"
       - name: Unit tests
-        run: cargo test --bin kioku-hivemind
+        run: cargo test --locked --profile ci --bin kioku-hivemind
         env:
           SQLX_OFFLINE: "true"
       - uses: actions/upload-artifact@v4
         with:
           name: hivemind-binary
-          path: services/hivemind/target/release/kioku-hivemind
+          path: services/target/release/kioku-hivemind
           retention-days: 1
 
   # ── CLI ───────────────────────────────────────────────────────────────────
@@ -69,33 +78,31 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/cli
+        working-directory: services
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: services/cli
-      - name: Format check
-        run: cargo fmt --check
+          workspaces: services
       - name: Clippy
-        run: cargo clippy -- -W clippy::all
+        run: cargo clippy --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- -W clippy::all
 
   cli-unit:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/cli
+        working-directory: services
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.95.0
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: services/cli
+          workspaces: services
       - name: Unit tests
-        run: cargo test --lib --bins --tests -- --skip integration
+        run: cargo test --locked --profile ci -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade --lib --bins --tests
 
   # ── Dashboard ─────────────────────────────────────────────────────────────
   dashboard-unit:
@@ -136,47 +143,38 @@ jobs:
           KIOKU_API_URL: http://localhost:8056
           NEXT_PUBLIC_VEXA_OSS_VERSION: "0.1.0"
 
-  # ── MCP ───────────────────────────────────────────────────────────────────
+  # MCP, API gateway and cloud transcription
   mcp-unit:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/mcp
+        working-directory: services
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: Swatinem/rust-cache@v2
         with:
-          submodules: recursive
-      - uses: actions/setup-python@v5
+          workspaces: services
+      - run: cargo test --locked --profile ci -p kioku-mcp -p kioku-api-gateway -p kioku-transcription
+      - run: cargo build --locked --profile ci -p kioku-mcp
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: services/mcp/requirements.txt
-      - name: Install dependencies
-        run: pip install -r requirements.txt pytest
-      - name: Run unit tests
-        run: pytest tests/ -v
+          name: mcp-binary
+          path: services/target/ci/kioku-mcp
+          retention-days: 1
 
   mcp-lint:
     runs-on: ubuntu-latest
-    needs: [mcp-unit]
-    defaults:
-      run:
-        working-directory: services/mcp
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
         with:
-          submodules: recursive
-      - uses: actions/setup-python@v5
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: services/mcp/requirements.txt
-      - name: Install dependencies
-        run: pip install -r requirements.txt ruff
-      - name: Lint
-        run: ruff check .
-      - name: Format check
-        run: ruff format --check .
+          workspaces: services
+      - run: cargo clippy --locked -p kioku-mcp -p kioku-api-gateway -p kioku-transcription --all-targets
+        working-directory: services
 
   # ── Integration: hivemind + dashboard + mcp + cli ─────────────────────────
   integration:
@@ -200,7 +198,8 @@ jobs:
       qdrant:
         image: qdrant/qdrant:v1.10.1
         ports:
-          - 6334:6333
+          - 6333:6333
+          - 6334:6334
     env:
       DATABASE_URL: postgres://kioku:kioku@localhost:5432/kioku
       HIVEMIND_URL: http://localhost:9100
@@ -217,22 +216,10 @@ jobs:
       - name: Make binary executable
         run: chmod +x hivemind-bin/kioku-hivemind
 
-      - name: Init database schema
-        run: |
-          for i in $(seq 1 20); do
-            if psql "$DATABASE_URL" -c "SELECT 1" >/dev/null 2>&1; then
-              echo "Postgres is ready"
-              break
-            fi
-            echo "Waiting for Postgres... ($i/20)"
-            sleep 3
-          done
-          psql "$DATABASE_URL" -f services/hivemind/migrations/001_init.sql
-
       - name: Wait for Qdrant
         run: |
           for i in $(seq 1 20); do
-            if curl -sf http://localhost:6334/healthz >/dev/null 2>&1; then
+            if curl -sf http://localhost:6333/healthz >/dev/null 2>&1; then
               echo "Qdrant is ready"
               exit 0
             fi
@@ -263,53 +250,27 @@ jobs:
           QDRANT_URL: http://localhost:6334
           EMBEDDING_API_URL: http://localhost:11434
 
+      - uses: dtolnay/rust-toolchain@1.95.0
       - name: Hivemind integration tests
-        run: cargo test
+        run: cargo test --locked
         working-directory: services/hivemind/tests
 
       - name: CLI integration tests
-        run: cargo test --test integration_test --features integration
-        working-directory: services/cli
+        run: cargo test --locked -p cc-kioku --test integration_test --features integration
+        working-directory: services
 
-      - uses: actions/setup-python@v5
+      - uses: actions/download-artifact@v4
         with:
-          python-version: '3.12'
-
-      - name: MCP unit tests
-        run: |
-          pip install -r requirements.txt pytest
-          pytest tests/ -v
-        working-directory: services/mcp
-
-      - name: Start MCP service
-        run: |
-          pip install -r services/mcp/requirements.txt
-          KIOKU_API_URL=http://localhost:9100 python services/mcp/main.py &
-          for i in $(seq 1 20); do
-            if curl -sf http://localhost:18888/health >/dev/null 2>&1; then
-              echo "MCP service is ready"
-              exit 0
-            fi
-            echo "Waiting for MCP service... ($i/20)"
-            sleep 2
-          done
-          echo "MCP service failed to start"
-          exit 1
+          name: mcp-binary
+          path: mcp-bin
 
       - name: MCP integration test
         run: |
-          result=$(curl -sf -X POST http://localhost:18888/parse-meeting-link \
-            -H "Authorization: Bearer test-token" \
-            -H "Content-Type: application/json" \
-            -d '{"meeting_url":"https://meet.google.com/abc-defg-hij"}')
-          echo "$result"
-          echo "$result" | python3 -c "
-          import json, sys
-          r = json.load(sys.stdin)
-          assert r['platform'] == 'google_meet', f'expected google_meet, got {r[\"platform\"]}'
-          assert r['native_meeting_id'] == 'abc-defg-hij', f'bad id: {r[\"native_meeting_id\"]}'
-          print('MCP integration test passed')
-          "
+          chmod +x mcp-bin/kioku-mcp
+          ./mcp-bin/kioku-mcp &
+          mcp_pid=$!
+          trap 'kill "$mcp_pid" 2>/dev/null || true' EXIT
+          bash services/mcp/tests/smoke.sh
 
       - uses: actions/setup-node@v4
         with:

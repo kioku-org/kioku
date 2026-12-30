@@ -3,6 +3,9 @@ name = "kioku-hivemind-integration-tests"
 version = "0.1.0"
 edition = "2021"
 
+[workspace]
+resolver = "2"
+
 [[test]]
 name = "integration_auth"
 path = "integration_auth.rs"

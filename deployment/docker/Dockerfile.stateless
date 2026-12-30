@@ -89,19 +89,20 @@ FROM nvidia/cuda:12.3.2-devel-ubuntu22.04 AS transcription-builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl build-essential cmake git libclang-dev pkg-config ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.95.0
 ENV PATH=/root/.cargo/bin:$PATH
 WORKDIR /build
-COPY services/transcription/Cargo.toml services/transcription/Cargo.lock ./
-# Dependency-only build against a dummy main: the ~20min whisper.cpp CUDA
-# compile lands in this layer, cached until Cargo.{toml,lock} change — source
-# edits skip straight to the (seconds-long) final build below.
-RUN mkdir src && echo "fn main() {}" > src/main.rs \
-    && cargo build --release --features cuda \
-    && rm -rf src target/release/kioku-transcription* \
-              target/release/deps/kioku_transcription-*
-COPY services/transcription/src ./src
-RUN cargo build --release --features cuda
+COPY services/Cargo.toml services/Cargo.lock ./
+COPY services/cli/crates cli/crates
+COPY services/api-gateway api-gateway
+COPY services/transcription transcription
+COPY services/mcp mcp
+COPY services/hivemind hivemind
+RUN --mount=type=cache,target=/root/.cargo/registry \
+    --mount=type=cache,target=/root/.cargo/git \
+    --mount=type=cache,id=kioku-cuda,target=/build/target,sharing=locked \
+    cargo build --locked --release -p kioku-transcription --features cuda && \
+    mkdir /out && cp target/release/kioku-transcription /out/
 
 # ─── Stage 4: Runtime (Playwright + Whisper) ──────────────────────────────────
 # Plain ubuntu base instead of nvidia/cuda:12.3.2-cudnn9-runtime (~3.2GB of CUDA
@@ -175,7 +176,7 @@ RUN curl -fsSLO https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2
 # libcuda.so.1, normally injected by the NVIDIA container runtime; the driver
 # stub is shipped at a NON-default path so GPU-less hosts can still run it
 # (LD_LIBRARY_PATH=/opt/cuda-stubs → cuInit fails → whisper.cpp CPU fallback).
-COPY --from=transcription-builder /build/target/release/kioku-transcription /opt/transcription/kioku-transcription
+COPY --from=transcription-builder /out/kioku-transcription /opt/transcription/kioku-transcription
 COPY --from=transcription-builder /usr/local/cuda-12.3/lib64/stubs/libcuda.so /opt/cuda-stubs/libcuda.so.1
 
 # Copy entrypoint

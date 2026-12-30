@@ -1,7 +1,7 @@
 ---
 title: "Kioku CLI"
 ---
-The `kioku` CLI is a Rust binary that provides terminal access to Hivemind, Vexa (meetings), and Google Calendar.
+The `kioku` CLI is a Rust binary that provides terminal access to Hivemind, Kioku meetings, and Google Calendar.
 
 ## Crates
 
@@ -21,9 +21,9 @@ cargo install --path services/cli/crates/cc-cli
 Or build from source:
 
 ```bash
-cd services/cli
-cargo build --release
-# Binary at target/release/kioku
+cd services
+cargo build --locked --profile release-cli -p kioku-cli
+# Binary at target/release-cli/kioku
 ```
 
 ## Global flags
