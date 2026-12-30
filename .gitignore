@@ -37,3 +37,6 @@ services/dashboard/src/lib/release-version.generated.json
 
 .claude/
 .playwright-mcp/
+
+# Local working plan (never committed)
+PLAN.md
