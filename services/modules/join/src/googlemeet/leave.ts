@@ -106,7 +106,7 @@ export async function leaveGoogleMeet(page: Page | null, botConfig?: BotConfig, 
   // This stops the browser-side MediaRecorder, emits the final isFinal=true
   // chunk, and waits for the upload queue to drain so meeting-api flips
   // Recording.status to COMPLETED before the bot exits. Replaces the old
-  // __vexaFlushRecordingBlob full-blob path (dead under chunked upload).
+  // __kiokuFlushRecordingBlob full-blob path (dead under chunked upload).
   try {
     log("[leaveGoogleMeet] Stopping recording pipeline before leave...");
     await stopGoogleRecording();

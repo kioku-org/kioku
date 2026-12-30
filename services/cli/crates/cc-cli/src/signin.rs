@@ -55,31 +55,32 @@ fn select_provider_inner() -> Result<Provider> {
     loop {
         draw(&mut out, selected)?;
 
-        match event::read()? {
-            Event::Key(KeyEvent {
-                code, modifiers, ..
-            }) => match (code, modifiers) {
-                (KeyCode::Left, _) | (KeyCode::Char('h'), KeyModifiers::NONE) => {
-                    selected = 0;
-                }
-                (KeyCode::Right, _) | (KeyCode::Char('l'), KeyModifiers::NONE) => {
-                    selected = 1;
-                }
-                (KeyCode::Enter, _) => {
-                    return Ok(if selected == 0 {
-                        Provider::Google
-                    } else {
-                        Provider::Github
-                    });
-                }
-                (KeyCode::Esc, _) | (KeyCode::Char('q'), KeyModifiers::NONE) => {
-                    anyhow::bail!("cancelled");
-                }
-                (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
-                    anyhow::bail!("cancelled");
-                }
-                _ => {}
-            },
+        let Event::Key(KeyEvent {
+            code, modifiers, ..
+        }) = event::read()?
+        else {
+            continue;
+        };
+        match (code, modifiers) {
+            (KeyCode::Left, _) | (KeyCode::Char('h'), KeyModifiers::NONE) => {
+                selected = 0;
+            }
+            (KeyCode::Right, _) | (KeyCode::Char('l'), KeyModifiers::NONE) => {
+                selected = 1;
+            }
+            (KeyCode::Enter, _) => {
+                return Ok(if selected == 0 {
+                    Provider::Google
+                } else {
+                    Provider::Github
+                });
+            }
+            (KeyCode::Esc, _) | (KeyCode::Char('q'), KeyModifiers::NONE) => {
+                anyhow::bail!("cancelled");
+            }
+            (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
+                anyhow::bail!("cancelled");
+            }
             _ => {}
         }
     }

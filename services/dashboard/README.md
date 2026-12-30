@@ -40,12 +40,11 @@ The dashboard will be available at `http://localhost:3001`.
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `VEXA_API_URL` | Yes | - | Alias for `KIOKU_API_URL` |
-| `VEXA_PUBLIC_API_URL` | No | - | Public API URL for browser connections |
+| `KIOKU_PUBLIC_API_URL` | No | - | Public API URL for browser connections |
 | `NEXTAUTH_URL` | No | - | NextAuth URL (must match dashboard URL) |
 | `NEXT_PUBLIC_APP_URL` | No | - | Public app URL for client-side redirects |
-| `VEXA_ALLOW_DIRECT_LOGIN` | No | `true` | Allow direct email login |
-| `VEXA_ADMIN_API_KEY` | No | - | Admin API key for user management |
+| `KIOKU_ALLOW_DIRECT_LOGIN` | No | `true` | Allow direct email login |
+| `KIOKU_ADMIN_API_KEY` | No | - | Admin API key for user management |
 
 ## Features
 

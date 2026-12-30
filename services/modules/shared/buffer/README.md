@@ -1,4 +1,4 @@
-# @vexa/transcribe-buffer
+# @kioku/transcribe-buffer
 
 The shared **confirmation primitive** for the streaming transcription engines.
 As a turn's still-open window is re-submitted to Whisper the tail keeps changing;
@@ -32,11 +32,11 @@ the returned `history` into the next pass.
 
 ## Behavior pinned by goldens
 The confirm behavior is pinned by the **confirm-loop golden** in
-[`@vexa/mixed-pipeline`](../../mixed/pipeline/) (`src/confirm-loop.golden.test.ts`),
+[`@kioku/mixed-pipeline`](../../mixed/pipeline/) (`src/confirm-loop.golden.test.ts`),
 which drives the real 3-pass + TTL loop. (gmeet reuses only
 `longestCommonWordPrefix`; its own per-channel confirm loop lives in
-[`@vexa/gmeet-pipeline`](../../gmeet/pipeline/).)
+[`@kioku/gmeet-pipeline`](../../gmeet/pipeline/).)
 
 ## Isolation
-A leaf brick — no `@vexa/*` deps. `npm run check:isolation` proves every import is
+A leaf brick — no `@kioku/*` deps. `npm run check:isolation` proves every import is
 intra-package or a Node builtin.

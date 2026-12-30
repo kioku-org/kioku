@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { AdminGuard } from "@/components/admin/admin-guard";
 import { withBasePath } from "@/lib/base-path";
 
@@ -67,7 +67,7 @@ function SettingsContent() {
     setConnectionError(null);
 
     try {
-      const result = await vexaAPI.testConnection();
+      const result = await kiokuAPI.testConnection();
       if (result.success) {
         setConnectionStatus("connected");
         toast.success("Connection successful", {
@@ -124,7 +124,7 @@ function SettingsContent() {
                 className="font-mono bg-muted"
               />
               <p className="text-xs text-muted-foreground">
-                Set via <code className="bg-muted px-1 rounded">VEXA_API_URL</code> environment variable
+                Set via <code className="bg-muted px-1 rounded">KIOKU_API_URL</code> environment variable
               </p>
             </div>
 
@@ -138,7 +138,7 @@ function SettingsContent() {
                 className="font-mono bg-muted"
               />
               <p className="text-xs text-muted-foreground">
-                Auto-derived from <code className="bg-muted px-1 rounded">VEXA_API_URL</code>
+                Auto-derived from <code className="bg-muted px-1 rounded">KIOKU_API_URL</code>
               </p>
             </div>
 
@@ -154,7 +154,7 @@ function SettingsContent() {
                 <Badge variant="secondary">Configured</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Set via <code className="bg-muted px-1 rounded">VEXA_ADMIN_API_KEY</code> environment variable
+                Set via <code className="bg-muted px-1 rounded">KIOKU_ADMIN_API_KEY</code> environment variable
               </p>
             </div>
 
@@ -299,8 +299,8 @@ function SettingsContent() {
           <CardContent>
             <pre className="bg-muted p-4 rounded-lg text-sm overflow-x-auto">
 {`# Kioku API Configuration (required)
-	VEXA_API_URL=<your-api-gateway-url>
-VEXA_ADMIN_API_KEY=your_admin_api_key_here
+	KIOKU_API_URL=<your-api-gateway-url>
+KIOKU_ADMIN_API_KEY=your_admin_api_key_here
 
 # AI Assistant Configuration (optional)
 # Format: provider/model

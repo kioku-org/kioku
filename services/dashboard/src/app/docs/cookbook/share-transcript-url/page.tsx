@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_VEXA_PUBLIC_API_URL || "https://api.kioku.chat";
+const API_BASE_URL = process.env.NEXT_PUBLIC_KIOKU_PUBLIC_API_URL || "https://api.kioku.chat";
 
 export const metadata: Metadata = {
   title: "Share Transcript URL | Kioku API Cookbook",

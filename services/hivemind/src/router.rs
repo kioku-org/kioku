@@ -5,7 +5,7 @@ use axum::{
 use tower_http::cors::CorsLayer;
 
 use crate::handlers::{
-    auth, internal, invite, knowledge, meeting, member, message, session, trace, vexa, workspace,
+    auth, internal, invite, kioku, knowledge, meeting, member, message, session, trace, workspace,
     workspace_api_key, workspace_config,
 };
 use crate::AppState;
@@ -94,15 +94,8 @@ pub fn build(state: AppState) -> Router {
             "/sessions/:session_id/traces/:trace_id",
             patch(trace::update),
         )
-        // Vexa
-        .route("/vexa/bots", post(vexa::request_bot))
-        .route("/vexa/bots/status", get(vexa::get_bots_status))
-        .route(
-            "/vexa/bots/:platform/:native_meeting_id",
-            delete(vexa::stop_bot),
-        )
-        .route("/vexa/meetings", get(vexa::get_meetings))
-        .route("/vexa/token", get(vexa::get_vexa_token))
+        .nest("/kioku", gateway_routes())
+        .nest("/vexa", gateway_routes()) // Retire after legacy client cutover.
         .with_state(state)
         .layer(CorsLayer::permissive())
 }
@@ -116,13 +109,21 @@ async fn knowledge_search(
         return Ok(axum::Json(vec![]));
     }
     let limit = req.limit.max(1);
-    let results = crate::services::knowledge::KnowledgeService::search(
-        &state.db,
-        &state.vector_store,
-        auth.workspace_id,
-        &req.query,
-        limit,
-    )
-    .await?;
+    let results = state
+        .vector_store
+        .search_for_workspace(auth.workspace_id, &req.query, limit)
+        .await?;
     Ok(axum::Json(results))
+}
+
+fn gateway_routes() -> Router<AppState> {
+    Router::new()
+        .route("/bots", post(kioku::request_bot))
+        .route("/bots/status", get(kioku::get_bots_status))
+        .route(
+            "/bots/:platform/:native_meeting_id",
+            delete(kioku::stop_bot),
+        )
+        .route("/meetings", get(kioku::get_meetings))
+        .route("/token", get(kioku::get_kioku_token))
 }

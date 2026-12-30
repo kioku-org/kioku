@@ -26,12 +26,12 @@ pub struct Settings {
     #[serde(default)]
     pub internal_secret: String,
 
-    #[serde(default = "default_vexa_api_url")]
-    pub vexa_api_url: String,
-    #[serde(default = "default_vexa_admin_api_url")]
-    pub vexa_admin_api_url: String,
+    #[serde(default = "default_kioku_gateway_url")]
+    pub kioku_gateway_url: String,
+    #[serde(default = "default_kioku_admin_api_url")]
+    pub kioku_admin_api_url: String,
     #[serde(default)]
-    pub vexa_admin_token: String,
+    pub kioku_admin_token: String,
 
     #[serde(default = "default_host")]
     pub host: String,
@@ -46,11 +46,8 @@ pub struct Settings {
     #[serde(default = "default_embedding_model")]
     pub embedding_model: String,
 
-    // ─── Qdrant ────────────────────────────────────────────
-    #[serde(default = "default_qdrant_url")]
-    pub qdrant_url: String,
-    #[serde(default)]
-    pub qdrant_api_key: String,
+    #[serde(default = "default_embedding_version")]
+    pub embedding_version: String,
 }
 
 // Default functions for serde
@@ -81,11 +78,11 @@ fn default_jwt_secret() -> String {
 fn default_jwt_ttl_seconds() -> i64 {
     30 * 24 * 60 * 60
 }
-fn default_vexa_api_url() -> String {
-    "http://vexa-api-gateway:8000".into()
+fn default_kioku_gateway_url() -> String {
+    "http://kioku-api-gateway:8000".into()
 }
-fn default_vexa_admin_api_url() -> String {
-    "http://vexa-admin-api:8001".into()
+fn default_kioku_admin_api_url() -> String {
+    "http://kioku-admin-api:8001".into()
 }
 fn default_host() -> String {
     "0.0.0.0".into()
@@ -99,8 +96,8 @@ fn default_embedding_api_url() -> String {
 fn default_embedding_model() -> String {
     "nomic-embed-text-v2-moe".into()
 }
-fn default_qdrant_url() -> String {
-    "http://localhost:6334".into()
+fn default_embedding_version() -> String {
+    "v1".into()
 }
 
 impl Settings {
@@ -129,9 +126,9 @@ impl Default for Settings {
             jwt_ttl_seconds: default_jwt_ttl_seconds(),
             internal_secret: String::new(),
 
-            vexa_api_url: default_vexa_api_url(),
-            vexa_admin_api_url: default_vexa_admin_api_url(),
-            vexa_admin_token: String::new(),
+            kioku_gateway_url: default_kioku_gateway_url(),
+            kioku_admin_api_url: default_kioku_admin_api_url(),
+            kioku_admin_token: String::new(),
 
             host: default_host(),
             port: default_port(),
@@ -140,8 +137,7 @@ impl Default for Settings {
             embedding_api_key: String::new(),
             embedding_model: default_embedding_model(),
 
-            qdrant_url: default_qdrant_url(),
-            qdrant_api_key: String::new(),
+            embedding_version: default_embedding_version(),
         }
     }
 }
@@ -152,7 +148,7 @@ pub fn load() -> Settings {
         .add_source(config::Environment::default().separator("__"))
         .build();
 
-    match result {
+    let mut settings = match result {
         Ok(c) => match c.try_deserialize::<Settings>() {
             Ok(settings) => settings,
             Err(e) => {
@@ -164,5 +160,28 @@ pub fn load() -> Settings {
             eprintln!("Failed to build config: {}", e);
             Settings::default()
         }
+    };
+    // Prefer canonical configuration throughout the credential transition.
+    for (canonical, legacy, value) in [
+        (
+            "KIOKU_GATEWAY_URL",
+            "VEXA_API_URL",
+            &mut settings.kioku_gateway_url,
+        ),
+        (
+            "KIOKU_ADMIN_API_URL",
+            "VEXA_ADMIN_API_URL",
+            &mut settings.kioku_admin_api_url,
+        ),
+        (
+            "KIOKU_ADMIN_TOKEN",
+            "VEXA_ADMIN_TOKEN",
+            &mut settings.kioku_admin_token,
+        ),
+    ] {
+        if let Ok(configured) = std::env::var(canonical).or_else(|_| std::env::var(legacy)) {
+            *value = configured;
+        }
     }
+    settings
 }

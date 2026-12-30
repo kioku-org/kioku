@@ -2,7 +2,7 @@
  * Golden — the LocalAgreement-3 confirm loop (characterization).
  *
  * Pins the confirm/pending/prompt/id behavior of ChunkedTranscriber's inner loop
- * — the logic that gets extracted into @vexa/transcribe-buffer. Fully model-free:
+ * — the logic that gets extracted into @kioku/transcribe-buffer. Fully model-free:
  * a SCRIPTED stub stands in for Whisper (we control exactly what each submission
  * "transcribes" and record the prompt it was called with), and an injected
  * segmenter owns the turn lifecycle. This same golden must pass before AND after
@@ -12,7 +12,7 @@
  */
 import { ChunkedTranscriber, type BoundarySource } from './chunked-transcriber';
 import type { BoundaryEvent } from './pyannote-segmenter';
-import type { TranscriptionResult } from '@vexa/transcribe-whisper';
+import type { TranscriptionResult } from '@kioku/transcribe-whisper';
 
 const SR = 16000;
 let checks = 0;

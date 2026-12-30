@@ -11,10 +11,10 @@ const normalizeBasePath = (value?: string) => {
 
 const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
 
-// Read version from vexa monorepo root VERSION file
+// Read version from kioku monorepo root VERSION file
 function getVersion(): string {
   const candidates = [
-    path.resolve(__dirname, "../../VERSION"),       // services/dashboard -> vexa root
+    path.resolve(__dirname, "../../VERSION"),       // services/dashboard -> kioku root
     path.resolve(__dirname, "VERSION"),              // local fallback
   ];
   for (const p of candidates) {
@@ -25,7 +25,7 @@ function getVersion(): string {
   return "dev";
 }
 
-const KIOKU_API_URL = process.env.KIOKU_API_URL;
+const KIOKU_API_URL = process.env.KIOKU_API_URL || process.env.VEXA_API_URL;
 if (!KIOKU_API_URL) {
   throw new Error("KIOKU_API_URL is required: dashboard rewrites must use the deploy SSOT, not a baked fallback");
 }
@@ -39,15 +39,17 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
-  // Expose app version from vexa VERSION file at build time
+  // Expose app version from kioku VERSION file at build time
   env: {
     NEXT_PUBLIC_APP_VERSION: getVersion(),
   },
   // Allow dev access from nginx-proxied domains
-  allowedDevOrigins: ["https://dashboard.dev.vexa.ai"],
+  allowedDevOrigins: ["https://dashboard.dev.kioku.chat"],
   // Proxy /b/ routes to the agentic gateway for VNC/CDP (supports WebSocket upgrade)
   async rewrites() {
     return [
+      // Support dashboard tabs opened before the route migration.
+      { source: "/api/vexa/:path*", destination: "/api/kioku/:path*" },
       {
         source: "/b/:path*",
         destination: `${KIOKU_API_URL}/b/:path*`,
@@ -59,13 +61,13 @@ const nextConfig: NextConfig = {
     ];
   },
   // v0.10.5.3 Pack D-2: redirect dashboard's internal /docs/* to canonical
-  // docs.vexa.ai. Anyone landing on dashboard.vexa.ai/docs (typed in URL bar
+  // docs.kioku.chat. Anyone landing on dashboard.kioku.chat/docs (typed in URL bar
   // or external link) goes to the unified docs site. The internal docs pages
   // under src/app/docs/ remain in the codebase for now (decoupling them is
   // a larger cleanup — out of scope for this surgical patch); they are no
   // longer reachable at runtime via standard navigation.
   async redirects() {
-    const docsBase = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.vexa.ai";
+    const docsBase = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.kioku.chat";
     return [
       {
         source: "/docs",

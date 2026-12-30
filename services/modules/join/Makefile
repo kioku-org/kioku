@@ -17,7 +17,7 @@ BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
 .PHONY: env debug image debug-cloud debug-rate check
 
 # The brick's runtime-shape SOURCE OF TRUTH (Playwright + humanized X11 stack).
-# Both this debug image and the vexa-bot service build FROM it.
+# Both this debug image and the kioku-bot service build FROM it.
 env:
 	docker build -f Dockerfile.env -t $(ENV_IMAGE) .
 

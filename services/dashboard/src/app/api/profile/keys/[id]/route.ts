@@ -9,10 +9,10 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-  if (!VEXA_ADMIN_API_URL || !VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_URL || !KIOKU_ADMIN_API_KEY) {
     return NextResponse.json({ error: "Admin API URL/key not configured" }, { status: 503 });
   }
 
@@ -25,10 +25,10 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    const response = await fetch(`${VEXA_ADMIN_API_URL}/admin/tokens/${id}`, {
+    const response = await fetch(`${KIOKU_ADMIN_API_URL}/admin/tokens/${id}`, {
       method: "DELETE",
       headers: {
-        "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+        "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
         "X-API-Key": token,
       },
     });

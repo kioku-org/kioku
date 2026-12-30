@@ -1,5 +1,5 @@
 /**
- * @vexa/gmeet-pipeline — the GMEET lane (channel-routed).
+ * @kioku/gmeet-pipeline — the GMEET lane (channel-routed).
  *
  *   gmeet-capture.v1 (named per-channel audio) ─► channel router
  *        ├─ per-channel sliding-window buffer + LocalAgreement confirm (shared engine)
@@ -8,7 +8,7 @@
  *
  * Overlap-safe: each participant channel transcribes independently and the speaker
  * name is bound at capture (glow↔channel), so there is NO downstream namer and no
- * diarization. Contrast @vexa/mixed-pipeline (one mixed stream, names from hints).
+ * diarization. Contrast @kioku/mixed-pipeline (one mixed stream, names from hints).
  */
 export { createGmeetPipeline } from './gmeet-pipeline';
 export type { GmeetPipeline, GmeetPipelineOptions } from './gmeet-pipeline';

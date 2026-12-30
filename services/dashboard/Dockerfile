@@ -12,13 +12,13 @@ COPY scripts ./scripts
 COPY next.config.ts tsconfig.json postcss.config.mjs eslint.config.mjs components.json ./
 
 # KIOKU_API_URL is baked into Next.js rewrites at build time.
-# The container must be on the same Docker network as vexa-api-gateway.
-ARG KIOKU_API_URL=http://vexa-api-gateway:8000
+# The container must be on the same Docker network as kioku-api-gateway.
+ARG KIOKU_API_URL=http://kioku-api-gateway:8000
 ENV KIOKU_API_URL=$KIOKU_API_URL
 
 # Version shown in the dashboard UI. Pass a real semver at build time if desired.
-ARG NEXT_PUBLIC_VEXA_OSS_VERSION=0.1.0
-ENV NEXT_PUBLIC_VEXA_OSS_VERSION=$NEXT_PUBLIC_VEXA_OSS_VERSION
+ARG NEXT_PUBLIC_KIOKU_OSS_VERSION=0.1.0
+ENV NEXT_PUBLIC_KIOKU_OSS_VERSION=$NEXT_PUBLIC_KIOKU_OSS_VERSION
 
 RUN npm run build
 

@@ -64,10 +64,10 @@ export default function MCPPage() {
             "mcp-remote",
             mcpUrl,
             "--header",
-            "Authorization:${VEXA_API_KEY}",
+            "Authorization:${KIOKU_API_KEY}",
           ],
           env: {
-            VEXA_API_KEY: apiKey,
+            KIOKU_API_KEY: apiKey,
           },
         },
       },
@@ -99,8 +99,8 @@ export default function MCPPage() {
 
     const mcpServerConfig = {
       command: "npx",
-      args: ["-y", "mcp-remote", mcpUrl, "--header", "Authorization:${VEXA_API_KEY}"],
-      env: { VEXA_API_KEY: apiKey },
+      args: ["-y", "mcp-remote", mcpUrl, "--header", "Authorization:${KIOKU_API_KEY}"],
+      env: { KIOKU_API_KEY: apiKey },
     };
 
     const fullMCPConfig = { mcpServers: { Kioku: mcpServerConfig } };

@@ -27,8 +27,8 @@ name = "integration_knowledge"
 path = "integration_knowledge.rs"
 
 [[test]]
-name = "integration_vexa"
-path = "integration_vexa.rs"
+name = "integration_kioku"
+path = "integration_kioku.rs"
 
 [[test]]
 name = "quality_retrieval"

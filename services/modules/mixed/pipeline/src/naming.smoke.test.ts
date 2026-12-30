@@ -1,5 +1,5 @@
 /**
- * naming.smoke — does @vexa/mixed-pipeline bind a hint name to a segmentation
+ * naming.smoke — does @kioku/mixed-pipeline bind a hint name to a segmentation
  * turn? Injected segmenter + stub Whisper + one recordHint. No network, no model.
  * Exists to pin the hints-only namer after the clustering carve.
  */

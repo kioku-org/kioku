@@ -1,4 +1,4 @@
-// Base path support for sub-path deployments (e.g. /vexa on a shared domain)
+// Base path support for sub-path deployments (e.g. /kioku on a shared domain)
 const rawBasePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const normalizedBasePath = rawBasePath.replace(/\/$/, "");
 

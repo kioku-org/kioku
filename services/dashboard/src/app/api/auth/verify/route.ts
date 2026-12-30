@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { getRegistrationConfig, validateEmailForRegistration } from "@/lib/registration";
-import { findUserByEmail, createUser, createUserToken, type ApiError } from "@/lib/vexa-admin-api";
+import { findUserByEmail, createUser, createUserToken, type ApiError } from "@/lib/kioku-admin-api";
 
 function isSecureRequest(): boolean {
   return process.env.NEXTAUTH_URL?.startsWith("https://") ||
@@ -10,7 +10,7 @@ function isSecureRequest(): boolean {
          false;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || process.env.VEXA_ADMIN_API_KEY || "default-secret-change-me";
+const JWT_SECRET = process.env.JWT_SECRET || process.env.KIOKU_ADMIN_API_KEY || "default-secret-change-me";
 
 interface MagicLinkPayload {
   email: string;
@@ -75,10 +75,10 @@ function apiErrorToResponse(apiError: ApiError, context: string): NextResponse<V
  * Verify magic link token and complete login
  */
 export async function POST(request: NextRequest) {
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
   // Check configuration first
-  if (!VEXA_ADMIN_API_KEY || VEXA_ADMIN_API_KEY === "your_admin_api_key_here") {
+  if (!KIOKU_ADMIN_API_KEY || KIOKU_ADMIN_API_KEY === "your_admin_api_key_here") {
     return errorResponse(
       "Authentication service not configured. Please contact the administrator.",
       503,

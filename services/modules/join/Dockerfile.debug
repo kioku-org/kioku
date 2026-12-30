@@ -1,5 +1,5 @@
 # Self-contained debug image for the isolated joining layer.
-# Depends on NOTHING from vexa-bot/core — its own deps only.
+# Depends on NOTHING from kioku-bot/core — its own deps only.
 # Reproduces the prod-faithful setup: Linux + Xvfb display + humanized X11 input,
 # and exposes the live view over noVNC (port 6080).
 # Inherits the join layer's runtime shape (the source of truth, Dockerfile.env).

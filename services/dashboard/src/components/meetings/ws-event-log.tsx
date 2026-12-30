@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import type { MeetingStatus } from "@/types/vexa";
+import type { MeetingStatus } from "@/types/meeting-api";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_VEXA_PUBLIC_API_URL || "https://api.kioku.chat";
+const API_BASE_URL = process.env.NEXT_PUBLIC_KIOKU_PUBLIC_API_URL || "https://api.kioku.chat";
 
 interface WsEvent {
   direction: "out" | "in";

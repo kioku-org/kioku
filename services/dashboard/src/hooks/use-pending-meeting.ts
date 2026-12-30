@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { consumePendingMeetingUrl } from "@/lib/pending-meeting";
 import { parseMeetingInput } from "@/lib/parse-meeting-input";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLiveStore } from "@/stores/live-store";
 import { useMeetingsStore } from "@/stores/meetings-store";
 import { getUserFriendlyError } from "@/lib/error-messages";
-import type { CreateBotRequest } from "@/types/vexa";
+import type { CreateBotRequest } from "@/types/meeting-api";
 
 export function usePendingMeeting() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export function usePendingMeeting() {
     request.bot_name = "Kioku Bot";
 
     toast.promise(
-      vexaAPI.createBot(request).then((meeting) => {
+      kiokuAPI.createBot(request).then((meeting) => {
         setActiveMeeting(meeting);
         setCurrentMeeting(meeting);
         router.push(`/meetings/${meeting.id}?apiView=1`);

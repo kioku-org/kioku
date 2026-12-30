@@ -143,8 +143,8 @@ import websockets
 import json
 import os
 
-async def connect_vexa():
-    uri = f"wss://api.kioku.chat/ws?api_key={os.getenv('VEXA_API_KEY')}"
+async def connect_kioku():
+    uri = f"wss://api.kioku.chat/ws?api_key={os.getenv('KIOKU_API_KEY')}"
     
     async with websockets.connect(uri) as websocket:
         # Subscribe to meeting
@@ -165,7 +165,7 @@ async def connect_vexa():
             elif data["type"] == "meeting.status":
                 print(f"Status: {data['payload']['status']}")
 
-asyncio.run(connect_vexa())`}</code>
+asyncio.run(connect_kioku())`}</code>
             </pre>
           </TabsContent>
         </Tabs>

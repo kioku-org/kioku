@@ -191,9 +191,12 @@ pub struct MeetingIngestRequest {
     #[serde(default)]
     pub participants: Vec<String>,
     pub transcript: Vec<TranscriptSegment>,
-    pub vexa_meeting_id: Option<i32>,
-    pub vexa_platform: Option<String>,
-    pub vexa_native_meeting_id: Option<String>,
+    #[serde(alias = "vexa_meeting_id")]
+    pub kioku_meeting_id: Option<i32>,
+    #[serde(alias = "vexa_platform")]
+    pub kioku_platform: Option<String>,
+    #[serde(alias = "vexa_native_meeting_id")]
+    pub kioku_native_meeting_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -206,6 +209,10 @@ pub struct MeetingOut {
     pub participants: serde_json::Value,
     pub summary: Option<String>,
     pub created_at: i64,
+    pub kioku_meeting_id: Option<i32>,
+    pub kioku_platform: Option<String>,
+    pub kioku_native_meeting_id: Option<String>,
+    // Temporary response aliases for clients predating the gateway rename.
     pub vexa_meeting_id: Option<i32>,
     pub vexa_platform: Option<String>,
     pub vexa_native_meeting_id: Option<String>,
@@ -224,7 +231,7 @@ fn default_limit() -> usize {
     6
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct KnowledgeSearchResult {
     pub chunk: serde_json::Value,
     pub meeting: serde_json::Value,

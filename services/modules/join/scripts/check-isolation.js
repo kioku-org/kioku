@@ -58,7 +58,7 @@ for (const file of walk(SRC)) {
 
 const fileCount = walk(SRC).length;
 if (violations.length) {
-  console.error(`\n❌ ISOLATION BROKEN — ${violations.length} import(s) reach outside @vexa/join:\n`);
+  console.error(`\n❌ ISOLATION BROKEN — ${violations.length} import(s) reach outside @kioku/join:\n`);
   for (const v of violations) console.error("   " + v);
   console.error(`\nScanned ${fileCount} files. The join layer must depend on nothing but its own src + declared npm deps.\n`);
   process.exit(1);

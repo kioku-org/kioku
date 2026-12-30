@@ -1,4 +1,4 @@
-import type { Meeting, TranscriptSegment } from "@/types/vexa";
+import type { Meeting, TranscriptSegment } from "@/types/meeting-api";
 import { format } from "date-fns";
 import { parseUTCTimestamp } from "@/lib/utils";
 

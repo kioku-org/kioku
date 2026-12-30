@@ -1,13 +1,18 @@
-use sqlx::PgPool;
+use crate::errors::AppError;
+use crate::types::TranscriptSegment;
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
-use langchain_rust::schemas::Document;
+pub struct Document {
+    pub page_content: String,
+    pub metadata: HashMap<String, serde_json::Value>,
+}
 
-use crate::errors::AppError;
-use crate::services::vector::HivemindVectorStore;
-use crate::types::{KnowledgeSearchResult, TranscriptSegment};
+pub enum Source {
+    Meeting(Uuid),
+    Document(Uuid),
+    Session(Uuid),
+}
 
 const CHUNK_SIZE: usize = 400;
 const CHUNK_OVERLAP: usize = 80;
@@ -15,7 +20,7 @@ const CHUNK_OVERLAP: usize = 80;
 pub struct KnowledgeService;
 
 impl KnowledgeService {
-    /// Chunk a transcript into langchain-rust Documents with metadata.
+    /// Chunk a transcript into documents with metadata.
     pub fn chunk_transcript(
         segments: &[TranscriptSegment],
         meeting_id: Uuid,
@@ -46,259 +51,44 @@ impl KnowledgeService {
                 docs.push(Document {
                     page_content: text,
                     metadata,
-                    score: 0.0,
                 });
             }
         }
         docs
     }
 
-    /// Ingest chunked documents into both Postgres (for persistence) and Qdrant (for vector search).
-    pub async fn ingest_documents(
-        db: &PgPool,
-        vector_store: &HivemindVectorStore,
-        workspace_id: Uuid,
-        meeting_id: Uuid,
+    /// Persist chunks alongside their parent. The database trigger creates
+    /// durable embedding jobs in this same transaction.
+    pub async fn persist(
+        tx: &mut sqlx::PgConnection,
+        source: Source,
         docs: &[Document],
+        now: i64,
     ) -> Result<(), AppError> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system time before UNIX epoch")
-            .as_millis() as i64;
-
+        let (meeting, document, session) = match source {
+            Source::Meeting(id) => (Some(id), None, None),
+            Source::Document(id) => (None, Some(id), None),
+            Source::Session(id) => (None, None, Some(id)),
+        };
         for doc in docs {
-            let speaker = doc
-                .metadata
-                .get("speaker")
-                .and_then(|v| v.as_str())
-                .map(String::from);
-            let timestamp = doc.metadata.get("timestamp").and_then(|v| v.as_i64());
-            let metadata_json =
-                serde_json::to_value(&doc.metadata).unwrap_or(serde_json::json!({}));
-
             sqlx::query(
-                "INSERT INTO knowledge_chunks (id, meeting_id, text, speaker, timestamp, chunk_type, metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                "INSERT INTO knowledge_chunks (meeting_id, document_id, session_id, text, speaker,
+                    timestamp, chunk_type, metadata, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
             )
-            .bind(Uuid::new_v4())
-            .bind(meeting_id)
+            .bind(meeting)
+            .bind(document)
+            .bind(session)
             .bind(&doc.page_content)
-            .bind(&speaker)
-            .bind(timestamp)
-            .bind("transcript")
-            .bind(&metadata_json)
+            .bind(doc.metadata.get("speaker").and_then(|v| v.as_str()))
+            .bind(doc.metadata.get("timestamp").and_then(|v| v.as_i64()))
+            .bind(doc.metadata.get("chunk_type").and_then(|v| v.as_str()))
+            .bind(sqlx::types::Json(&doc.metadata))
             .bind(now)
-            .execute(db)
-            .await
-            .map_err(AppError::from)?;
+            .execute(&mut *tx)
+            .await?;
         }
-
-        vector_store
-            .add_documents_for_workspace(workspace_id, docs)
-            .await
-            .map_err(|e| {
-                AppError::Internal(anyhow::anyhow!(
-                    "Failed to add documents to vector store: {}",
-                    e
-                ))
-            })?;
-
         Ok(())
-    }
-
-    /// Ingest document chunks (PDF, plain text, markdown, ...) into Postgres and Qdrant.
-    pub async fn ingest_document_chunks(
-        db: &PgPool,
-        vector_store: &HivemindVectorStore,
-        workspace_id: Uuid,
-        document_id: Uuid,
-        docs: &[Document],
-        chunk_type: &str,
-    ) -> Result<(), AppError> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system time before UNIX epoch")
-            .as_millis() as i64;
-
-        for doc in docs {
-            let _chunk_index = doc.metadata.get("chunk_index").and_then(|v| v.as_i64());
-            let metadata_json =
-                serde_json::to_value(&doc.metadata).unwrap_or(serde_json::json!({}));
-
-            sqlx::query(
-                "INSERT INTO knowledge_chunks (id, document_id, text, chunk_type, metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
-            )
-            .bind(Uuid::new_v4())
-            .bind(document_id)
-            .bind(&doc.page_content)
-            .bind(chunk_type)
-            .bind(&metadata_json)
-            .bind(now)
-            .execute(db)
-            .await
-            .map_err(AppError::from)?;
-        }
-
-        vector_store
-            .add_documents_for_workspace(workspace_id, docs)
-            .await
-            .map_err(|e| {
-                AppError::Internal(anyhow::anyhow!(
-                    "Failed to add documents to vector store: {}",
-                    e
-                ))
-            })?;
-
-        Ok(())
-    }
-
-    /// Search knowledge using vector similarity via Qdrant.
-    /// Returns results from both meeting transcripts and uploaded documents.
-    pub async fn search(
-        db: &PgPool,
-        vector_store: &HivemindVectorStore,
-        workspace_id: Uuid,
-        query: &str,
-        limit: usize,
-    ) -> Result<Vec<KnowledgeSearchResult>, AppError> {
-        let has_knowledge = sqlx::query_scalar::<_, bool>(
-            r#"
-            SELECT EXISTS (
-                SELECT 1
-                FROM knowledge_chunks kc
-                JOIN meetings m ON kc.meeting_id = m.id
-                WHERE m.workspace_id = $1
-
-                UNION ALL
-
-                SELECT 1
-                FROM knowledge_chunks kc
-                JOIN knowledge_documents kd ON kc.document_id = kd.id
-                WHERE kd.workspace_id = $1
-            )
-            "#,
-        )
-        .bind(workspace_id)
-        .fetch_one(db)
-        .await
-        .map_err(AppError::from)?;
-
-        if !has_knowledge {
-            return Ok(vec![]);
-        }
-
-        let docs = vector_store
-            .search_for_workspace(workspace_id, query, limit)
-            .await
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("Vector search failed: {}", e)))?;
-
-        let mut results = Vec::new();
-
-        for doc in docs {
-            let meeting_id = doc
-                .metadata
-                .get("meeting_id")
-                .and_then(|v| v.as_str())
-                .and_then(|s| Uuid::parse_str(s).ok());
-
-            let document_id = doc
-                .metadata
-                .get("document_id")
-                .and_then(|v| v.as_str())
-                .and_then(|s| Uuid::parse_str(s).ok());
-
-            let chunk_type = doc
-                .metadata
-                .get("chunk_type")
-                .and_then(|v| v.as_str())
-                .unwrap_or("transcript");
-
-            let meeting_json = if let Some(mid) = meeting_id {
-                let row = sqlx::query(
-                    "SELECT id, title, date FROM meetings WHERE id = $1 AND workspace_id = $2",
-                )
-                .bind(mid)
-                .bind(workspace_id)
-                .fetch_optional(db)
-                .await
-                .ok()
-                .flatten();
-
-                if let Some(row) = row {
-                    use sqlx::Row;
-                    serde_json::json!({
-                        "id": row.get::<Uuid, _>("id"),
-                        "title": row.get::<String, _>("title"),
-                        "date": row.get::<i64, _>("date"),
-                    })
-                } else {
-                    serde_json::json!({
-                        "id": mid.to_string(),
-                        "title": "Unknown",
-                        "date": 0,
-                    })
-                }
-            } else if let Some(did) = document_id {
-                let row = sqlx::query(
-                    "SELECT id, filename, status FROM knowledge_documents WHERE id = $1 AND workspace_id = $2",
-                )
-                .bind(did)
-                .bind(workspace_id)
-                .fetch_optional(db)
-                .await
-                .ok()
-                .flatten();
-
-                if let Some(row) = row {
-                    use sqlx::Row;
-                    serde_json::json!({
-                        "id": row.get::<Uuid, _>("id"),
-                        "title": row.get::<String, _>("filename"),
-                        "status": row.get::<String, _>("status"),
-                        "date": 0,
-                    })
-                } else {
-                    serde_json::json!({
-                        "id": did.to_string(),
-                        "title": "Unknown document",
-                        "date": 0,
-                    })
-                }
-            } else {
-                serde_json::json!({ "id": "", "title": "Unknown", "date": 0 })
-            };
-
-            let mut chunk_json = serde_json::json!({
-                "text": doc.page_content,
-                "chunk_type": chunk_type,
-                "score": doc.score,
-            });
-
-            if let Some(speaker) = doc.metadata.get("speaker").and_then(|v| v.as_str()) {
-                chunk_json["speaker"] = serde_json::json!(speaker);
-            }
-            if let Some(ts) = doc.metadata.get("timestamp").and_then(|v| v.as_i64()) {
-                chunk_json["timestamp"] = serde_json::json!(ts);
-            }
-            if let Some(mid) = meeting_id {
-                chunk_json["meeting_id"] = serde_json::json!(mid.to_string());
-            }
-            if let Some(did) = document_id {
-                chunk_json["document_id"] = serde_json::json!(did.to_string());
-            }
-            if let Some(name) = doc.metadata.get("document_name").and_then(|v| v.as_str()) {
-                chunk_json["document_name"] = serde_json::json!(name);
-            }
-
-            chunk_json["metadata"] = serde_json::json!(doc.metadata);
-
-            results.push(KnowledgeSearchResult {
-                chunk: chunk_json,
-                meeting: meeting_json,
-                score: doc.score,
-            });
-        }
-
-        Ok(results)
     }
 }
 

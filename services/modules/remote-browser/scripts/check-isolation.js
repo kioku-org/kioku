@@ -5,7 +5,7 @@
  * Walks every .ts in src/ and fails if ANY import resolves outside this package.
  * Allowed: Node builtins, declared npm deps, and intra-package relative paths
  * that stay within src/. A single `../../` that climbs out of the package, or an
- * import of an undeclared module, is a hard failure. (Same gate as @vexa/join.)
+ * import of an undeclared module, is a hard failure. (Same gate as @kioku/join.)
  */
 const fs = require("fs");
 const path = require("path");

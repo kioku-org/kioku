@@ -1,9 +1,9 @@
-# @vexa/eval — fill a meeting with speaking bots to debug the stack, hot
+# @kioku/eval — fill a meeting with speaking bots to debug the stack, hot
 
 The inner loop for working on transcription. Instead of waiting for a real
 meeting with real people, you tell the agent *"run a 4-speaker meeting with heavy
 overlap"* and seconds later there are bots talking known scripts into a live
-meeting while Vexa transcribes it. You watch it in the extension, spot what's
+meeting while Kioku transcribes it. You watch it in the extension, spot what's
 wrong, fix a brick, the **desktop** stack hot-reloads, and you re-run — tight
 iteration on the thing you actually care about: does it transcribe and attribute
 correctly?
@@ -18,11 +18,11 @@ Two properties make it more than a demo:
   speech length, overlap — and replay the *same* meeting shape. Precisely the
   thing you can't do with real humans.
 
-It is **not** desktop-specific. The bots are launched through a Vexa **service
+It is **not** desktop-specific. The bots are launched through a Kioku **service
 API**, so the same harness drives:
 
 - the **desktop** hot rig (the usual case — fastest iteration), or
-- **any Vexa deployment** you point it at (staging, prod) that can launch bots.
+- **any Kioku deployment** you point it at (staging, prod) that can launch bots.
 
 And the *same* live workflow works on a genuine meeting with real people on the
 desktop — this harness just makes the setup **reproducible and controllable**

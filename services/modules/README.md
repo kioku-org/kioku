@@ -9,10 +9,10 @@ coupling between bricks. So fixing a bug is *routing*:
 This file is for **a contributor fixing a thing** — the brick map + runbook.
 
 > **Two lanes over a shared engine (0.11):** both lanes are now carved.
-> `mixed/` (Zoom/Teams, segmentation + hints) → `@vexa/mixed-capture-*` +
-> `@vexa/mixed-pipeline`; `gmeet/` (per-channel audio, glow-bound name) →
-> `@vexa/gmeet-capture` + `@vexa/gmeet-pipeline`. Both ride the shared engine
-> (`@vexa/transcribe-buffer`, `@vexa/transcribe-whisper`, `@vexa/capture-codec`).
+> `mixed/` (Zoom/Teams, segmentation + hints) → `@kioku/mixed-capture-*` +
+> `@kioku/mixed-pipeline`; `gmeet/` (per-channel audio, glow-bound name) →
+> `@kioku/gmeet-capture` + `@kioku/gmeet-pipeline`. Both ride the shared engine
+> (`@kioku/transcribe-buffer`, `@kioku/transcribe-whisper`, `@kioku/capture-codec`).
 > `speaker-attribution`, the diarizer monolith, and `separated-transcript.v1` are
 > **dropped** (names are capture-bound for gmeet, hints-only for mixed). The host
 > that composes the lanes lives in [`services/vexa-desktop`](../services/vexa-desktop/).
@@ -163,7 +163,7 @@ pull a real meeting.*
    ```
    Set the sidepanel `ingestUrl` = `ws://localhost:9099/ingest`, join → Start → talk → **Stop**. Fixture lands in `$VEXA_FIXTURE_CACHE/capture/v1/<platform>-<id>/` (default `~/.vexa/fixtures`).
 2. **A meeting you control** — same flow on your own test meeting (no host needed for the extension).
-3. **Dump from a deployed Vexa** — pull a *real* (production) meeting's `capture.v1` to reproduce a prod bug locally. *Requires the deployment to **retain raw `capture.v1` for a rolling window** (e.g. N days) — the recorder tee on the ingest path + a `dump` command.* **Not yet wired** — tracked as the "probe prod for fixtures" item.
+3. **Dump from a deployed Kioku** — pull a *real* (production) meeting's `capture.v1` to reproduce a prod bug locally. *Requires the deployment to **retain raw `capture.v1` for a rolling window** (e.g. N days) — the recorder tee on the ingest path + a `dump` command.* **Not yet wired** — tracked as the "probe prod for fixtures" item.
 
 Fixtures live in `$VEXA_FIXTURE_CACHE`, **never in the repo**; `FIXTURE_S3=1` pushes
 to the shared store. (Real-meeting transcripts are sensitive — keep them private.)
@@ -175,7 +175,7 @@ npm run replay -- <fixture-dir>             # gmeet (channel-routed) → transcr
 ```
 
 **Judging mixed-pipeline quality (zoom/teams)** — the agentic eval vehicle in
-[`mixed/eval`](mixed/eval/) benchmarks `@vexa/mixed-pipeline` against Deepgram and
+[`mixed/eval`](mixed/eval/) benchmarks `@kioku/mixed-pipeline` against Deepgram and
 renders a side-by-side, timestamp-aligned playback page (audio + segmentation
 boundary pointers). Pull a YouTube fixture, run a region, serve the page — full
 guide in [mixed/eval/CLAUDE.md](mixed/eval/CLAUDE.md).
@@ -208,7 +208,7 @@ by itself — debugged by **moving the egress IP**, not the code.
 ### D · Synthetic meeting — speaker bots on demand ([`eval/`](eval/))
 
 To put *controllable, ground-truthed* load on the live stack (surface A),
-[`modules/eval`](eval/) sends N speaker bots into a real meeting via the Vexa
+[`modules/eval`](eval/) sends N speaker bots into a real meeting via the Kioku
 service API and has them speak known TTS scripts on a timeline you dial
 (#speakers, length, overlap). Because the script text is known, the captured
 transcript is **scored automatically** (completeness / leakage / attribution) —
@@ -237,17 +237,17 @@ cd modules/eval        # fill secrets.env first — see eval/CLAUDE.md
 | fixture collected | 🟡 old | ✅ | ❌ none |
 
 **Open work, by priority:**
-1. **Teams names** — `@vexa/teams-capture` active-speaker selectors stale (`hints=0`).
-2. **Teams chat reader** — only `@vexa/zoom-capture` has one.
-3. **Bot rewire** — `services/vexa-bot` is the last consumer still on the dropped
-   monolith: it imports `@vexa/pipeline` (`SileroVAD`/`VadSpeakerState`, deleted) +
-   `@vexa/capture`. Re-point it onto the carved lanes (`@vexa/gmeet-*`,
-   `@vexa/mixed-*`, `@vexa/capture-codec`).
+1. **Teams names** — `@kioku/teams-capture` active-speaker selectors stale (`hints=0`).
+2. **Teams chat reader** — only `@kioku/zoom-capture` has one.
+3. **Bot rewire** — `services/kioku-bot` is the last consumer still on the dropped
+   monolith: it imports `@kioku/pipeline` (`SileroVAD`/`VadSpeakerState`, deleted) +
+   `@kioku/capture`. Re-point it onto the carved lanes (`@kioku/gmeet-*`,
+   `@kioku/mixed-*`, `@kioku/capture-codec`).
 4. **Fixtures** — collect **gmeet + teams** `capture.v1` fixtures (zoom done).
 
 ---
 
 **The one rule:** a brick imports contracts, other bricks' **published packages**
-(`@vexa/*`, never their `src/`), and third-party deps — never `services/`, never
+(`@kioku/*`, never their `src/`), and third-party deps — never `services/`, never
 another brick's internals. Services import bricks. Each module's
 `npm run check:isolation` enforces it.

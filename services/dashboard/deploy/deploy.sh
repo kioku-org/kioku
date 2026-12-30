@@ -36,13 +36,13 @@ check_env() {
     source "$SCRIPT_DIR/.env"
     set +a
 
-    if [ -z "${VEXA_API_URL:-}" ]; then
-        log_error "VEXA_API_URL is required in .env"
+    if [ -z "${KIOKU_API_URL:-}" ]; then
+        log_error "KIOKU_API_URL is required in .env"
         exit 1
     fi
 
-    if [ -z "${VEXA_ADMIN_API_KEY:-}" ]; then
-        log_warn "VEXA_ADMIN_API_KEY is not set. User management may not work."
+    if [ -z "${KIOKU_ADMIN_API_KEY:-}" ]; then
+        log_warn "KIOKU_ADMIN_API_KEY is not set. User management may not work."
     fi
 }
 

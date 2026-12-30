@@ -5,7 +5,7 @@ transcription + speaker attribution on ANY platform. Speaker bots (service test
 accounts) play known TTS speeches into a live meeting; you compare the captured
 transcript to ground truth and **also eyeball it live in the extension**.
 
-This drives whatever Vexa the bots are pointed at — normally the **desktop** hot
+This drives whatever Kioku service the bots are pointed at — normally the **desktop** hot
 rig (see a failure → fix a brick → desktop reloads → re-run), but equally any
 deployment that can launch bots. The conceptual "why" is in [README.md](README.md);
 this file is the operating procedure.

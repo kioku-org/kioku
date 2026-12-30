@@ -11,18 +11,18 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ meetingId: string }> }
 ) {
-  const VEXA_API_URL = process.env.VEXA_API_URL;
-  if (!VEXA_API_URL) {
-    return NextResponse.json({ error: "VEXA_API_URL is required" }, { status: 500 });
+  const KIOKU_API_URL = process.env.KIOKU_API_URL;
+  if (!KIOKU_API_URL) {
+    return NextResponse.json({ error: "KIOKU_API_URL is required" }, { status: 500 });
   }
   const cookieStore = await cookies();
   const userToken = cookieStore.get(getAuthCookieName())?.value;
-  const apiKey = userToken || process.env.VEXA_API_KEY || "";
+  const apiKey = userToken || process.env.KIOKU_API_KEY || "";
   const { meetingId } = await params;
 
   try {
     const response = await fetch(
-      `${VEXA_API_URL}/admin/webhooks/deliveries/${meetingId}`,
+      `${KIOKU_API_URL}/admin/webhooks/deliveries/${meetingId}`,
       {
         headers: {
           "Content-Type": "application/json",

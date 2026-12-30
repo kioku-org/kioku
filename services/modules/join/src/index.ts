@@ -1,5 +1,5 @@
 /**
- * @vexa/join — the isolated meeting joining layer (Google Meet + MS Teams + Zoom web client).
+ * @kioku/join — the isolated meeting joining layer (Google Meet + MS Teams + Zoom web client).
  *
  * Public surface. Everything below imports only from within this package
  * (verify with `npm run check:isolation`). The embedder supplies a Page and
@@ -25,7 +25,7 @@ import { JOIN_BROWSER_ARGS, getJoinBrowserArgs } from "./browser-args";
 
 export type { BotConfig, Hooks, JoinState };
 export { startDebugView, setHooks };
-// Canonical browser launch args — the vexa-bot service and the debug harness both
+// Canonical browser launch args — the kioku-bot service and the debug harness both
 // build on this ONE set (browser-args.ts), so join↔bot flags never drift.
 export { JOIN_BROWSER_ARGS, getJoinBrowserArgs };
 
@@ -44,7 +44,7 @@ export interface JoinOptions {
   /** force "humanized" (X11) or "synthetic" (CDP) input; default: humanized for gmeet */
   uiInteractionMode?: "humanized" | "synthetic";
   /** join as a signed-in user — caller hands in a persistent, logged-in context
-   *  (e.g. from @vexa/remote-browser); the brick skips guest name-entry. */
+   *  (e.g. from @kioku/remote-browser); the brick skips guest name-entry. */
   authenticated?: boolean;
   waitingRoomTimeoutMs?: number;
   /** turn on the live debug view (VNC pixels on Linux, CDP control anywhere) */
@@ -75,7 +75,7 @@ export async function joinMeeting(page: Page, opts: JoinOptions): Promise<JoinRe
   const platform = opts.platform ?? resolvePlatform(opts.meetingUrl);
   const botConfig: BotConfig = {
     platform,
-    botName: opts.botName ?? "Vexa Join Layer",
+    botName: opts.botName ?? "Kioku Join Layer",
     authenticated: opts.authenticated,
     uiInteractionMode: opts.uiInteractionMode,
     automaticLeave: { waitingRoomTimeout: opts.waitingRoomTimeoutMs ?? 180_000 },

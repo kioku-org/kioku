@@ -14,7 +14,7 @@
  *           TURN — opened on speech start / speaker change, closed on speaker
  *               change / speech end / overlap edge / TURN_MAX_MS roll / dispose.
  *               ▼
- *           CONTINUOUS CONFIRMATION (LocalAgreement-2, shared @vexa/transcribe-
+ *           CONTINUOUS CONFIRMATION (LocalAgreement-2, shared @kioku/transcribe-
  *           buffer): every commit resubmits the turn's UNCONFIRMED window
  *               [confirmedUpTo..t1] from the ring — one serialized Whisper
  *               call. Leading whisper segments whose words are STABLE
@@ -47,8 +47,8 @@
 import { PyannoteSegmenter, BoundaryEvent } from './pyannote-segmenter';
 import { env as transformersEnv } from '@huggingface/transformers';
 import { ClusterNameBinder, HintKind } from './cluster-name-binder';
-import { TranscriptionResult } from '@vexa/transcribe-whisper';
-import { localAgreement } from '@vexa/transcribe-buffer';
+import { TranscriptionResult } from '@kioku/transcribe-whisper';
+import { localAgreement } from '@kioku/transcribe-buffer';
 
 const SAMPLE_RATE = 16000;
 /** Near-silent spans are dropped before Whisper (desktop's DROP_RMS). */
@@ -554,7 +554,7 @@ export class ChunkedTranscriber {
     }
     turn.lastVoicedWallMs = Date.now();   // voiced update arrived — resets the TTL idle-finalize
 
-    // LocalAgreement-N (shared confirm core, @vexa/transcribe-buffer): confirm whole
+    // LocalAgreement-N (shared confirm core, @kioku/transcribe-buffer): confirm whole
     // leading segments whose words are stable across N (default 3) consecutive
     // submissions; the still-forming tail stays pending. On close everything confirms.
     const agreement = localAgreement(mapped, turn.history, spanEnd, closing);

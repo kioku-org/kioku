@@ -1,5 +1,5 @@
 /**
- * @vexa/capture-codec — the ONE binary-frame + JSON-event serialization shared by
+ * @kioku/capture-codec — the ONE binary-frame + JSON-event serialization shared by
  * both capture lanes (gmeet-capture.v1, mixed-capture.v1). The sender stamps
  * capture-time into every frame; the receiver NEVER restamps. Pure, zero-dep,
  * drift-gated — bot-captured and extension-captured fixtures are byte-identical.

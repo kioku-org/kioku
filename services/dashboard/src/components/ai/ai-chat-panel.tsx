@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import type { Meeting, TranscriptSegment } from "@/types/vexa";
+import type { Meeting, TranscriptSegment } from "@/types/meeting-api";
 import { withBasePath } from "@/lib/base-path";
 
 interface AIChatPanelProps {

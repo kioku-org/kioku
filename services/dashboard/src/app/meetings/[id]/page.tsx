@@ -52,11 +52,11 @@ import { AIChatPanel } from "@/components/ai/ai-chat-panel";
 import { useMeetingsStore } from "@/stores/meetings-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLiveTranscripts } from "@/hooks/use-live-transcripts";
-import { PLATFORM_CONFIG, getDetailedStatus } from "@/types/vexa";
-import type { MeetingStatus, Meeting, RecordingData } from "@/types/vexa";
+import { PLATFORM_CONFIG, getDetailedStatus } from "@/types/meeting-api";
+import type { MeetingStatus, Meeting, RecordingData } from "@/types/meeting-api";
 import { StatusHistory } from "@/components/meetings/status-history";
 import { cn, parseUTCTimestamp } from "@/lib/utils";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { withBasePath } from "@/lib/base-path";
 import { toast } from "sonner";
 import { LanguagePicker } from "@/components/language-picker";
@@ -209,7 +209,7 @@ export default function MeetingDetailPage() {
 
   // v0.10.6.1 — ADR-2 canonical playback path. Dashboard reads
   // `recording.playback_url.audio` (a stable backend route) and calls
-  // vexaAPI.getRecordingMasterStreamUrl() to resolve it to a presigned
+  // kiokuAPI.getRecordingMasterStreamUrl() to resolve it to a presigned
   // URL. No client-side picking from media_files[]. Null playback_url
   // → render "finalizing" UI state (no silent fallback to chunk 0).
   //
@@ -238,7 +238,7 @@ export default function MeetingDetailPage() {
         .sort((a, b) => a.created_at.localeCompare(b.created_at));
       try {
         const results = await Promise.all(availableRecordings.map(async rec => {
-          const result = await vexaAPI.getRecordingMasterStreamUrl(rec.id, "audio");
+          const result = await kiokuAPI.getRecordingMasterStreamUrl(rec.id, "audio");
           if (!result) {
             // 404 — master not ready for this recording yet.
             return null;
@@ -276,7 +276,7 @@ export default function MeetingDetailPage() {
         for (const rec of recordings) {
           if (rec.status !== "completed" && rec.status !== "in_progress") continue;
           if (!rec.playback_url?.video) continue;
-          const result = await vexaAPI.getRecordingMasterStreamUrl(rec.id, "video");
+          const result = await kiokuAPI.getRecordingMasterStreamUrl(rec.id, "video");
           if (!result) {
             // 404 — video master not ready for this recording yet; try the next.
             continue;
@@ -424,7 +424,7 @@ export default function MeetingDetailPage() {
     if (!currentMeeting) return;
     setIsStoppingBot(true);
     try {
-      await vexaAPI.stopBot(currentMeeting.platform, currentMeeting.platform_specific_id);
+      await kiokuAPI.stopBot(currentMeeting.platform, currentMeeting.platform_specific_id);
       // Optimistic transition to post-meeting UI immediately after stop is accepted.
       setForcePostMeetingMode(true);
       updateMeetingStatus(String(currentMeeting.id), "stopping");
@@ -447,7 +447,7 @@ export default function MeetingDetailPage() {
     if (!currentMeeting) return;
     setIsUpdatingConfig(true);
     try {
-      await vexaAPI.updateBotConfig(currentMeeting.platform, currentMeeting.platform_specific_id, {
+      await kiokuAPI.updateBotConfig(currentMeeting.platform, currentMeeting.platform_specific_id, {
         language: newLanguage === "auto" ? undefined : newLanguage,
         task: "transcribe",
       });
@@ -594,7 +594,7 @@ export default function MeetingDetailPage() {
 
     // Prefer link-based flow (like "Read from https://..." in ChatGPT/Perplexity)
     try {
-      const share = await vexaAPI.createTranscriptShare(
+      const share = await kiokuAPI.createTranscriptShare(
         currentMeeting.platform,
         currentMeeting.platform_specific_id,
         meetingId
@@ -740,7 +740,7 @@ export default function MeetingDetailPage() {
   useEffect(() => {
     // Active browser sessions use VNC — no transcript fetch needed.
     // Fetching transcripts while active would hit /transcripts which requires 'tx' scope;
-    // if the cookie is unavailable the fallback VEXA_API_KEY (bot-scoped) causes 403.
+    // if the cookie is unavailable the fallback KIOKU_API_KEY (bot-scoped) causes 403.
     if (isBrowserSession && meetingStatus !== "stopping" && meetingStatus !== "completed") {
       return;
     }

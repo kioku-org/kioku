@@ -84,6 +84,6 @@ export function isHallucination(text: string): boolean {
 }
 
 // The low-confidence STT-segment filter (isLowConfidenceSegment) moved to
-// @vexa/transcribe-whisper (src/confidence.ts) — it belongs at the stt.v1 egress,
+// @kioku/transcribe-whisper (src/confidence.ts) — it belongs at the stt.v1 egress,
 // applied to Whisper's raw output before the confirm loop. This module keeps only
 // the phrase-list hallucination filter (isHallucination), a downstream concern.

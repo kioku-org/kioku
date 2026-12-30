@@ -24,9 +24,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+    const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-    if (!VEXA_ADMIN_API_KEY) {
+    if (!KIOKU_ADMIN_API_KEY) {
       return NextResponse.json(
         { error: "Admin API not configured" },
         { status: 500 }
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify the token matches the configured admin key
-    if (token !== VEXA_ADMIN_API_KEY) {
+    if (token !== KIOKU_ADMIN_API_KEY) {
       return NextResponse.json(
         { error: "Invalid admin token" },
         { status: 401 }

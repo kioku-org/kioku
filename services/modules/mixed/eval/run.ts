@@ -7,7 +7,7 @@
  *   2. stream it through OUR mixed lane (real pyannote segmenter + Whisper,
  *      clustering OFF) — capturing the confirmed segments AND every pyannote
  *      boundary it emits
- *   3. render a side-by-side page: Deepgram (left) vs Vexa (right), timestamp-
+ *   3. render a side-by-side page: Deepgram (left) vs Kioku (right), timestamp-
  *      aligned, with audio playback + segmentation-boundary pointers
  *
  * The agent picks the region (start/end) from deepgram.json per the desired
@@ -19,8 +19,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChunkedTranscriber, PyannoteSegmenter, type BoundarySource, type BoundaryEvent } from '@vexa/mixed-pipeline';
-import { TranscriptionClient } from '@vexa/transcribe-whisper';
+import { ChunkedTranscriber, PyannoteSegmenter, type BoundarySource, type BoundaryEvent } from '@kioku/mixed-pipeline';
+import { TranscriptionClient } from '@kioku/transcribe-whisper';
 import { renderPage } from './lib/page.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -71,7 +71,7 @@ const vexa: { speaker: string; text: string; start: number; end: number }[] = []
 // streaming proof: count real Whisper round-trips + real segmenter inference frames
 let sttCalls = 0, sttSamples = 0, segFrames = 0;
 const tc = await ChunkedTranscriber.create({
-  language: 'en',                                      // @vexa/mixed-pipeline: segmentation-separated, hints-only naming, NO clustering (dropped per plan)
+  language: 'en',                                      // @kioku/mixed-pipeline: segmentation-separated, hints-only naming, NO clustering (dropped per plan)
   transcribe: (pcm, prompt) => { sttCalls++; sttSamples += pcm.length; return client.transcribe(pcm, 'en', prompt); },
   publish: (speaker, confirmed) => { for (const c of confirmed) vexa.push({ speaker, text: c.text, start: c.startMs / 1000, end: c.endMs / 1000 }); },  // pending (3rd arg) is the live draft — eval keeps only confirmed
   publishPending: () => {}, clearPending: () => {}, rename: () => {},

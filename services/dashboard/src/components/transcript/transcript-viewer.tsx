@@ -19,8 +19,8 @@ import {
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import { TranscriptSegment } from "./transcript-segment";
-import type { Meeting, TranscriptSegment as TranscriptSegmentType, ChatMessage } from "@/types/vexa";
-import { getSpeakerColor } from "@/types/vexa";
+import type { Meeting, TranscriptSegment as TranscriptSegmentType, ChatMessage } from "@/types/meeting-api";
+import { getSpeakerColor } from "@/types/meeting-api";
 import {
   exportToTxt,
   exportToJson,
@@ -30,7 +30,7 @@ import {
   generateFilename,
 } from "@/lib/export";
 import { cn, parseUTCTimestamp } from "@/lib/utils";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { toast } from "sonner";
 import { LanguagePicker } from "@/components/language-picker";
 import { type SegmentGroup, deduplicateByIdentity, sortByStartTime } from "@vexaai/transcript-rendering";
@@ -311,7 +311,7 @@ export function TranscriptViewer({
     if (!meeting?.id) return;
     setIsTranscribing(true);
     try {
-      const result = await vexaAPI.transcribeMeeting(
+      const result = await kiokuAPI.transcribeMeeting(
         meeting.id,
         transcribeLanguage === "auto" ? undefined : transcribeLanguage
       );
@@ -540,7 +540,7 @@ export function TranscriptViewer({
     // Prefer link-based flow
     try {
       const response = await fetch(
-        `/api/vexa/transcripts/${meeting.platform}/${meeting.platform_specific_id}/share?meeting_id=${encodeURIComponent(meeting.id)}`,
+        `/api/kioku/transcripts/${meeting.platform}/${meeting.platform_specific_id}/share?meeting_id=${encodeURIComponent(meeting.id)}`,
         { method: "POST" }
       );
       if (response.ok) {

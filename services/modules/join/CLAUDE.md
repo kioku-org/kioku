@@ -45,7 +45,7 @@ The live test is fully agent-driven — do not wait for a human:
 
 - **Humanized X11 join + admission works** from residential IP — bot reaches lobby, host admits, bot enters call. Verified vs host list, multiple fresh meetings.
 - **Admission oracle is exact.** `countRealParticipantTiles()` excludes the self "Backgrounds and effects" phantom (Google tags it `[data-participant-id]` too, present in BOTH lobby and call). Validated: lobby `realTiles=0`, admitted `realTiles=1` (the host tile).
-- **Docker image builds** from repo-root context with the brick resolving inside it (`vexa-bot:mvp1-local`).
+- **Docker image builds** from repo-root context with the brick resolving inside it (`kioku-bot:mvp1-local`).
 - **Synthetic input (bare host) → hard black-page block**; humanized → clean join. The block correlates with **input stack**.
 
 ## What is OPEN (the work)
@@ -64,7 +64,7 @@ npx tsc --noEmit                  # typecheck
 
 ## Context
 
-Brick lives at `modules/join/`; consumed by `services/vexa-bot` (the bot imports
+Brick lives at `modules/join/`; consumed by `services/kioku-bot` (the bot imports
 it — never the reverse). The contributor map + symptom→brick router is
 [`modules/README.md`](../README.md). When you fix a verdict, log it on the relevant
 issue with the host-vs-brick evidence.

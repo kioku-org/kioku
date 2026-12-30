@@ -3,7 +3,7 @@
  *
  * Output of capture-kit (browser per-speaker audio + meeting events),
  * input to the pipeline bricks (speaker-streams → audio-pipelines → …).
- * Today the seam is an in-process callback in vexa-bot; this names it.
+ * Today the seam is an in-process callback in kioku-bot; this names it.
  *
  * The recorder (P5) is a TEE on this contract: it forwards every message to
  * the pipeline unchanged AND serializes a copy to a sink (training corpus /

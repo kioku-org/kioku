@@ -43,7 +43,7 @@ if (!isMeetUrl && !isTeamsUrl && !isZoomUrl) {
   chromium.use(stealth);
 
   // AUTH_PROFILE set → authenticated join: a persistent context with a saved login
-  // profile (produced by @vexa/remote-browser `make login`). The brick skips guest
+  // profile (produced by @kioku/remote-browser `make login`). The brick skips guest
   // name-entry and joins as the signed-in account. Args mirror getAuthenticatedBrowserArgs
   // (inlined — the join debug image has no remote-browser dep). NOT incognito: it would
   // wipe the stored cookies that make the join authenticated.
@@ -68,7 +68,7 @@ if (!isMeetUrl && !isTeamsUrl && !isZoomUrl) {
     const browser = await chromium.launch({
       headless: false, // visible window on macOS; renders to Xvfb :99 on Linux
       // Canonical join launch args (single source of truth) so this harness
-      // reproduces the vexa-bot image's browser byte-for-byte — no drift.
+      // reproduces the kioku-bot image's browser byte-for-byte — no drift.
       args: [
         ...getJoinBrowserArgs(),
         "--remote-debugging-port=9222", // CDP for the agent to attach
@@ -101,7 +101,7 @@ if (!isMeetUrl && !isTeamsUrl && !isZoomUrl) {
   try {
     result = await joinMeeting(page, {
       meetingUrl: url,
-      botName: "Vexa Join Layer (isolated)",
+      botName: "Kioku Join Layer (isolated)",
       authenticated: !!AUTH_PROFILE,
       debug: true,
       hooks: {

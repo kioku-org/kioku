@@ -1,4 +1,4 @@
-# @vexa/gmeet-pipeline
+# @kioku/gmeet-pipeline
 
 The **gmeet lane** pipeline — the channel-router driver. Google Meet exposes
 per-participant channels with the speaker name bound at capture, so this lane is
@@ -8,8 +8,8 @@ name rides on the audio.
 ```
 gmeet-capture.v1 (named per-channel frames)
    └─ SpeakerStreamManager (channel router)
-        ├─ per-channel sliding-window buffer + confirm (shared @vexa/transcribe-buffer)
-        └─ @vexa/transcribe-whisper  stt.v1 transcribe (injected)
+        ├─ per-channel sliding-window buffer + confirm (shared @kioku/transcribe-buffer)
+        └─ @kioku/transcribe-whisper  stt.v1 transcribe (injected)
    ─► transcript.v1 (named segments)
 ```
 
@@ -24,7 +24,7 @@ gmeet-capture.v1 (named per-channel frames)
 (+ `src/hallucinations/*.txt`), `src/log.ts`, `src/contracts/transcript-v1.ts`.
 
 > **Deferred:** `speaker-streams` keeps its own confirm loop for now. The plan folds
-> it into `@vexa/transcribe-buffer` (one shared confirm), but the two engines drifted
+> it into `@kioku/transcribe-buffer` (one shared confirm), but the two engines drifted
 > and the buffer is currently tuned for the mixed lane (LocalAgreement-3) — that
 > de-dup needs a gmeet golden first.
 

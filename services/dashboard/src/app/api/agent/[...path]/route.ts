@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ path: 
   if (path.join("/") === "chat") {
     const userToken = await getUserToken();
     const body = JSON.parse(rawBody);
-    body.bot_token = userToken; // Agent API will pass this to the container for vexa CLI calls
+    body.bot_token = userToken; // Agent API will pass this to the container for kioku CLI calls
 
     const resp = await fetch(target, {
       method: "POST",

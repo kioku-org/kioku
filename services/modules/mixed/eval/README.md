@@ -1,7 +1,7 @@
-# @vexa/mixed-eval
+# @kioku/mixed-eval
 
 Agentic evaluation vehicle for the mixed lane: pull a YouTube fixture (Deepgram
-reference), stream a region through `@vexa/mixed-pipeline` (real pyannote + real
+reference), stream a region through `@kioku/mixed-pipeline` (real pyannote + real
 Whisper), and render a side-by-side, timestamp-aligned page with audio playback +
 segmentation-boundary pointers.
 

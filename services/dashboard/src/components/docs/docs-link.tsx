@@ -128,11 +128,11 @@ export function DocsLink({ href, className, label = "api" }: DocsLinkProps) {
     };
 
     window.addEventListener("storage", handleStorageChange);
-    window.addEventListener("vexa-docs-mode-change", handleCustomStorageChange);
+    window.addEventListener("kioku-docs-mode-change", handleCustomStorageChange);
     
     return () => {
       window.removeEventListener("storage", handleStorageChange);
-      window.removeEventListener("vexa-docs-mode-change", handleCustomStorageChange);
+      window.removeEventListener("kioku-docs-mode-change", handleCustomStorageChange);
     };
   }, []);
 

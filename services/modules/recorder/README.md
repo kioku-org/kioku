@@ -1,4 +1,4 @@
-# @vexa/recorder — the capture.v1 fixture recorder
+# @kioku/recorder — the capture.v1 fixture recorder
 
 A **tee on `capture.v1`**: `RawCaptureService implements CaptureV1Sink`, so the
 host composes `tee(pipelineSink, recorderSink)` — every capture.v1 message is
@@ -22,7 +22,7 @@ npm run capture     # WS recorder on :9099 → writes a capture.v1 fixture; Ctrl
 - `src/s3-upload.ts` — `uploadCaptureToS3`: partitioned prefix
   `telemetry/capture/v1/platform=<p>/date=<YYYY-MM-DD>/<meetingId>/` (no DB).
 - `src/retention.ts` — rolling-window prune of the local corpus.
-- `src/contracts/` — mirror of the canonical wire contract (`@vexa/capture-codec`).
+- `src/contracts/` — mirror of the canonical wire contract (`@kioku/capture-codec`).
 - `scripts/` — `capture-recorder.mjs` (the WS recorder) · `dump.mjs`
   (`npm run dump` / `sweep`) · `select.sh` (query the corpus by
   platform/speakers/date) · `deepgram-benchmark.mjs` / `deepgram-diarize.mjs`

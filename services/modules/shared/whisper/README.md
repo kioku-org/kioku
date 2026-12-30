@@ -1,7 +1,7 @@
-# @vexa/transcribe-whisper
+# @kioku/transcribe-whisper
 
 The shared **stt.v1 egress** — the single place that talks to Whisper. Both lanes
-(gmeet channel-router, mixed segmenter) drive `@vexa/transcribe-buffer`, which calls
+(gmeet channel-router, mixed segmenter) drive `@kioku/transcribe-buffer`, which calls
 *this* through an injected `transcribe(pcm, prompt)` fn. So whisper knows nothing about
 topology, naming, or confirmation — it is a pure `audio window → segments` function.
 
@@ -32,5 +32,5 @@ Follows the project-wide stage conventions — see [`../README.md`](../README.md
 
 ## Isolation
 
-A leaf brick — no `@vexa/*` deps. `npm run check:isolation` proves every import is
+A leaf brick — no `@kioku/*` deps. `npm run check:isolation` proves every import is
 intra-package, a Node builtin, or a declared dep.

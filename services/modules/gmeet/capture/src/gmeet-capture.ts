@@ -3,7 +3,7 @@
  *
  * Pure browser code (no Node, no Playwright). Consumed by BOTH:
  *  - the bot: bundled into browser-utils.global.js; index.ts installs it in-page
- *    and feeds onAudio → __vexaPerSpeakerAudioData (the Playwright bridge).
+ *    and feeds onAudio → __kiokuPerSpeakerAudioData (the Playwright bridge).
  *  - the extension: imported by inpage.ts; onAudio → postMessage to the WS.
  *
  * Google Meet renders each participant's audio as a separate <audio>/<video>

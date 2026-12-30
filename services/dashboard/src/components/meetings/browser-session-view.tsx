@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import type { Meeting } from "@/types/vexa";
+import type { Meeting } from "@/types/meeting-api";
 import { withBasePath } from "@/lib/base-path";
 
 function CopyBlock({ label, text }: { label: string; text: string }) {
@@ -162,7 +162,7 @@ export function BrowserSessionView({ meeting }: BrowserSessionViewProps) {
   async function handleStop() {
     setIsStopping(true);
     try {
-      const response = await fetch(withBasePath(`/api/vexa/bots/browser_session/${meeting.platform_specific_id}`), {
+      const response = await fetch(withBasePath(`/api/kioku/bots/browser_session/${meeting.platform_specific_id}`), {
         method: "DELETE",
       });
       if (!response.ok) {

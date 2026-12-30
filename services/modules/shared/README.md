@@ -5,9 +5,9 @@ platform-specific lives here. Each is its own isolated brick with its own README
 
 | module | role | contract |
 |---|---|---|
-| [`whisper`](./whisper) — `@vexa/transcribe-whisper` | the stt.v1 egress: PCM window → Whisper segments | `stt.v1` |
-| [`buffer`](./buffer) — `@vexa/transcribe-buffer` | the LocalAgreement-3 confirm primitive: which leading words are stable enough to confirm | — (pure fn) |
-| [`capture-codec`](./capture-codec) — `@vexa/capture-codec` | frame + event byte serialization, shared by both lane capture contracts | the wire codec |
+| [`whisper`](./whisper) — `@kioku/transcribe-whisper` | the stt.v1 egress: PCM window → Whisper segments | `stt.v1` |
+| [`buffer`](./buffer) — `@kioku/transcribe-buffer` | the LocalAgreement-3 confirm primitive: which leading words are stable enough to confirm | — (pure fn) |
+| [`capture-codec`](./capture-codec) — `@kioku/capture-codec` | frame + event byte serialization, shared by both lane capture contracts | the wire codec |
 
 Flow: a lane pipeline cuts an audio window → `whisper` transcribes it (stt.v1) →
 `buffer.localAgreement()` decides how many leading words are stable enough to

@@ -1,5 +1,5 @@
 /**
- * @vexa/recording — the recording brick (emits recording.v1).
+ * @kioku/recording — the recording brick (emits recording.v1).
  *
  * One concern, two halves that always work together:
  *  - ACQUIRE: AudioCaptureSource (PulseAudio parec | in-page MediaRecorder) +

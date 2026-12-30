@@ -26,15 +26,10 @@ dotenvy = "0.15"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
 reqwest = { version = "0.12", features = ["json"] }
 config = { version = "0.14", features = ["toml"] }
-# langchain-rust + qdrant
-langchain-rust = { package = "langchain-rust-openrouter", git = "https://github.com/coolcmyk/langchain-rust-openrouter", features = ["qdrant", "ollama"] }
-qdrant-client = "=1.10.1"
-ollama-rs = "0.2.0"
-async-trait = "0.1"
 
 # Document parsing
 pdf-extract = "0.7"
 docx-rs = "0.4"
 zip = "0.6"
-url = "2"
+quick-xml = "0.36"
 tempfile = "3"

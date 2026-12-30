@@ -1,5 +1,5 @@
 /**
- * @vexa/gmeet-capture — the Google Meet TRANSCRIPTION capture layer (browser).
+ * @kioku/gmeet-capture — the Google Meet TRANSCRIPTION capture layer (browser).
  *
  * Per-channel audio + glow active-speaker → gmeet-capture.v1 (the name bound
  * onto each channel at the source). Runs INSIDE the meeting page (injected by
@@ -7,7 +7,7 @@
  * the emitted frames to a capture.v1 sink (bot: in-process; extension: WebSocket).
  *
  * Recording (the combined meeting mix → recording.v1) is a separate, platform-
- * agnostic concern — see `@vexa/record-chunker` (createRecordingTap), not here.
+ * agnostic concern — see `@kioku/record-chunker` (createRecordingTap), not here.
  */
 export { createPcmCaptureNode } from "./pcm-capture";
 export { createGmeetCapture } from "./gmeet-capture";

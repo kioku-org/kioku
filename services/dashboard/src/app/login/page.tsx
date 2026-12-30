@@ -28,7 +28,7 @@ interface HealthStatus {
     googleOAuth: { configured: boolean; optional?: boolean; error?: string };
     azureAdOAuth?: { configured: boolean; optional?: boolean; error?: string };
     adminApi: { configured: boolean; reachable: boolean; error?: string };
-    vexaApi: { configured: boolean; reachable: boolean; error?: string };
+    kiokuApi: { configured: boolean; reachable: boolean; error?: string };
   };
   missingConfig: string[];
 }
@@ -95,7 +95,7 @@ export default function LoginPage() {
             smtp: { configured: false, optional: true, error: "Cannot reach server" },
             googleOAuth: { configured: false, optional: true, error: "Cannot reach server" },
             adminApi: { configured: false, reachable: false, error: "Cannot reach server" },
-            vexaApi: { configured: false, reachable: false, error: "Cannot reach server" },
+            kiokuApi: { configured: false, reachable: false, error: "Cannot reach server" },
           },
           missingConfig: [],
         });

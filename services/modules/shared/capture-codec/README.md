@@ -1,4 +1,4 @@
-# @vexa/capture-codec
+# @kioku/capture-codec
 
 The one **capture serialization** shared by both lane contracts
 (`gmeet-capture.v1`, `mixed-capture.v1`): the binary audio-frame codec + the JSON

@@ -11,19 +11,19 @@ import { getAuthCookieName, getUserInfoCookieName } from "@/lib/auth-cookies";
  * Returns the numeric user ID as a string, or null if unauthenticated.
  */
 export async function getAuthenticatedUserId(): Promise<string | null> {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL;
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL;
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-  if (!VEXA_ADMIN_API_URL || !VEXA_ADMIN_API_KEY) return null;
+  if (!KIOKU_ADMIN_API_URL || !KIOKU_ADMIN_API_KEY) return null;
 
   const cookieStore = await cookies();
   const token = cookieStore.get(getAuthCookieName())?.value;
   if (!token) return null;
 
   // Validate the token by calling the API gateway (same as /api/auth/me)
-  const VEXA_API_URL = process.env.VEXA_API_URL;
-  if (!VEXA_API_URL) return null;
-  const verifyRes = await fetch(`${VEXA_API_URL}/meetings`, {
+  const KIOKU_API_URL = process.env.KIOKU_API_URL;
+  if (!KIOKU_API_URL) return null;
+  const verifyRes = await fetch(`${KIOKU_API_URL}/meetings`, {
     headers: { "X-API-Key": token },
   });
   if (!verifyRes.ok) return null;
@@ -44,9 +44,9 @@ export async function getAuthenticatedUserId(): Promise<string | null> {
   // Look up user by email using the admin API key (server-side only)
   try {
     const res = await fetch(
-      `${VEXA_ADMIN_API_URL}/admin/users/email/${encodeURIComponent(email)}`,
+      `${KIOKU_ADMIN_API_URL}/admin/users/email/${encodeURIComponent(email)}`,
       {
-        headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+        headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
         cache: "no-store",
       }
     );

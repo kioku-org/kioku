@@ -20,7 +20,7 @@ pub fn chunk_document_text(
     document_id: uuid::Uuid,
     document_name: &str,
     chunk_type: &str,
-) -> Vec<langchain_rust::schemas::Document> {
+) -> Vec<crate::services::knowledge::Document> {
     let chunks = split_text(text, DOCUMENT_CHUNK_SIZE, DOCUMENT_CHUNK_OVERLAP);
     let mut docs = Vec::new();
 
@@ -41,10 +41,9 @@ pub fn chunk_document_text(
         metadata.insert("chunk_type".to_string(), serde_json::json!(chunk_type));
         metadata.insert("chunk_index".to_string(), serde_json::json!(i));
 
-        docs.push(langchain_rust::schemas::Document {
+        docs.push(crate::services::knowledge::Document {
             page_content: chunk_text,
             metadata,
-            score: 0.0,
         });
     }
 

@@ -3,7 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import AzureADProvider from "next-auth/providers/azure-ad";
 import GithubProvider from "next-auth/providers/github";
 import { cookies } from "next/headers";
-import { findUserByEmail, createUser, createUserToken } from "@/lib/vexa-admin-api";
+import { findUserByEmail, createUser, createUserToken } from "@/lib/kioku-admin-api";
 
 function isSecureRequest(): boolean {
   return process.env.NEXTAUTH_URL?.startsWith("https://") ||
@@ -126,12 +126,12 @@ export const authOptions: NextAuthOptions = {
       ) {
         try {
           // Step 1: Find or create user in Kioku Admin API
-          let vexaUser;
+          let kiokuUser;
           const findResult = await findUserByEmail(user.email);
           let isNewUser = false;
 
           if (findResult.success && findResult.data) {
-            vexaUser = findResult.data;
+            kiokuUser = findResult.data;
           } else if (findResult.error?.code === "NOT_FOUND") {
             // Check registration restrictions
             const config = getRegistrationConfig();
@@ -153,7 +153,7 @@ export const authOptions: NextAuthOptions = {
               return false;
             }
 
-            vexaUser = createResult.data;
+            kiokuUser = createResult.data;
             isNewUser = true;
           } else {
             console.error(`[NextAuth] Error finding user for ${user.email}:`, findResult.error);
@@ -161,7 +161,7 @@ export const authOptions: NextAuthOptions = {
           }
 
           // Step 2: Create API token for the user
-          const tokenResult = await createUserToken(vexaUser.id);
+          const tokenResult = await createUserToken(kiokuUser.id);
 
           if (!tokenResult.success || !tokenResult.data) {
             console.error(`[NextAuth] Failed to create token for ${user.email}:`, tokenResult.error);
@@ -206,8 +206,8 @@ export const authOptions: NextAuthOptions = {
           }
 
           // Store Kioku user info in the user object for the JWT callback
-          (user as any).vexaUser = vexaUser;
-          (user as any).vexaToken = apiToken;
+          (user as any).kiokuUser = kiokuUser;
+          (user as any).kiokuToken = apiToken;
           (user as any).isNewUser = isNewUser;
           (user as any).hivemindToken = hivemindToken;
 
@@ -221,9 +221,9 @@ export const authOptions: NextAuthOptions = {
       return false; // Deny sign-in for other providers
     },
     async jwt({ token, user }) {
-      if (user && (user as any).vexaUser) {
-        token.vexaUser = (user as any).vexaUser;
-        token.vexaToken = (user as any).vexaToken;
+      if (user && (user as any).kiokuUser) {
+        token.kiokuUser = (user as any).kiokuUser;
+        token.kiokuToken = (user as any).kiokuToken;
         token.isNewUser = (user as any).isNewUser;
         token.hivemindToken = (user as any).hivemindToken;
       }
@@ -245,9 +245,12 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (token.vexaUser) {
-        (session as any).vexaUser = token.vexaUser;
-        (session as any).vexaToken = token.vexaToken;
+      // Preserve sessions issued before the Kioku field rename.
+      token.kiokuUser ??= token.vexaUser;
+      token.kiokuToken ??= token.vexaToken;
+      if (token.kiokuUser) {
+        (session as any).kiokuUser = token.kiokuUser;
+        (session as any).kiokuToken = token.kiokuToken;
         (session as any).isNewUser = token.isNewUser;
         (session as any).hivemindToken = token.hivemindToken;
       }
@@ -264,7 +267,7 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
-  secret: process.env.NEXTAUTH_SECRET || process.env.VEXA_ADMIN_API_KEY,
+  secret: process.env.NEXTAUTH_SECRET || process.env.KIOKU_ADMIN_API_KEY,
 };
 
 const handler = NextAuth(authOptions);

@@ -6,10 +6,10 @@ import { getAuthenticatedUserId } from "@/lib/auth-utils";
  * POST /api/webhooks/rotate-secret — rotate webhook signing secret
  */
 export async function POST(request: NextRequest) {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-  if (!VEXA_ADMIN_API_URL || !VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_URL || !KIOKU_ADMIN_API_KEY) {
     return NextResponse.json({ error: "Admin API URL/key not configured" }, { status: 503 });
   }
 
@@ -22,8 +22,8 @@ export async function POST(request: NextRequest) {
   try {
 
     // Get current user data
-    const userRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-      headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+    const userRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+      headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
       cache: "no-store",
     });
 
@@ -40,21 +40,21 @@ export async function POST(request: NextRequest) {
     // Update user data
     const updatedData = { ...currentData, webhook_secret: newSecret };
 
-    const updateRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
+    const updateRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+        "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
       },
       body: JSON.stringify({ data: updatedData }),
     });
 
     if (!updateRes.ok) {
-      const putRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
+      const putRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+          "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
         },
         body: JSON.stringify({ data: updatedData }),
       });

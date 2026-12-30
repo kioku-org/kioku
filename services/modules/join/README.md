@@ -1,15 +1,15 @@
-# @vexa/join — get the bot into the meeting (the first brick)
+# @kioku/join — get the bot into the meeting (the first brick)
 
 Joins a meeting as a participant and reports **honest admission state** — the one
 job at the head of the chain. Platforms: Google Meet, MS Teams, Zoom (web client;
-the native-SDK path stays in `vexa-bot`).
+the native-SDK path stays in `kioku-bot`).
 
 **Why it's its own brick:** join doesn't fail on *data flow*, it fails on **IP
 reputation, geo, rate-limits, and bot-detection** — a completely different
 debugging axis from the rest of the pipeline. Isolating it lets you reproduce a
 join failure by *moving the egress IP*, not by touching transcription.
 
-- **Contract** — `src/_host.ts` is the only surface; the host (`vexa-bot`)
+- **Contract** — `src/_host.ts` is the only surface; the host (`kioku-bot`)
   supplies the browser context. The brick never imports the bot.
 - **The oracle is the host, not the brick.** `admitted=true` on a DOM selector is
   a *claim*; the meeting's own People panel ("waiting" vs "in the meeting" + the

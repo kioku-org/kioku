@@ -15,19 +15,19 @@ blended stream and has to *reconstruct* who-said-what; gmeet gets it **for free*
 from the page.
 
 ```
-capture   @vexa/gmeet-capture    per-channel PCM + glow→channel name bind ─┐
+capture   @kioku/gmeet-capture    per-channel PCM + glow→channel name bind ─┐
                                                                            ├─ gmeet-capture.v1 ─► pipeline
-pipeline  @vexa/gmeet-pipeline   channel router: one buffer+Whisper / channel ┘                  @vexa/gmeet-pipeline
+pipeline  @kioku/gmeet-pipeline   channel router: one buffer+Whisper / channel ┘                  @kioku/gmeet-pipeline
                                  ─► transcript.v1 (named segments)
 ```
 
 | dir | package | role | contract |
 |---|---|---|---|
-| [`capture`](capture/) | `@vexa/gmeet-capture` | per-participant audio + glow active-speaker → a name on every channel | page → `gmeet-capture.v1` |
-| [`pipeline`](pipeline/) | `@vexa/gmeet-pipeline` | channel router — one sliding-window buffer + Whisper per channel; the name is carried straight through | `gmeet-capture.v1` → `transcript.v1` |
+| [`capture`](capture/) | `@kioku/gmeet-capture` | per-participant audio + glow active-speaker → a name on every channel | page → `gmeet-capture.v1` |
+| [`pipeline`](pipeline/) | `@kioku/gmeet-pipeline` | channel router — one sliding-window buffer + Whisper per channel; the name is carried straight through | `gmeet-capture.v1` → `transcript.v1` |
 
-Shared engine: `@vexa/transcribe-whisper` (stt.v1) + `@vexa/capture-codec` (wire).
-The per-channel confirm loop reuses the `@vexa/transcribe-buffer` word-prefix
+Shared engine: `@kioku/transcribe-whisper` (stt.v1) + `@kioku/capture-codec` (wire).
+The per-channel confirm loop reuses the `@kioku/transcribe-buffer` word-prefix
 primitive, but keeps its own loop for now (the full fold into the shared confirm
 is deferred — see the [pipeline README](pipeline/)). Each subfolder's README has
 the surface and files.

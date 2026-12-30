@@ -106,7 +106,7 @@ function scopesFromApi(scopes: string[]): KeyScope[] {
 export default function ProfilePage() {
   const user = useAuthStore((state) => state.user);
 
-  // Bot API keys (Vexa)
+  // Bot API keys (Kioku)
   const [apiKeys, setApiKeys] = useState<APIKeyDisplay[]>([]);
   const [isLoadingKeys, setIsLoadingKeys] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -498,7 +498,7 @@ function GitWorkspaceCard() {
 
   useEffect(() => {
     // Load from server
-    fetch(withBasePath("/api/vexa/user/workspace-git")).then(async (r) => {
+    fetch(withBasePath("/api/kioku/user/workspace-git")).then(async (r) => {
       // GET doesn't exist — load from user profile data instead
     }).catch(() => {});
     // Also check localStorage as fallback
@@ -516,7 +516,7 @@ function GitWorkspaceCard() {
   async function handleSave() {
     setIsSaving(true);
     try {
-      const response = await fetch(withBasePath("/api/vexa/user/workspace-git"), {
+      const response = await fetch(withBasePath("/api/kioku/user/workspace-git"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repo, token, branch }),
@@ -535,7 +535,7 @@ function GitWorkspaceCard() {
 
   async function handleClear() {
     try {
-      await fetch(withBasePath("/api/vexa/user/workspace-git"), { method: "DELETE" });
+      await fetch(withBasePath("/api/kioku/user/workspace-git"), { method: "DELETE" });
       localStorage.removeItem("kioku-browser-git");
       setRepo("");
       setToken("");

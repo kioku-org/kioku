@@ -18,12 +18,12 @@ pub fn bearer_token_from_context(context: &RequestContext<RoleServer>) -> Option
         .map(str::to_string)
 }
 
-pub async fn resolve_vexa_key(
+pub async fn resolve_kioku_key(
     http: &reqwest::Client,
     hivemind_api_url: &str,
     token: &str,
 ) -> String {
-    let url = format!("{hivemind_api_url}/vexa/token");
+    let url = format!("{hivemind_api_url}/kioku/token");
     match http
         .get(&url)
         .bearer_auth(token)
@@ -33,7 +33,7 @@ pub async fn resolve_vexa_key(
     {
         Ok(resp) if resp.status().is_success() => {
             if let Ok(v) = resp.json::<Value>().await {
-                if let Some(key) = v.get("vexa_api_key").and_then(|k| k.as_str()) {
+                if let Some(key) = v.get("kioku_api_key").and_then(|k| k.as_str()) {
                     return key.to_string();
                 }
             }

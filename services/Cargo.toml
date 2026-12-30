@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "api-gateway",
+    "crates/*",
+    "bins/*",
     "mcp",
     "transcription",
     "hivemind",
@@ -21,6 +23,7 @@ authors = ["kioku"]
 repository = "https://github.com/kioku-org/kioku"
 
 [workspace.dependencies]
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono", "derive", "uuid"] }
 anyhow = "1"
 cc-auth = { path = "cli/crates/cc-auth" }
 cc-kioku = { path = "cli/crates/cc-kioku" }
@@ -38,6 +41,7 @@ tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 urlencoding = "2"
+url = "2"
 uuid = { version = "1", features = ["v4"] }
 webbrowser = "1"
 

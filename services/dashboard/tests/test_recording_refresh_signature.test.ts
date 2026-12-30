@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Meeting, RecordingData } from "@/types/vexa";
+import type { Meeting, RecordingData } from "@/types/meeting-api";
 import { recordingsStateSignature } from "@/stores/meetings-store";
 
 function meetingWithRecording(overrides: Partial<RecordingData>): Meeting {

@@ -229,14 +229,14 @@ export class UnifiedRecordingPipeline {
 
     // Unified segment-to-audio alignment hook. The capture source emits
     // 'started' on the first audio sample (= t=0 of the master file).
-    // - MediaRecorderCapture fires it from window.__vexaRecordingStarted
+    // - MediaRecorderCapture fires it from window.__kiokuRecordingStarted
     //   (called by browser-side BrowserMediaRecorderPipeline on
     //   MediaRecorder.onstart)
     // - PulseAudioCapture fires it on the first parecord stdout byte
     // Pipeline-level hook means EVERY platform gets correct
     // segment-to-audio alignment automatically — no per-platform
     // recording.ts handler needed. Replaces the platform-side
-    // exposeFunction("__vexaRecordingStarted") and source.on('started')
+    // exposeFunction("__kiokuRecordingStarted") and source.on('started')
     // boilerplate that was duplicated in googlemeet, msteams, and
     // zoom/web recording.ts.
     this.source.on("started", () => {
@@ -527,7 +527,7 @@ export class PulseAudioCapture extends EventEmitter implements AudioCaptureSourc
  * The actual MediaRecorder boilerplate lives in
  * `utils/browser.ts:BrowserMediaRecorderPipeline` (added in Pack U.2 alongside
  * the GMeet migration) — that class runs in browser context and emits chunks
- * by calling the `__vexaSaveRecordingChunk` Node-exposed function. This Node
+ * by calling the `__kiokuSaveRecordingChunk` Node-exposed function. This Node
  * class registers that callback and re-emits chunks as `chunk` events so the
  * rest of the pipeline doesn't need to know it came from a browser.
  *
@@ -578,11 +578,11 @@ export class MediaRecorderCapture extends EventEmitter implements AudioCaptureSo
 
     if (!this.callbacksExposed) {
       // Expose the chunk-receiver callback. The browser side calls
-      // window.__vexaSaveRecordingChunk(...) for each MediaRecorder
+      // window.__kiokuSaveRecordingChunk(...) for each MediaRecorder
       // ondataavailable event; we re-emit as a 'chunk' event for the
       // pipeline.
       await page.exposeFunction(
-        "__vexaSaveRecordingChunk",
+        "__kiokuSaveRecordingChunk",
         async (payload: {
           base64: string;
           chunkSeq: number;
@@ -620,7 +620,7 @@ export class MediaRecorderCapture extends EventEmitter implements AudioCaptureSo
       );
 
       // Unified 'started' event (mirrors PulseAudioCapture). The browser-side
-      // BrowserMediaRecorderPipeline calls window.__vexaRecordingStarted from
+      // BrowserMediaRecorderPipeline calls window.__kiokuRecordingStarted from
       // MediaRecorder.onstart — that's t=0 of the master. We turn that into a
       // source-level 'started' event so EVERY platform's recording.ts can use
       // the same hook to call publisher.resetSessionStart() for segment-to-
@@ -635,7 +635,7 @@ export class MediaRecorderCapture extends EventEmitter implements AudioCaptureSo
           this.emit("started");
         };
       })();
-      await page.exposeFunction("__vexaRecordingStarted", () => {
+      await page.exposeFunction("__kiokuRecordingStarted", () => {
         startedFireOnce();
       });
 
@@ -650,7 +650,7 @@ export class MediaRecorderCapture extends EventEmitter implements AudioCaptureSo
     const { page, platform } = this.opts;
 
     // Set up a promise that resolves when the browser side emits the final
-    // chunk (via __vexaSaveRecordingChunk with isFinal=true).
+    // chunk (via __kiokuSaveRecordingChunk with isFinal=true).
     this.finalChunkPromise = new Promise<void>((resolve) => {
       this.resolveFinalChunk = resolve;
       // Safety timeout — if browser never emits the final chunk (e.g. page

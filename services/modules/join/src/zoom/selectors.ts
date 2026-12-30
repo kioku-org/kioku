@@ -2,7 +2,7 @@
 // Navigate to: https://app.zoom.us/wc/MEETING_ID/join?pwd=PASSWORD
 //
 // NOTE vs the monolith: chat-panel, speaker-tile and footer audio/video selectors
-// are RECORDING/observe concerns and stay in vexa-bot. This brick keeps only what
+// are RECORDING/observe concerns and stay in kioku-bot. This brick keeps only what
 // join / admission / leave / removal read.
 
 // ---- Pre-join page ----

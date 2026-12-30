@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { toast } from "sonner";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { consumePendingZoomBotRequest } from "@/lib/zoom-oauth-client";
 import { useLiveStore } from "@/stores/live-store";
 import { useMeetingsStore } from "@/stores/meetings-store";
@@ -70,7 +70,7 @@ function ZoomCallbackContent() {
         if (!mounted) return;
         setState("starting_meeting");
         try {
-          const meeting = await vexaAPI.createBot(pendingRequest);
+          const meeting = await kiokuAPI.createBot(pendingRequest);
           if (!mounted) return;
           setActiveMeeting(meeting);
           setCurrentMeeting(meeting);

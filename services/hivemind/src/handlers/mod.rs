@@ -1,13 +1,13 @@
 pub mod auth;
 pub mod internal;
 pub mod invite;
+pub mod kioku;
 pub mod knowledge;
 pub mod meeting;
 pub mod member;
 pub mod message;
 pub mod session;
 pub mod trace;
-pub mod vexa;
 pub mod workspace;
 pub mod workspace_api_key;
 pub mod workspace_config;

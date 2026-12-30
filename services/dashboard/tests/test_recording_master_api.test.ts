@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 
-describe("vexaAPI.getRecordingMasterStreamUrl", () => {
+describe("kiokuAPI.getRecordingMasterStreamUrl", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -15,8 +15,8 @@ describe("vexaAPI.getRecordingMasterStreamUrl", () => {
       })
     );
 
-    await expect(vexaAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toBeNull();
-    expect(fetch).toHaveBeenCalledWith("/api/vexa/recordings/42/master?type=audio");
+    await expect(kiokuAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toBeNull();
+    expect(fetch).toHaveBeenCalledWith("/api/kioku/recordings/42/master?type=audio");
   });
 
   it("returns the dashboard media proxy URL for a resolved local master", async () => {
@@ -32,8 +32,8 @@ describe("vexaAPI.getRecordingMasterStreamUrl", () => {
       })
     );
 
-    await expect(vexaAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
-      url: "/api/vexa/recordings/42/media/7/raw",
+    await expect(kiokuAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
+      url: "/api/kioku/recordings/42/media/7/raw",
       duration_seconds: 12.5,
     });
   });
@@ -45,15 +45,15 @@ describe("vexaAPI.getRecordingMasterStreamUrl", () => {
         status: 200,
         ok: true,
         json: async () => ({
-          url: "http://localhost:42268/vexa-recordings/master.wav?X-Amz-Signature=abc",
+          url: "http://localhost:42268/kioku-recordings/master.wav?X-Amz-Signature=abc",
           raw_url: "/recordings/42/media/7/raw",
           duration_seconds: 12.5,
         }),
       })
     );
 
-    await expect(vexaAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
-      url: "/api/vexa/recordings/42/media/7/raw",
+    await expect(kiokuAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
+      url: "/api/kioku/recordings/42/media/7/raw",
       duration_seconds: 12.5,
     });
   });
@@ -65,14 +65,14 @@ describe("vexaAPI.getRecordingMasterStreamUrl", () => {
         status: 200,
         ok: true,
         json: async () => ({
-          url: "http://localhost:42268/vexa-recordings/master.wav?X-Amz-Signature=abc",
+          url: "http://localhost:42268/kioku-recordings/master.wav?X-Amz-Signature=abc",
           duration_seconds: 12.5,
         }),
       })
     );
 
-    await expect(vexaAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
-      url: "http://localhost:42268/vexa-recordings/master.wav?X-Amz-Signature=abc",
+    await expect(kiokuAPI.getRecordingMasterStreamUrl(42, "audio")).resolves.toEqual({
+      url: "http://localhost:42268/kioku-recordings/master.wav?X-Amz-Signature=abc",
       duration_seconds: 12.5,
     });
   });

@@ -1,4 +1,4 @@
-# @vexa/recording — the meeting media-file recorder
+# @kioku/recording — the meeting media-file recorder
 
 Records the meeting itself — audio, and optionally video — to a media file: the
 artifact a user plays back later. This is **not the same as [`../recorder`](../recorder/)**:

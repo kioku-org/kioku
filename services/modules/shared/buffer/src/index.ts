@@ -1,5 +1,5 @@
 /**
- * @vexa/transcribe-buffer — the shared confirmation core.
+ * @kioku/transcribe-buffer — the shared confirmation core.
  *
  * The LocalAgreement-N confirm primitive the mixed transcription engine drives: a
  * turn's unconfirmed window is re-submitted to Whisper, and only words stable

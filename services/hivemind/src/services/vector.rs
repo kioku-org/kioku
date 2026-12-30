@@ -1,244 +1,209 @@
-use async_trait::async_trait;
-use langchain_rust::{
-    embedding::Embedder,
-    schemas::Document,
-    vectorstore::{VecStoreOptions, VectorStore},
-};
-use qdrant_client::qdrant::{Filter, PointStruct, SearchPointsBuilder, UpsertPointsBuilder};
-use qdrant_client::Payload;
-use qdrant_client::Qdrant;
-use serde_json::{json, Value};
-use std::collections::HashMap;
-use std::error::Error;
-use std::sync::Arc;
+use crate::services::embedding::HivemindEmbedder;
+use crate::types::KnowledgeSearchResult;
+use anyhow::ensure;
+use sqlx::PgPool;
+use std::time::Duration;
+use tokio::sync::OnceCell;
 use uuid::Uuid;
 
-const COLLECTION_NAME: &str = "knowledge";
-
-/// Qdrant vector store that wraps langchain-rust's VectorStore with workspace-scoped filtering.
 pub struct HivemindVectorStore {
-    client: Qdrant,
-    embedder: Arc<dyn Embedder>,
-    collection_name: String,
+    db: PgPool,
+    embedder: HivemindEmbedder,
+    model: OnceCell<Model>,
+}
+
+#[derive(sqlx::FromRow)]
+struct Model {
+    id: Uuid,
+    dimensions: i32,
+}
+
+#[derive(sqlx::FromRow)]
+struct Job {
+    chunk_id: Uuid,
+    text: String,
 }
 
 impl HivemindVectorStore {
-    pub async fn new(
-        url: &str,
-        api_key: &str,
-        embedder: Arc<dyn Embedder>,
-    ) -> anyhow::Result<Self> {
-        let mut builder = Qdrant::from_url(url);
-        if !api_key.is_empty() {
-            builder = builder.api_key(api_key);
-        }
-        let client = builder.build()?;
-
-        Ok(Self {
-            client,
+    pub fn new(db: PgPool, embedder: HivemindEmbedder) -> Self {
+        Self {
+            db,
             embedder,
-            collection_name: COLLECTION_NAME.to_string(),
-        })
+            model: OnceCell::new(),
+        }
     }
 
-    /// Ensure the collection exists, creating it with the embedder's dimension.
-    pub async fn ensure_collection(&self) -> anyhow::Result<()> {
-        let exists = match self.client.collection_exists(&self.collection_name).await {
-            Ok(exists) => exists,
-            Err(e) => {
-                tracing::warn!(error = %e, "Could not check Qdrant collection existence — will attempt to create");
-                false // treat as missing and try to create
-            }
+    // Lazy initialization keeps sign-in and SQL-only endpoints available
+    // during an Ollama outage. Never guess a default vector length.
+    async fn model(&self) -> anyhow::Result<&Model> {
+        self.model.get_or_try_init(|| async {
+            let probe = self.embedder.embed(&["dimension probe"], None).await?;
+            let dimensions = i32::try_from(probe[0].len())?;
+            let mut tx = self.db.begin().await?;
+            let find = || sqlx::query_as::<_, Model>(
+                "SELECT id, dimensions FROM embedding_models WHERE model = $1 AND version = $2 AND enqueue"
+            ).bind(&self.embedder.model).bind(&self.embedder.version);
+            let model = match find().fetch_optional(&mut *tx).await? {
+                Some(model) => model,
+                None => {
+                    // Serialize first registration with outstanding inserts. After
+                    // commit, every new chunk is covered by the enqueue trigger.
+                    sqlx::query("LOCK TABLE knowledge_chunks IN SHARE ROW EXCLUSIVE MODE")
+                        .execute(&mut *tx).await?;
+                    sqlx::query("INSERT INTO embedding_models(model, version, dimensions) VALUES ($1,$2,$3)
+                                 ON CONFLICT (model, version) DO NOTHING")
+                        .bind(&self.embedder.model).bind(&self.embedder.version).bind(dimensions)
+                        .execute(&mut *tx).await?;
+                    find().fetch_one(&mut *tx).await?
+                }
+            };
+            ensure!(model.dimensions == dimensions, "embedding dimension changed, configure a new EMBEDDING_VERSION");
+            tx.commit().await?;
+            Ok(model)
+        }).await
+    }
+
+    // Checkpoint the cursor and jobs together. New UUIDs below the cursor
+    // are covered by the trigger. Existing versions remain available.
+    async fn backfill_page(&self, model: Uuid) -> anyhow::Result<bool> {
+        let mut tx = self.db.begin().await?;
+        let Some(cursor) = sqlx::query_scalar::<_, Option<Uuid>>(
+            "SELECT backfill_cursor FROM embedding_models WHERE id = $1 AND NOT backfill_complete FOR UPDATE SKIP LOCKED"
+        ).bind(model).fetch_optional(&mut *tx).await? else {
+            return Ok(false);
         };
-        if exists {
-            return Ok(());
+        let ids = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM knowledge_chunks WHERE $1::uuid IS NULL OR id > $1 ORDER BY id LIMIT 256"
+        ).bind(cursor).fetch_all(&mut *tx).await?;
+        sqlx::query(
+            "INSERT INTO embedding_jobs(chunk_id, model_id)
+             SELECT c.id, $1 FROM knowledge_sources c
+             WHERE c.id = ANY($2) AND NOT EXISTS (
+               SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id = c.id AND e.model_id = $1
+               AND e.content_hash = sha256(convert_to(c.text, 'UTF8')))
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(model)
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE embedding_models SET backfill_cursor = coalesce($2, backfill_cursor), backfill_complete = $3 WHERE id = $1")
+            .bind(model).bind(ids.last()).bind(ids.len() < 256).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(true)
+    }
+
+    async fn index_batch(&self) -> anyhow::Result<bool> {
+        let model = self.model().await?;
+        let backfilled = self.backfill_page(model.id).await?;
+        let lease = Uuid::new_v4();
+        let jobs = sqlx::query_as::<_, Job>(
+            "WITH due AS (
+                SELECT j.chunk_id, c.text FROM embedding_jobs j
+                JOIN knowledge_sources c ON c.id = j.chunk_id
+                WHERE j.model_id = $1 AND j.available_at <= now()
+                ORDER BY j.available_at, j.chunk_id LIMIT 16 FOR UPDATE OF j SKIP LOCKED
+             )
+             UPDATE embedding_jobs j SET lease = $2, attempts = attempts + 1,
+                 available_at = now() + interval '2 minutes'
+             FROM due WHERE j.model_id = $1 AND j.chunk_id = due.chunk_id
+             RETURNING j.chunk_id, due.text",
+        )
+        .bind(model.id)
+        .bind(lease)
+        .fetch_all(&self.db)
+        .await?;
+        if jobs.is_empty() {
+            return Ok(backfilled);
         }
-
-        // Get embedding dimension by embedding a test string, fallback to default
-        let dimension = match self.embedder.embed_query("test").await {
-            Ok(embedding) => embedding.len() as u64,
-            Err(e) => {
-                tracing::warn!(
-                    error = %e,
-                    "Could not determine embedding dimension from API, using default 1536 (text-embedding-3-small)"
-                );
-                1536u64
-            }
-        };
-
-        use qdrant_client::qdrant::{CreateCollectionBuilder, Distance, VectorParamsBuilder};
-
-        // Try to create the collection, but don't fail if it already exists
-        // (another instance may have created it)
-        if let Err(e) = self
-            .client
-            .create_collection(
-                CreateCollectionBuilder::new(&self.collection_name)
-                    .vectors_config(VectorParamsBuilder::new(dimension, Distance::Cosine)),
-            )
+        let texts: Vec<_> = jobs.iter().map(|j| j.text.as_str()).collect();
+        let vectors = match self
+            .embedder
+            .embed(&texts, Some(model.dimensions as usize))
             .await
         {
-            tracing::warn!(error = %e, "Could not create Qdrant collection, it may already exist or be unavailable");
-        } else {
-            tracing::info!(
-                collection = %self.collection_name,
-                dimension = dimension,
-                "Qdrant collection created"
-            );
+            Ok(vectors) => vectors,
+            Err(error) => {
+                sqlx::query(
+                    "UPDATE embedding_jobs SET lease = NULL,
+                    available_at = now() + make_interval(secs => power(2, least(attempts, 10)))
+                    WHERE model_id = $1 AND lease = $2",
+                )
+                .bind(model.id)
+                .bind(lease)
+                .execute(&self.db)
+                .await?;
+                return Err(error);
+            }
+        };
+
+        // No DB transaction spans a network request. A deleted/edited chunk
+        // or expired and reclaimed lease cannot publish a stale vector.
+        let mut tx = self.db.begin().await?;
+        for (job, vector) in jobs.iter().zip(vectors) {
+            sqlx::query(
+                "WITH done AS (
+                    DELETE FROM embedding_jobs WHERE chunk_id = $1 AND model_id = $2 AND lease = $3
+                    RETURNING chunk_id, model_id
+                 )
+                 INSERT INTO chunk_embeddings (chunk_id, model_id, dimensions, content_hash, embedding)
+                 SELECT chunk_id, model_id, $4, sha256(convert_to($5, 'UTF8')), $6::real[]::public.vector FROM done
+                 ON CONFLICT (chunk_id, model_id) DO UPDATE SET
+                    content_hash = excluded.content_hash, embedding = excluded.embedding, indexed_at = now()"
+            ).bind(job.chunk_id).bind(model.id).bind(lease).bind(model.dimensions)
+                .bind(&job.text).bind(vector).execute(&mut *tx).await?;
         }
-        Ok(())
+        tx.commit().await?;
+        Ok(true)
     }
 
-    /// Build a workspace-scoped filter for Qdrant queries.
-    fn workspace_filter(workspace_id: Uuid) -> Filter {
-        Filter::must([qdrant_client::qdrant::Condition::matches(
-            "workspace_id",
-            workspace_id.to_string(),
-        )])
-    }
-
-    /// Add documents to the store with workspace_id in payload.
-    pub async fn add_documents_for_workspace(
-        &self,
-        workspace_id: Uuid,
-        docs: &[Document],
-    ) -> Result<Vec<String>, Box<dyn Error>> {
-        let texts: Vec<String> = docs.iter().map(|d| d.page_content.clone()).collect();
-        let vectors = self.embedder.embed_documents(&texts).await?;
-
-        let mut points = Vec::with_capacity(docs.len());
-        let mut ids = Vec::with_capacity(docs.len());
-
-        for (doc, vector) in docs.iter().zip(vectors.iter()) {
-            let point_id = Uuid::new_v4().to_string();
-            ids.push(point_id.clone());
-
-            let vector_f32: Vec<f32> = vector.iter().map(|f| *f as f32).collect();
-
-            let payload = json!({
-                "page_content": doc.page_content,
-                "metadata": doc.metadata,
-                "workspace_id": workspace_id.to_string(),
-            });
-
-            let point = PointStruct::new(point_id, vector_f32, Payload::try_from(payload).unwrap());
-            points.push(point);
+    pub async fn run(&self) {
+        loop {
+            let delay = match self.index_batch().await {
+                Ok(true) => continue,
+                Ok(false) => Duration::from_secs(1),
+                Err(error) => {
+                    tracing::warn!(%error, "embedding worker retrying");
+                    Duration::from_secs(5)
+                }
+            };
+            tokio::time::sleep(delay).await;
         }
-
-        self.client
-            .upsert_points(UpsertPointsBuilder::new(&self.collection_name, points).wait(true))
-            .await?;
-
-        Ok(ids)
     }
 
-    /// Search with workspace scope.
     pub async fn search_for_workspace(
         &self,
-        workspace_id: Uuid,
+        workspace: Uuid,
         query: &str,
         limit: usize,
-    ) -> Result<Vec<Document>, Box<dyn Error>> {
-        let query_vector: Vec<f32> = self
+    ) -> anyhow::Result<Vec<KnowledgeSearchResult>> {
+        let has_chunks: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM knowledge_sources WHERE workspace_id = $1)",
+        )
+        .bind(workspace)
+        .fetch_one(&self.db)
+        .await?;
+        if !has_chunks {
+            return Ok(Vec::new());
+        }
+
+        let model = self.model().await?;
+        let vectors = self
             .embedder
-            .embed_query(query)
-            .await?
-            .into_iter()
-            .map(|f| f as f32)
-            .collect();
-
-        let operation = SearchPointsBuilder::new(&self.collection_name, query_vector, limit as u64)
-            .filter(Self::workspace_filter(workspace_id))
-            .with_payload(true);
-
-        let results = self.client.search_points(operation).await?;
-
-        let documents = results
-            .result
-            .into_iter()
-            .map(|scored_point| {
-                let payload = scored_point.payload;
-
-                let page_content = payload
-                    .get("page_content")
-                    .map(|v| v.to_string())
-                    .unwrap_or_default();
-
-                let metadata: HashMap<String, Value> = payload
-                    .get("metadata")
-                    .and_then(|v| serde_json::from_value(v.clone().into_json()).ok())
-                    .unwrap_or_default();
-
-                let score = scored_point.score as f64;
-
-                Document {
-                    page_content,
-                    metadata,
-                    score,
-                }
-            })
-            .collect();
-
-        Ok(documents)
-    }
-
-    /// Delete all points for a meeting.
-    pub async fn delete_for_meeting(&self, meeting_id: Uuid) -> anyhow::Result<()> {
-        let filter = Filter::must([qdrant_client::qdrant::Condition::matches(
-            "metadata.meeting_id",
-            meeting_id.to_string(),
-        )]);
-
-        self.client
-            .delete_points(
-                qdrant_client::qdrant::DeletePointsBuilder::new(&self.collection_name)
-                    .points(filter)
-                    .wait(true),
-            )
+            .embed(&[query], Some(model.dimensions as usize))
             .await?;
-
-        Ok(())
-    }
-
-    /// Delete all points for a knowledge document.
-    pub async fn delete_for_document(&self, document_id: Uuid) -> anyhow::Result<()> {
-        let filter = Filter::must([qdrant_client::qdrant::Condition::matches(
-            "metadata.document_id",
-            document_id.to_string(),
-        )]);
-
-        self.client
-            .delete_points(
-                qdrant_client::qdrant::DeletePointsBuilder::new(&self.collection_name)
-                    .points(filter)
-                    .wait(true),
-            )
+        // Materialize only this workspace and model before computing distances.
+        // The prefilter also excludes obsolete embeddings while a job is pending.
+        let results = sqlx::query_as::<_, KnowledgeSearchResult>(include_str!("search.sql"))
+            .bind(workspace)
+            .bind(model.id)
+            .bind(&vectors[0])
+            .bind(i64::try_from(limit)?)
+            .fetch_all(&self.db)
             .await?;
-
-        Ok(())
+        Ok(results)
     }
 }
 
-#[async_trait]
-impl VectorStore for HivemindVectorStore {
-    type Options = VecStoreOptions<Value>;
-
-    async fn add_documents(
-        &self,
-        _docs: &[Document],
-        _opt: &VecStoreOptions<Value>,
-    ) -> Result<Vec<String>, Box<dyn Error>> {
-        // This is a fallback; use add_documents_for_workspace instead for workspace-scoped inserts
-        Err("Use add_documents_for_workspace with workspace_id".into())
-    }
-
-    async fn similarity_search(
-        &self,
-        _query: &str,
-        _limit: usize,
-        _opt: &VecStoreOptions<Value>,
-    ) -> Result<Vec<Document>, Box<dyn Error>> {
-        // Fallback without workspace scope
-        Err("Use search_for_workspace with workspace_id".into())
-    }
-}
+#[cfg(test)]
+mod tests;

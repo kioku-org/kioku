@@ -4,7 +4,7 @@ export const ADMIN_COOKIE_NAME = "kioku-admin-session";
 export const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 24; // 24 hours
 
 export function getSigningSecret(): string {
-  return process.env.JWT_SECRET || process.env.VEXA_ADMIN_API_KEY || "default-secret-change-me";
+  return process.env.JWT_SECRET || process.env.KIOKU_ADMIN_API_KEY || "default-secret-change-me";
 }
 
 export function signCookieValue(payload: string): string {

@@ -1,6 +1,6 @@
 /**
  * args — Chromium launch flags for the persistent-context (authenticated /
- * interactive) browser. Carved verbatim from vexa-bot/constans.ts.
+ * interactive) browser. Carved verbatim from kioku-bot/constans.ts.
  *
  * NOTE the deliberate restraint: NO --disable-web-security / --ignore-certificate-errors
  * here. Those are detectable by Google's bot layer and trigger "You can't join this
@@ -9,7 +9,7 @@
  * wipes the stored cookies that make an authenticated join work.
  *
  * (The *meeting* args — getBrowserArgs / browserArgs / userAgent, built on the join
- * brick's JOIN_BROWSER_ARGS — stay in vexa-bot/constans.ts; those are a bot concern.)
+ * brick's JOIN_BROWSER_ARGS — stay in kioku-bot/constans.ts; those are a bot concern.)
  */
 
 // CDP debug args — let an agent attach over the gateway /b/{token}/cdp proxy to clear

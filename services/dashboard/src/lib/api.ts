@@ -6,16 +6,16 @@ import type {
   BotConfigUpdate,
   Platform,
   RecordingData,
-} from "@/types/vexa";
+} from "@/types/meeting-api";
 
-class VexaAPIError extends Error {
+class KiokuAPIError extends Error {
   constructor(
     message: string,
     public status: number,
     public details?: unknown
   ) {
     super(message);
-    this.name = "VexaAPIError";
+    this.name = "KiokuAPIError";
   }
 }
 
@@ -50,7 +50,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
       }
     }
 
-    throw new VexaAPIError(errorMessage, response.status, details);
+    throw new KiokuAPIError(errorMessage, response.status, details);
   }
   return response.json();
 }
@@ -86,7 +86,7 @@ function mapMeeting(raw: RawMeeting): Meeting {
   };
 }
 
-export const vexaAPI = {
+export const kiokuAPI = {
   // Meetings
   async getMeetings(params?: {
     limit?: number;
@@ -102,7 +102,7 @@ export const vexaAPI = {
     if (params?.status) query.set("status", params.status);
     if (params?.platform) query.set("platform", params.platform);
     const qs = query.toString();
-    const response = await fetch(withBasePath(`/api/vexa/meetings${qs ? `?${qs}` : ""}`));
+    const response = await fetch(withBasePath(`/api/kioku/meetings${qs ? `?${qs}` : ""}`));
     const data = await handleResponse<{ meetings: RawMeeting[]; has_more?: boolean }>(response);
     return {
       meetings: (data.meetings || []).map(mapMeeting),
@@ -111,7 +111,7 @@ export const vexaAPI = {
   },
 
   async getMeeting(id: string): Promise<Meeting> {
-    const response = await fetch(withBasePath(`/api/vexa/meetings/${id}`));
+    const response = await fetch(withBasePath(`/api/kioku/meetings/${id}`));
     const raw = await handleResponse<RawMeeting>(response);
     return mapMeeting(raw);
   },
@@ -132,7 +132,7 @@ export const vexaAPI = {
     meetingId?: string
   ): Promise<{ meeting: Meeting; segments: TranscriptSegment[]; recordings: RecordingData[] }> {
     const params = meetingId ? `?meeting_id=${meetingId}` : "";
-    const response = await fetch(withBasePath(`/api/vexa/transcripts/${platform}/${nativeId}${params}`));
+    const response = await fetch(withBasePath(`/api/kioku/transcripts/${platform}/${nativeId}${params}`));
     interface RawSegment {
       start: number;
       end: number;
@@ -214,7 +214,7 @@ export const vexaAPI = {
     if (ttlSeconds) params.set("ttl_seconds", String(ttlSeconds));
     const qs = params.toString();
 
-    const response = await fetch(withBasePath(`/api/vexa/transcripts/${platform}/${nativeId}/share${qs ? `?${qs}` : ""}`), {
+    const response = await fetch(withBasePath(`/api/kioku/transcripts/${platform}/${nativeId}/share${qs ? `?${qs}` : ""}`), {
       method: "POST",
     });
     return handleResponse<{ share_id: string; url: string; expires_at: string; expires_in_seconds: number }>(response);
@@ -222,7 +222,7 @@ export const vexaAPI = {
 
   // Bots
   async createBot(request: CreateBotRequest): Promise<Meeting> {
-    const response = await fetch(withBasePath("/api/vexa/bots"), {
+    const response = await fetch(withBasePath("/api/kioku/bots"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
@@ -232,11 +232,11 @@ export const vexaAPI = {
   },
 
   async stopBot(platform: Platform, nativeId: string): Promise<void> {
-    const response = await fetch(withBasePath(`/api/vexa/bots/${platform}/${nativeId}`), {
+    const response = await fetch(withBasePath(`/api/kioku/bots/${platform}/${nativeId}`), {
       method: "DELETE",
     });
     if (!response.ok) {
-      throw new VexaAPIError(
+      throw new KiokuAPIError(
         "Failed to stop bot",
         response.status,
         await response.text()
@@ -249,7 +249,7 @@ export const vexaAPI = {
     nativeId: string,
     config: BotConfigUpdate
   ): Promise<void> {
-    const response = await fetch(withBasePath(`/api/vexa/bots/${platform}/${nativeId}/config`), {
+    const response = await fetch(withBasePath(`/api/kioku/bots/${platform}/${nativeId}/config`), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(config),
@@ -265,13 +265,13 @@ export const vexaAPI = {
       } catch {
         if (errorText) message = errorText;
       }
-      throw new VexaAPIError(message, response.status, errorText);
+      throw new KiokuAPIError(message, response.status, errorText);
     }
   },
 
   // Bot status - check if bots are actually running
   async getBotStatus(): Promise<{ running_bots: Array<{ container_id: string; meeting_id: number; platform: string; native_meeting_id: string }> }> {
-    const response = await fetch(withBasePath("/api/vexa/bots/status"));
+    const response = await fetch(withBasePath("/api/kioku/bots/status"));
     return handleResponse<{ running_bots: Array<{ container_id: string; meeting_id: number; platform: string; native_meeting_id: string }> }>(response);
   },
 
@@ -298,7 +298,7 @@ export const vexaAPI = {
       languages?: string[];
     }
   ): Promise<Meeting> {
-    const response = await fetch(withBasePath(`/api/vexa/meetings/${platform}/${nativeId}`), {
+    const response = await fetch(withBasePath(`/api/kioku/meetings/${platform}/${nativeId}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data }),
@@ -308,7 +308,7 @@ export const vexaAPI = {
   },
 
   async deleteMeeting(platform: Platform, nativeId: string): Promise<void> {
-    const response = await fetch(withBasePath(`/api/vexa/meetings/${platform}/${nativeId}`), {
+    const response = await fetch(withBasePath(`/api/kioku/meetings/${platform}/${nativeId}`), {
       method: "DELETE",
     });
     if (!response.ok) {
@@ -322,7 +322,7 @@ export const vexaAPI = {
       } catch {
         if (errorText) message = errorText;
       }
-      throw new VexaAPIError(message, response.status, errorText);
+      throw new KiokuAPIError(message, response.status, errorText);
     }
   },
 
@@ -331,7 +331,7 @@ export const vexaAPI = {
     platform: Platform,
     nativeId: string
   ): Promise<{ messages: Array<{ sender: string; text: string; timestamp: number; is_from_bot: boolean }>; meeting_id: number }> {
-    const response = await fetch(withBasePath(`/api/vexa/bots/${platform}/${nativeId}/chat`));
+    const response = await fetch(withBasePath(`/api/kioku/bots/${platform}/${nativeId}/chat`));
     return handleResponse(response);
   },
 
@@ -357,7 +357,7 @@ export const vexaAPI = {
   ): Promise<string> {
     try {
       const response = await fetch(
-        withBasePath(`/api/vexa/recordings/${recordingId}/media/${mediaFileId}/download`)
+        withBasePath(`/api/kioku/recordings/${recordingId}/media/${mediaFileId}/download`)
       );
       if (response.ok) {
         const data = (await response.json()) as { url?: string; download_url?: string };
@@ -368,7 +368,7 @@ export const vexaAPI = {
           return presigned;
         }
         if (presigned) {
-          return withBasePath(`/api/vexa${presigned}`);
+          return withBasePath(`/api/kioku${presigned}`);
         }
       }
       // 404 / non-OK / empty body → fall through to /raw fallback below.
@@ -377,7 +377,7 @@ export const vexaAPI = {
     }
     // fallback: master may not exist if finalizer crashed; /raw streams chunks (tested in BOT_KILL_RECORDING_PLAYABLE_*) — kept until Pack U master_ready flag exists
     return withBasePath(
-      `/api/vexa/recordings/${recordingId}/media/${mediaFileId}/raw`
+      `/api/kioku/recordings/${recordingId}/media/${mediaFileId}/raw`
     );
   },
 
@@ -400,7 +400,7 @@ export const vexaAPI = {
     type: "audio" | "video"
   ): Promise<{ url: string; duration_seconds: number | null } | null> {
     const response = await fetch(
-      withBasePath(`/api/vexa/recordings/${recordingId}/master?type=${type}`)
+      withBasePath(`/api/kioku/recordings/${recordingId}/master?type=${type}`)
     );
     if (response.status === 404) {
       return null;
@@ -423,7 +423,7 @@ export const vexaAPI = {
     }
     const mediaUrl = data.raw_url || data.url || data.download_url || "";
     return {
-      url: /^https?:\/\//.test(mediaUrl) ? mediaUrl : withBasePath(`/api/vexa${mediaUrl}`),
+      url: /^https?:\/\//.test(mediaUrl) ? mediaUrl : withBasePath(`/api/kioku${mediaUrl}`),
       duration_seconds: data.duration_seconds ?? null,
     };
   },
@@ -433,11 +433,11 @@ export const vexaAPI = {
   // New code should prefer getRecordingAudioStreamUrl (presigned URL +
   // direct browser-to-MinIO streaming).
   getRecordingAudioUrl(recordingId: number, mediaFileId: number): string {
-    return withBasePath(`/api/vexa/recordings/${recordingId}/media/${mediaFileId}/raw`);
+    return withBasePath(`/api/kioku/recordings/${recordingId}/media/${mediaFileId}/raw`);
   },
 
   getRecordingVideoUrl(recordingId: number, mediaFileId: number): string {
-    return withBasePath(`/api/vexa/recordings/${recordingId}/media/${mediaFileId}/raw`);
+    return withBasePath(`/api/kioku/recordings/${recordingId}/media/${mediaFileId}/raw`);
   },
 
   // Transcribe a recorded meeting (deferred transcription)
@@ -447,7 +447,7 @@ export const vexaAPI = {
   ): Promise<{ status: string; segment_count: number; language: string }> {
     const body: Record<string, string> = {};
     if (language) body.language = language;
-    const response = await fetch(withBasePath(`/api/vexa/meetings/${meetingId}/transcribe`), {
+    const response = await fetch(withBasePath(`/api/kioku/meetings/${meetingId}/transcribe`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -458,7 +458,7 @@ export const vexaAPI = {
   // Connection test
   async testConnection(): Promise<{ success: boolean; error?: string }> {
     try {
-      const response = await fetch(withBasePath("/api/vexa/meetings"));
+      const response = await fetch(withBasePath("/api/kioku/meetings"));
       if (response.ok) {
         return { success: true };
       }
@@ -469,4 +469,4 @@ export const vexaAPI = {
   },
 };
 
-export { VexaAPIError };
+export { KiokuAPIError };

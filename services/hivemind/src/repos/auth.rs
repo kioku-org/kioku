@@ -95,19 +95,6 @@ impl AuthRepo {
         .map_err(AppError::from)
     }
 
-    pub async fn find_membership(
-        &self,
-        user_id: Uuid,
-    ) -> Result<Option<MembershipRecord>, AppError> {
-        sqlx::query_as::<_, MembershipRecord>(
-            r#"SELECT workspace_id, role FROM workspace_members WHERE user_id = $1 LIMIT 1"#,
-        )
-        .bind(user_id)
-        .fetch_optional(&self.db)
-        .await
-        .map_err(AppError::from)
-    }
-
     /// Every workspace a user belongs to, oldest first — the first entry is
     /// used as the default/active workspace when a token is issued.
     pub async fn list_memberships(&self, user_id: Uuid) -> Result<Vec<MembershipRecord>, AppError> {
@@ -273,11 +260,10 @@ impl AuthRepo {
         Ok(())
     }
 
-    /// Per-user Vexa credential link, provisioned lazily on first bot-management call.
-    pub async fn find_vexa_link(&self, user_id: Uuid) -> Result<Option<VexaLinkRecord>, AppError> {
-        sqlx::query_as::<_, VexaLinkRecord>(
-            r#"SELECT vexa_user_id, vexa_token_id, vexa_token
-               FROM users WHERE id = $1 AND vexa_token IS NOT NULL"#,
+    /// Per-user Kioku credential link, provisioned lazily on first bot-management call.
+    pub async fn find_kioku_link(&self, user_id: Uuid) -> Result<Option<String>, AppError> {
+        sqlx::query_scalar(
+            "SELECT kioku_token FROM users WHERE id = $1 AND kioku_token IS NOT NULL",
         )
         .bind(user_id)
         .fetch_optional(&self.db)
@@ -285,19 +271,19 @@ impl AuthRepo {
         .map_err(AppError::from)
     }
 
-    pub async fn set_vexa_link(
+    pub async fn set_kioku_link(
         &self,
         user_id: Uuid,
-        vexa_user_id: i32,
-        vexa_token_id: i32,
-        vexa_token: &str,
+        kioku_user_id: i32,
+        kioku_token_id: i32,
+        kioku_token: &str,
     ) -> Result<(), AppError> {
         sqlx::query(
-            r#"UPDATE users SET vexa_user_id = $1, vexa_token_id = $2, vexa_token = $3 WHERE id = $4"#,
+            r#"UPDATE users SET kioku_user_id = $1, kioku_token_id = $2, kioku_token = $3 WHERE id = $4"#,
         )
-        .bind(vexa_user_id)
-        .bind(vexa_token_id)
-        .bind(vexa_token)
+        .bind(kioku_user_id)
+        .bind(kioku_token_id)
+        .bind(kioku_token)
         .bind(user_id)
         .execute(&self.db)
         .await
@@ -348,13 +334,6 @@ pub struct UserContextRecord {
     pub workspace_name: String,
     pub workspace_slug: String,
     pub role: String,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-pub struct VexaLinkRecord {
-    pub vexa_user_id: i32,
-    pub vexa_token_id: i32,
-    pub vexa_token: String,
 }
 
 // ─── JWT helpers ─────────────────────────────────────────────────────────────
@@ -414,51 +393,6 @@ pub fn validate_token(secret: &str, token: &str) -> Result<Claims, AppError> {
     Ok(token_data.claims)
 }
 
-/// Resolve workspace_id + user_id from a Kioku credential: a JWT, an exchanged API-key session
-/// token (`auth_tokens`), or a raw `kioku_`/`cmp_` API key (`workspace_api_keys`, looked up by
-/// prefix). Tries JWT first (fast, no DB hit). Shared by the `/vexa/token` exchange and
-/// (externally) the consolidated MCP service, which forwards whatever credential its caller
-/// presents.
-pub async fn resolve_claims_from_token(
-    jwt_secret: &str,
-    db: &PgPool,
-    token: &str,
-) -> Option<(Uuid, Uuid)> {
-    if let Ok(claims) = validate_token(jwt_secret, token) {
-        return Some((claims.workspace_id, claims.user_id));
-    }
-
-    if token.starts_with("kioku_") && token.len() >= 14 {
-        let prefix = &token[..14];
-        return sqlx::query_as(
-            "SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1",
-        )
-        .bind(prefix)
-        .fetch_optional(db)
-        .await
-        .ok()
-        .flatten();
-    }
-    if token.starts_with("cmp_") && token.len() >= 12 {
-        let prefix = &token[..12];
-        return sqlx::query_as(
-            "SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1",
-        )
-        .bind(prefix)
-        .fetch_optional(db)
-        .await
-        .ok()
-        .flatten();
-    }
-
-    sqlx::query_as("SELECT workspace_id, user_id FROM auth_tokens WHERE token = $1 LIMIT 1")
-        .bind(token)
-        .fetch_optional(db)
-        .await
-        .ok()
-        .flatten()
-}
-
 // ─── Password helpers ────────────────────────────────────────────────────────
 
 pub fn hash_password(password: &str) -> Result<String, AppError> {
@@ -488,6 +422,7 @@ pub fn slugify(name: &str) -> String {
 // ─── AuthSession builder ────────────────────────────────────────────────────
 
 impl AuthSession {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         user_id: Uuid,
         email: String,

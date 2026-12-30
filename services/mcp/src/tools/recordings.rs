@@ -1,5 +1,5 @@
 use crate::app::KiokuMcpService;
-use crate::auth::resolve_vexa_key;
+use crate::auth::resolve_kioku_key;
 use crate::error::{error_result, text_result, to_result};
 use crate::tools::{parse_args, rewrite_download_url};
 use rmcp::model::{CallToolResult, JsonObject};
@@ -46,7 +46,7 @@ pub(crate) async fn dispatch(
     match name {
         "list_recordings" => {
             let p: ListRecordingsArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let mut query = vec![
                 ("limit", p.limit.to_string()),
                 ("offset", p.offset.to_string()),
@@ -55,41 +55,47 @@ pub(crate) async fn dispatch(
                 query.push(("meeting_id", id.to_string()));
             }
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::GET, "/recordings", &vexa_key, None, &query)
+                svc.kioku
+                    .http_request(
+                        reqwest::Method::GET,
+                        "/recordings",
+                        &kioku_key,
+                        None,
+                        &query,
+                    )
                     .await,
             ))
         }
         "get_recording" => {
             let p: RecordingIdArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/recordings/{}", p.recording_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::GET, &path, &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::GET, &path, &kioku_key, None, &[])
                     .await,
             ))
         }
         "delete_recording" => {
             let p: RecordingIdArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/recordings/{}", p.recording_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::DELETE, &path, &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::DELETE, &path, &kioku_key, None, &[])
                     .await,
             ))
         }
         "get_recording_media_download" => {
             let p: RecordingMediaDownloadArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!(
                 "/recordings/{}/media/{}/download",
                 p.recording_id, p.media_file_id
             );
             match svc
-                .vexa
-                .http_request(reqwest::Method::GET, &path, &vexa_key, None, &[])
+                .kioku
+                .http_request(reqwest::Method::GET, &path, &kioku_key, None, &[])
                 .await
             {
                 Ok(mut v) => {
@@ -102,13 +108,13 @@ pub(crate) async fn dispatch(
             }
         }
         "get_recording_config" => {
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             Ok(to_result(
-                svc.vexa
+                svc.kioku
                     .http_request(
                         reqwest::Method::GET,
                         "/recording-config",
-                        &vexa_key,
+                        &kioku_key,
                         None,
                         &[],
                     )
@@ -117,13 +123,13 @@ pub(crate) async fn dispatch(
         }
         "update_recording_config" => {
             let p: RecordingConfigUpdateArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             Ok(to_result(
-                svc.vexa
+                svc.kioku
                     .http_request(
                         reqwest::Method::PUT,
                         "/recording-config",
-                        &vexa_key,
+                        &kioku_key,
                         Some(Value::Object(p.rest)),
                         &[],
                     )

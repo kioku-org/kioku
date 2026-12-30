@@ -1,4 +1,4 @@
-import type { Platform } from "@/types/vexa";
+import type { Platform } from "@/types/meeting-api";
 
 export interface ParsedMeetingInput {
   platform: Platform;               // best guess; with platformNeeded=true, caller must override with user pick

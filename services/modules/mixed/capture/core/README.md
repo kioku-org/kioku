@@ -1,9 +1,9 @@
-# @vexa/mixed-capture-core
+# @kioku/mixed-capture-core
 
 Platform-agnostic **mixed-audio capture** (browser) shared by every mixed-lane
 platform (Zoom, Teams, arbitrary tab). One mixed PCM stream — no per-speaker
 channels, no names (those come from the platform hint watchers in
-`@vexa/zoom-capture` / `@vexa/teams-capture`).
+`@kioku/zoom-capture` / `@kioku/teams-capture`).
 
 Emits `mixed-capture.v1` audio frames.
 

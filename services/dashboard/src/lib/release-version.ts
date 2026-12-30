@@ -7,10 +7,10 @@
  * hooks) and written to release-version.generated.json. Sources, in
  * priority order:
  *
- *   1. NEXT_PUBLIC_VEXA_OSS_VERSION / *_RELEASE_DATE env vars
+ *   1. NEXT_PUBLIC_KIOKU_OSS_VERSION / *_RELEASE_DATE env vars
  *      (CI / Docker build-arg override path)
  *   2. root VERSION
- *   3. deploy/helm/charts/vexa/Chart.yaml `appVersion`
+ *   3. deploy/helm/charts/kioku/Chart.yaml `appVersion`
  *      — authoritative source for the OSS release this dashboard ships in
  *   4. Latest git tag matching `v\d+\.\d+\.\d+`
  *

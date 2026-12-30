@@ -5,18 +5,18 @@ import { getAuthenticatedUserId } from "@/lib/auth-utils";
 import { getAuthCookieName } from "@/lib/auth-cookies";
 
 const getAdminConfig = () => {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
-  return { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY };
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
+  return { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY };
 };
 
 /**
  * GET /api/webhooks/config — fetch webhook configuration from user data
  */
 export async function GET(request: NextRequest) {
-  const { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY } = getAdminConfig();
+  const { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY } = getAdminConfig();
 
-  if (!VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_KEY) {
     return NextResponse.json(null, { status: 404 });
   }
 
@@ -27,8 +27,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const response = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-      headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+    const response = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+      headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
       cache: "no-store",
     });
 
@@ -62,9 +62,9 @@ export async function GET(request: NextRequest) {
  * PUT /api/webhooks/config — save webhook configuration to user data
  */
 export async function PUT(request: NextRequest) {
-  const { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY } = getAdminConfig();
+  const { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY } = getAdminConfig();
 
-  if (!VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_KEY) {
     return NextResponse.json({ error: "Admin API not configured" }, { status: 503 });
   }
 
@@ -81,8 +81,8 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
 
     // Get current user data
-    const userRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-      headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+    const userRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+      headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
       cache: "no-store",
     });
 
@@ -108,22 +108,22 @@ export async function PUT(request: NextRequest) {
     };
 
     // Update user data via admin API
-    const updateRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
+    const updateRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+        "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
       },
       body: JSON.stringify({ data: updatedData }),
     });
 
     if (!updateRes.ok) {
       // Try PUT if PATCH is not supported
-      const putRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
+      const putRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+          "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
         },
         body: JSON.stringify({ data: updatedData }),
       });
@@ -134,9 +134,9 @@ export async function PUT(request: NextRequest) {
     }
 
     // Also update the gateway's webhook URL for this user
-    const VEXA_API_URL = process.env.VEXA_API_URL;
+    const KIOKU_API_URL = process.env.KIOKU_API_URL;
     if (token) {
-      await fetch(`${VEXA_API_URL}/user/webhook`, {
+      await fetch(`${KIOKU_API_URL}/user/webhook`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

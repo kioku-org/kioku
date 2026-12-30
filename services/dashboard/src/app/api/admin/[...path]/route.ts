@@ -53,10 +53,10 @@ async function proxyRequest(
     );
   }
 
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-  if (!VEXA_ADMIN_API_URL || !VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_URL || !KIOKU_ADMIN_API_KEY) {
     return NextResponse.json(
       { error: "Admin API URL/key not configured" },
       { status: 500 }
@@ -68,11 +68,11 @@ async function proxyRequest(
 
   // Build URL with query params
   const searchParams = request.nextUrl.searchParams.toString();
-  const url = `${VEXA_ADMIN_API_URL}/admin/${pathString}${searchParams ? `?${searchParams}` : ""}`;
+  const url = `${KIOKU_ADMIN_API_URL}/admin/${pathString}${searchParams ? `?${searchParams}` : ""}`;
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
-    "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+    "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
   };
 
   const fetchOptions: RequestInit = {

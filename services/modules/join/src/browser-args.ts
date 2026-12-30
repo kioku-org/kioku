@@ -3,8 +3,8 @@
  * for the browser environment the join layer requires.
  *
  * Who consumes this (so it never drifts):
- *  - the `vexa-bot` service builds its real meeting launches on top of these
- *    (services/vexa-bot/core/src/constans.ts → baseBrowserArgs), then layers on
+ *  - the `kioku-bot` service builds its real meeting launches on top of these
+ *    (services/kioku-bot/core/src/constans.ts → baseBrowserArgs), then layers on
  *    bot-only concerns (voice-agent audio, CDP debug exposure);
  *  - the standalone debug harness (scripts/debug-join.ts) launches with these
  *    verbatim, so the hot-debug container reproduces production exactly.

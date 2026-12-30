@@ -1,11 +1,11 @@
 import { withBasePath } from "@/lib/base-path";
 import type {
-  VexaUser,
-  VexaUserWithTokens,
+  KiokuUser,
+  KiokuUserWithTokens,
   CreateUserRequest,
   UpdateUserRequest,
   CreateTokenResponse,
-} from "@/types/vexa";
+} from "@/types/meeting-api";
 
 class AdminAPIError extends Error {
   constructor(
@@ -38,39 +38,39 @@ export const adminAPI = {
   // Users
   // ==========================================
 
-  async getUsers(skip = 0, limit = 100): Promise<VexaUser[]> {
+  async getUsers(skip = 0, limit = 100): Promise<KiokuUser[]> {
     const response = await fetch(withBasePath(`/api/admin/users?skip=${skip}&limit=${limit}`));
-    const data = await handleResponse<VexaUser[] | { users: VexaUser[] }>(response);
+    const data = await handleResponse<KiokuUser[] | { users: KiokuUser[] }>(response);
     // Handle both array and object responses
     return Array.isArray(data) ? data : data.users || [];
   },
 
-  async getUser(userId: string): Promise<VexaUserWithTokens> {
+  async getUser(userId: string): Promise<KiokuUserWithTokens> {
     const response = await fetch(withBasePath(`/api/admin/users/${userId}`));
-    return handleResponse<VexaUserWithTokens>(response);
+    return handleResponse<KiokuUserWithTokens>(response);
   },
 
-  async getUserByEmail(email: string): Promise<VexaUser> {
+  async getUserByEmail(email: string): Promise<KiokuUser> {
     const response = await fetch(withBasePath(`/api/admin/users/email/${encodeURIComponent(email)}`));
-    return handleResponse<VexaUser>(response);
+    return handleResponse<KiokuUser>(response);
   },
 
-  async createUser(data: CreateUserRequest): Promise<VexaUser> {
+  async createUser(data: CreateUserRequest): Promise<KiokuUser> {
     const response = await fetch(withBasePath("/api/admin/users"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
-    return handleResponse<VexaUser>(response);
+    return handleResponse<KiokuUser>(response);
   },
 
-  async updateUser(userId: string, data: UpdateUserRequest): Promise<VexaUser> {
+  async updateUser(userId: string, data: UpdateUserRequest): Promise<KiokuUser> {
     const response = await fetch(withBasePath(`/api/admin/users/${userId}`), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
-    return handleResponse<VexaUser>(response);
+    return handleResponse<KiokuUser>(response);
   },
 
   // ==========================================

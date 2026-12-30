@@ -8,9 +8,9 @@ import { getAuthCookieName } from "@/lib/auth-cookies";
  * User identity resolved via gateway /auth/me.
  */
 export async function GET() {
-  const VEXA_API_URL = process.env.VEXA_API_URL;
-  if (!VEXA_API_URL) {
-    return NextResponse.json({ error: "VEXA_API_URL is required" }, { status: 500 });
+  const KIOKU_API_URL = process.env.KIOKU_API_URL;
+  if (!KIOKU_API_URL) {
+    return NextResponse.json({ error: "KIOKU_API_URL is required" }, { status: 500 });
   }
 
   const cookieStore = await cookies();
@@ -27,7 +27,7 @@ export async function GET() {
 
   try {
     // Resolve user identity via gateway /auth/me
-    const response = await fetch(`${VEXA_API_URL}/auth/me`, {
+    const response = await fetch(`${KIOKU_API_URL}/auth/me`, {
       headers: { "X-API-Key": token },
     });
 

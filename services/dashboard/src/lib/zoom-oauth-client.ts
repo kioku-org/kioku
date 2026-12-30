@@ -1,7 +1,7 @@
-import type { CreateBotRequest } from "@/types/vexa";
+import type { CreateBotRequest } from "@/types/meeting-api";
 import { withBasePath } from "@/lib/base-path";
 
-const PENDING_ZOOM_BOT_REQUEST_KEY = "vexa.pending_zoom_bot_request";
+const PENDING_ZOOM_BOT_REQUEST_KEY = "kioku.pending_zoom_bot_request";
 
 type ZoomOAuthStartResponse = {
   authUrl: string;
@@ -54,7 +54,9 @@ export function savePendingZoomBotRequest(request: CreateBotRequest): void {
 export function consumePendingZoomBotRequest(): CreateBotRequest | null {
   if (typeof window === "undefined") return null;
 
-  const raw = sessionStorage.getItem(PENDING_ZOOM_BOT_REQUEST_KEY);
+  const previousKey = "vexa.pending_zoom_bot_request";
+  const raw = sessionStorage.getItem(PENDING_ZOOM_BOT_REQUEST_KEY) ?? sessionStorage.getItem(previousKey);
+  sessionStorage.removeItem(previousKey);
   if (!raw) return null;
   sessionStorage.removeItem(PENDING_ZOOM_BOT_REQUEST_KEY);
 

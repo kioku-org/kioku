@@ -8,10 +8,10 @@ import type {
   TranscriptSegment,
   WebSocketSegment,
   ChatMessage,
-} from "@/types/vexa";
+} from "@/types/meeting-api";
 import { useMeetingsStore } from "@/stores/meetings-store";
 import { useAuthStore } from "@/stores/auth-store";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { withBasePath } from "@/lib/base-path";
 
 interface UseLiveTranscriptsOptions {
@@ -103,7 +103,7 @@ export function useLiveTranscripts(
 
     try {
       console.log(`[LiveTranscripts] Bootstrapping from REST API: ${platform}/${nativeId}`);
-      const segments = await vexaAPI.getTranscripts(platform, nativeId);
+      const segments = await kiokuAPI.getTranscripts(platform, nativeId);
       console.log(`[LiveTranscripts] Bootstrapped ${segments.length} segments from REST API`);
       
       // Bootstrap the transcript map (algorithm step 1)

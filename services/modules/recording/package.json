@@ -1,5 +1,5 @@
 {
-  "name": "@vexa/recording",
+  "name": "@kioku/recording",
   "version": "0.1.0",
   "description": "Recording brick — acquire (PulseAudio/MediaRecorder) + deliver (chunked upload) → recording.v1",
   "main": "dist/index.js",

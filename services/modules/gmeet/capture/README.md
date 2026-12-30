@@ -1,4 +1,4 @@
-# @vexa/gmeet-capture
+# @kioku/gmeet-capture
 
 Google Meet capture (browser context). Unlike the mixed lane (one mixed stream,
 names resolved downstream), gmeet exposes **per-participant audio channels** and

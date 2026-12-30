@@ -137,7 +137,7 @@ pub async fn follow(ctx: AppContext, target: String) -> Result<()> {
 
     let bots = client.list_bot_status().await?;
     let (platform, native_id) = resolve_bot_kill_target(&bots, &target)?;
-    let vexa_key = client.get_vexa_token().await?;
+    let kioku_key = client.get_kioku_token().await?;
     let gateway = crate::config::resolve_meetings_url(client.base_url())?;
     let url = format!("{gateway}/transcripts/{platform}/{native_id}");
 
@@ -152,7 +152,7 @@ pub async fn follow(ctx: AppContext, target: String) -> Result<()> {
     loop {
         let resp = http
             .get(&url)
-            .header("X-API-Key", &vexa_key)
+            .header("X-API-Key", &kioku_key)
             .timeout(std::time::Duration::from_secs(15))
             .send()
             .await;

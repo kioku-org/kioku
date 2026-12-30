@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import { getAuthCookieName } from "@/lib/auth-cookies";
 
 const getAdminConfig = () => {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
-  return { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY };
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
+  return { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY };
 };
 
 /**
@@ -16,10 +16,10 @@ const getAdminConfig = () => {
  * 2. user.data.webhook_deliveries  — test deliveries sent from the dashboard
  */
 export async function GET(request: NextRequest) {
-  const { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY } = getAdminConfig();
-  const VEXA_API_URL = process.env.VEXA_API_URL;
-  if (!VEXA_API_URL) {
-    return NextResponse.json({ error: "VEXA_API_URL is required" }, { status: 500 });
+  const { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY } = getAdminConfig();
+  const KIOKU_API_URL = process.env.KIOKU_API_URL;
+  if (!KIOKU_API_URL) {
+    return NextResponse.json({ error: "KIOKU_API_URL is required" }, { status: 500 });
   }
 
   const cookieStore = await cookies();
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const allDeliveries: Array<Record<string, unknown>> = [];
 
     // Source 1: Real meeting webhook deliveries from gateway
-    const meetingsRes = await fetch(`${VEXA_API_URL}/meetings`, {
+    const meetingsRes = await fetch(`${KIOKU_API_URL}/meetings`, {
       headers: { "X-API-Key": token },
       cache: "no-store",
     });
@@ -95,9 +95,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Source 2: Test webhook deliveries from user data
-    if (VEXA_ADMIN_API_KEY && userId) {
-      const userRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-        headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+    if (KIOKU_ADMIN_API_KEY && userId) {
+      const userRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+        headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
         cache: "no-store",
       });
       if (userRes.ok) {

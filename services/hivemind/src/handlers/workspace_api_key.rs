@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::errors::AppError;
 use crate::middleware::AuthContext;
 use crate::repos::auth::AuthRepo;
-use crate::repos::workspace_api_key::WorkspaceApiKeyRepo;
+use crate::repos::workspace_api_key::{WorkspaceApiKeyRecord, WorkspaceApiKeyRepo};
 use crate::types::{AuthSession, WorkspaceApiKeyCreate, WorkspaceApiKeyOut};
 use crate::AppState;
 
@@ -20,6 +20,9 @@ fn extract_api_key(headers: &HeaderMap) -> Result<&str, AppError> {
 /// Keys are minted as `kioku_<hex>`. Older `cmp_<hex>` keys (pre-rename) keep
 /// working — same bcrypt-hash lookup, just a shorter prefix.
 fn key_lookup_prefix(raw_key: &str) -> Result<&str, AppError> {
+    if !raw_key.is_ascii() {
+        return Err(AppError::Unauthorized("Invalid API key format".into()));
+    }
     if raw_key.starts_with("kioku_") {
         Ok(&raw_key[..raw_key.len().min(14)])
     } else if raw_key.starts_with("cmp_") {
@@ -34,21 +37,8 @@ pub async fn exchange_api_key(
     headers: HeaderMap,
 ) -> Result<Json<AuthSession>, AppError> {
     let raw_key = extract_api_key(&headers)?;
-    let key_prefix = key_lookup_prefix(raw_key)?;
-
+    let key_record = verify_api_key(&state, raw_key).await?;
     let key_repo = WorkspaceApiKeyRepo::new(state.db.clone());
-    let key_record = key_repo
-        .find_by_key_prefix(key_prefix)
-        .await?
-        .ok_or_else(|| AppError::Unauthorized("API key not found".into()))?;
-
-    let valid =
-        bcrypt::verify(raw_key, &key_record.key_hash).map_err(|e| AppError::Internal(e.into()))?;
-
-    if !valid {
-        return Err(AppError::Unauthorized("Invalid API key".into()));
-    }
-
     let now = crate::util::now_ms();
     let _ = key_repo.update_last_used(key_record.id, now).await;
 
@@ -58,7 +48,10 @@ pub async fn exchange_api_key(
         .await?
         .ok_or_else(|| AppError::Unauthorized("User not found".into()))?;
 
-    let memberships = auth_repo.list_memberships(key_record.user_id).await?;
+    let memberships = [crate::repos::auth::MembershipRecord {
+        workspace_id: key_record.workspace_id,
+        role: ctx.role.clone(),
+    }];
     let token = crate::repos::auth::create_token(
         &state.settings.jwt_secret,
         key_record.user_id,
@@ -167,6 +160,27 @@ pub async fn delete_api_key(
     let repo = WorkspaceApiKeyRepo::new(state.db.clone());
     repo.delete(key_id, auth.workspace_id).await?;
     Ok(Json(()))
+}
+
+pub(super) async fn verify_api_key(
+    state: &AppState,
+    raw_key: &str,
+) -> Result<WorkspaceApiKeyRecord, AppError> {
+    let prefix = key_lookup_prefix(raw_key)?;
+    let record = WorkspaceApiKeyRepo::new(state.db.clone())
+        .find_by_key_prefix(prefix)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Invalid API key".into()))?;
+    let raw = raw_key.to_owned();
+    let hash = record.key_hash.clone();
+    let valid = tokio::task::spawn_blocking(move || bcrypt::verify(raw, &hash))
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?
+        .map_err(|e| AppError::Internal(e.into()))?;
+    if !valid {
+        return Err(AppError::Unauthorized("Invalid API key".into()));
+    }
+    Ok(record)
 }
 
 #[cfg(test)]

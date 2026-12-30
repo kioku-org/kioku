@@ -10,8 +10,8 @@ const path = require('path');
 
 const HERE = __dirname;
 const APP_ROOT = path.resolve(HERE, '..');
-const REPO_ROOT = process.env.VEXA_REPO_ROOT
-  ? path.resolve(process.env.VEXA_REPO_ROOT)
+const REPO_ROOT = process.env.KIOKU_REPO_ROOT
+  ? path.resolve(process.env.KIOKU_REPO_ROOT)
   : path.resolve(APP_ROOT, '..', '..');
 const GENERATED = path.join(APP_ROOT, 'src', 'lib', 'release-version.generated.json');
 const STATIC_DIR = path.join(APP_ROOT, '.next', 'static');
@@ -39,8 +39,8 @@ function walk(dir) {
 function main() {
   const generated = JSON.parse(fs.readFileSync(GENERATED, 'utf-8'));
   const expected =
-    normalizeVersion(process.env.EXPECTED_VEXA_OSS_VERSION) ||
-    normalizeVersion(process.env.NEXT_PUBLIC_VEXA_OSS_VERSION) ||
+    normalizeVersion(process.env.EXPECTED_KIOKU_OSS_VERSION) ||
+    normalizeVersion(process.env.NEXT_PUBLIC_KIOKU_OSS_VERSION) ||
     readVersionFile();
 
   if (!expected) {

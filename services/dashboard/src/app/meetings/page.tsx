@@ -17,8 +17,8 @@ import {
 import { ErrorState } from "@/components/ui/error-state";
 import { useMeetingsStore } from "@/stores/meetings-store";
 import { useJoinModalStore } from "@/stores/join-modal-store";
-import type { Platform, MeetingStatus, Meeting } from "@/types/vexa";
-import { getDetailedStatus } from "@/types/vexa";
+import type { Platform, MeetingStatus, Meeting } from "@/types/meeting-api";
+import { getDetailedStatus } from "@/types/meeting-api";
 import { DocsLink } from "@/components/docs/docs-link";
 import { getWebappUrl } from "@/lib/docs/webapp-url";
 import { Input } from "@/components/ui/input";
@@ -115,7 +115,7 @@ export default function MeetingsPage() {
           body.workspaceGitBranch = git.branch || "main";
         }
       } catch {}
-      const response = await fetch(withBasePath("/api/vexa/bots"), {
+      const response = await fetch(withBasePath("/api/kioku/bots"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

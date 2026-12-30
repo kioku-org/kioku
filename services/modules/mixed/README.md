@@ -5,12 +5,12 @@ named **after Whisper** from time-windowed platform hints. No diarization /
 clustering.
 
 ```
-capture/core   @vexa/mixed-capture-core   mixed audio + webrtc hook ─┐
-capture/zoom   @vexa/zoom-capture          active-speaker hints       ├─ mixed-capture.v1 ─► pipeline
-capture/teams  @vexa/teams-capture         active-speaker hints       ┘                       @vexa/mixed-pipeline
-pipeline       @vexa/mixed-pipeline        segmenter(pyannote) + namer(hints) ─► transcript.v1
+capture/core   @kioku/mixed-capture-core   mixed audio + webrtc hook ─┐
+capture/zoom   @kioku/zoom-capture          active-speaker hints       ├─ mixed-capture.v1 ─► pipeline
+capture/teams  @kioku/teams-capture         active-speaker hints       ┘                       @kioku/mixed-pipeline
+pipeline       @kioku/mixed-pipeline        segmenter(pyannote) + namer(hints) ─► transcript.v1
 eval           agentic evaluation vehicle (YouTube fixture vs our pipeline)
 ```
 
-Shared engine: `@vexa/transcribe-buffer` (LocalAgreement-3) + `@vexa/transcribe-whisper`
-(stt.v1) + `@vexa/capture-codec` (wire). See each subfolder's README.
+Shared engine: `@kioku/transcribe-buffer` (LocalAgreement-3) + `@kioku/transcribe-whisper`
+(stt.v1) + `@kioku/capture-codec` (wire). See each subfolder's README.

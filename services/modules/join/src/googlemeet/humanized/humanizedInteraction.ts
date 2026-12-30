@@ -77,11 +77,11 @@ export class HumanizedInteractor {
     this.dpr = await page.evaluate(() => window.devicePixelRatio || 1);
 
     await page.evaluate(() => {
-      (window as any).__vexaLastMouse = null;
+      (window as any).__kiokuLastMouse = null;
       window.addEventListener(
         "mousemove",
         (e) => {
-          (window as any).__vexaLastMouse = { clientX: e.clientX, clientY: e.clientY };
+          (window as any).__kiokuLastMouse = { clientX: e.clientX, clientY: e.clientY };
         },
         { capture: true }
       );
@@ -104,7 +104,7 @@ export class HumanizedInteractor {
     for (const p of probes) {
       await this.x11.moveAbs(p.x, p.y);
       await sleep(120);
-      const ev = await page.evaluate(() => (window as any).__vexaLastMouse);
+      const ev = await page.evaluate(() => (window as any).__kiokuLastMouse);
       if (ev) samples.push({ sx: p.x, sy: p.y, cx: ev.clientX, cy: ev.clientY });
     }
 

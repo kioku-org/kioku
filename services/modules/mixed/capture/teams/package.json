@@ -1,7 +1,7 @@
 {
-  "name": "@vexa/teams-capture",
+  "name": "@kioku/teams-capture",
   "version": "0.1.0",
-  "description": "MS Teams capture (browser): voice-level-outline (blue-squares) active-speaker watcher (→ mixed-capture.v1 hints) + chat reader. Mixed audio from @vexa/mixed-capture-core; names resolve downstream.",
+  "description": "MS Teams capture (browser): voice-level-outline (blue-squares) active-speaker watcher (→ mixed-capture.v1 hints) + chat reader. Mixed audio from @kioku/mixed-capture-core; names resolve downstream.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

@@ -10,11 +10,11 @@ RUN apt-get update && apt-get install -y \
     build-essential cmake python3 libssl-dev qtbase5-dev \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app/vexa-bot
+WORKDIR /app/kioku-bot
 
-COPY services/vexa-bot/package*.json ./
-COPY services/vexa-bot/binding.gyp ./
-COPY services/vexa-bot/core/src/platforms/zoom/native/ ./core/src/platforms/zoom/native/
+COPY services/kioku-bot/package*.json ./
+COPY services/kioku-bot/binding.gyp ./
+COPY services/kioku-bot/core/src/platforms/zoom/native/ ./core/src/platforms/zoom/native/
 
 RUN npm install --ignore-scripts
 RUN npm run build:native || echo "[Build] Native addon build skipped (SDK not available)"
@@ -22,7 +22,7 @@ RUN npm run build:native || echo "[Build] Native addon build skipped (SDK not av
 # ─── Stage 2: Build TypeScript + Playwright ───────────────────────────────────
 FROM mcr.microsoft.com/playwright:v1.56.0-jammy AS ts-builder
 
-WORKDIR /app/vexa-bot
+WORKDIR /app/kioku-bot
 
 RUN apt-get update && apt-get install -y \
     xvfb ffmpeg x11-utils pulseaudio x11-xserver-utils fluxbox xdotool xclip \
@@ -31,27 +31,27 @@ RUN apt-get update && apt-get install -y \
 # Copy modules + core manifests together so that any module change invalidates
 # the npm install layer. Modules are built in dependency order before npm install
 # so file: references resolve to compiled packages.
-COPY services/modules/ /modules/
-COPY services/vexa-bot/core/package*.json ./core/
-COPY services/vexa-bot/core/tsconfig.json ./core/
-COPY services/vexa-bot/core/build-browser-utils.js ./core/
+COPY services/modules/ /app/modules/
+COPY services/kioku-bot/core/package*.json ./core/
+COPY services/kioku-bot/core/tsconfig.json ./core/
+COPY services/kioku-bot/core/build-browser-utils.js ./core/
 
-WORKDIR /app/vexa-bot/core
-# shared/* have no @vexa deps; pipeline modules depend on shared; rest are independent
-RUN --mount=type=cache,target=/root/.npm export PUPPETEER_SKIP_DOWNLOAD=true npm_config_audit=false && cd /modules/shared/whisper       && npm install --ignore-scripts && npm run build && \
-    cd /modules/shared/buffer        && npm install --ignore-scripts && npm run build && \
-    cd /modules/gmeet/capture        && npm install --ignore-scripts && npm run build && \
-    cd /modules/gmeet/pipeline       && npm install --ignore-scripts && npm run build && \
-    cd /modules/mixed/capture/zoom   && npm install --ignore-scripts && npm run build && \
-    cd /modules/mixed/capture/teams  && npm install --ignore-scripts && npm run build && \
-    cd /modules/mixed/pipeline       && npm install --ignore-scripts && npm run build && \
-    cd /modules/recording            && npm install --ignore-scripts && npm run build && \
-    cd /modules/join                 && npm install --ignore-scripts && npm run build && \
-    cd /modules/remote-browser       && npm install --ignore-scripts && npm run build && \
-    cd /modules/recorder             && npm install --ignore-scripts && npm run build && \
-    cd /app/vexa-bot/core            && npm install && npm install -g typescript
+WORKDIR /app/kioku-bot/core
+# shared/* have no @kioku deps; pipeline modules depend on shared; rest are independent
+RUN --mount=type=cache,target=/root/.npm export PUPPETEER_SKIP_DOWNLOAD=true npm_config_audit=false && cd /app/modules/shared/whisper       && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/shared/buffer        && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/gmeet/capture        && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/gmeet/pipeline       && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/mixed/capture/zoom   && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/mixed/capture/teams  && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/mixed/pipeline       && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/recording            && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/join                 && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/remote-browser       && npm install --ignore-scripts && npm run build && \
+    cd /app/modules/recorder             && npm install --ignore-scripts && npm run build && \
+    cd /app/kioku-bot/core            && npm install && npm install -g typescript
 
-COPY services/vexa-bot/core/src/ ./src/
+COPY services/kioku-bot/core/src/ ./src/
 
 RUN npm run build
 # chromium only — the bot never launches firefox/webkit (and the old msedge
@@ -68,19 +68,19 @@ RUN npx playwright install --with-deps chromium && \
 RUN for m in shared/whisper shared/buffer gmeet/capture gmeet/pipeline \
              mixed/capture/zoom mixed/capture/teams mixed/pipeline \
              recording join remote-browser recorder; do \
-      (cd /modules/$m && npm prune --omit=dev --ignore-scripts) || exit 1; \
+      (cd /app/modules/$m && npm prune --omit=dev --ignore-scripts) || exit 1; \
     done && npm prune --omit=dev --ignore-scripts
 # onnxruntime/@huggingface under core's node_modules are unreachable duplicates
 # (~660MB): only modules/mixed/pipeline imports them, and Node resolves the
-# @vexa/* symlinks to /modules/**, whose own node_modules carry their own copies.
+# @kioku/* symlinks to /app/modules/**, whose own node_modules carry their own copies.
 RUN rm -rf node_modules/onnxruntime-node node_modules/onnxruntime-web \
            node_modules/onnxruntime-common node_modules/@huggingface
 
 # Guest meetings need Chromium and the shared audio client only.
 FROM ts-builder AS cloud-bot
 ENV BOT_DEBUG_CDP=false DISPLAY=:99 KIOKU_GUEST_ONLY=true
-COPY --chmod=755 services/vexa-bot/core/entrypoint.sh /app/vexa-bot/entrypoint.sh
-ENTRYPOINT ["/app/vexa-bot/entrypoint.sh"]
+COPY --chmod=755 services/kioku-bot/core/entrypoint.sh /app/kioku-bot/entrypoint.sh
+ENTRYPOINT ["/app/kioku-bot/entrypoint.sh"]
 
 # ─── Stage 3: Build Rust transcription service (kiku, whisper.cpp CUDA) ───────
 # Needs the CUDA devel image for nvcc; GPU-less build hosts are fine (ggml
@@ -94,6 +94,8 @@ ENV PATH=/root/.cargo/bin:$PATH
 WORKDIR /build
 COPY services/Cargo.toml services/Cargo.lock ./
 COPY services/cli/crates cli/crates
+COPY services/crates crates
+COPY services/bins bins
 COPY services/api-gateway api-gateway
 COPY services/transcription transcription
 COPY services/mcp mcp
@@ -142,25 +144,25 @@ RUN npx --yes playwright@1.56.0 install-deps chromium
 # live at /ms-playwright — not /root/.cache. Map them to the runtime default.
 COPY --from=ts-builder /ms-playwright /root/.cache/ms-playwright
 
-RUN mkdir -p /app/vexa-bot/storage/screenshots /app/vexa-bot/storage/logs /app/vexa-bot/storage/temp \
-    && chmod -R 777 /app/vexa-bot/storage
+RUN mkdir -p /app/kioku-bot/storage/screenshots /app/kioku-bot/storage/logs /app/kioku-bot/storage/temp \
+    && chmod -R 777 /app/kioku-bot/storage
 
 # Copy bot artifacts from builders
-COPY --from=native-builder /app/vexa-bot/package*.json /app/vexa-bot/
-COPY --from=native-builder /app/vexa-bot/node_modules /app/vexa-bot/node_modules
-COPY --from=native-builder /app/vexa-bot/build /app/vexa-bot/build
-COPY --from=native-builder /app/vexa-bot/core/src/platforms/zoom/native/zoom_meeting_sdk /app/vexa-bot/core/src/platforms/zoom/native/zoom_meeting_sdk
+COPY --from=native-builder /app/kioku-bot/package*.json /app/kioku-bot/
+COPY --from=native-builder /app/kioku-bot/node_modules /app/kioku-bot/node_modules
+COPY --from=native-builder /app/kioku-bot/build /app/kioku-bot/build
+COPY --from=native-builder /app/kioku-bot/core/src/platforms/zoom/native/zoom_meeting_sdk /app/kioku-bot/core/src/platforms/zoom/native/zoom_meeting_sdk
 
-COPY --from=ts-builder /app/vexa-bot/core/package*.json /app/vexa-bot/core/
-COPY --from=ts-builder /app/vexa-bot/core/node_modules /app/vexa-bot/core/node_modules
-COPY --from=ts-builder /app/vexa-bot/core/dist /app/vexa-bot/core/dist
-# @vexa/* entries in node_modules are symlinks into /modules/ (file: deps).
+COPY --from=ts-builder /app/kioku-bot/core/package*.json /app/kioku-bot/core/
+COPY --from=ts-builder /app/kioku-bot/core/node_modules /app/kioku-bot/core/node_modules
+COPY --from=ts-builder /app/kioku-bot/core/dist /app/kioku-bot/core/dist
+# @kioku/* entries in node_modules are symlinks into /app/modules/ (file: deps).
 # Copy the built modules so the symlinks resolve at runtime.
-COPY --from=ts-builder /modules /modules
+COPY --from=ts-builder /app/modules /app/modules
 
-COPY services/vexa-bot/core/entrypoint.sh /app/vexa-bot/entrypoint.sh
-COPY services/vexa-bot/core/pool-wait.js /app/vexa-bot/core/pool-wait.js
-RUN chmod +x /app/vexa-bot/entrypoint.sh
+COPY services/kioku-bot/core/entrypoint.sh /app/kioku-bot/entrypoint.sh
+COPY services/kioku-bot/core/pool-wait.js /app/kioku-bot/core/pool-wait.js
+RUN chmod +x /app/kioku-bot/entrypoint.sh
 
 # cuBLAS + cudart for whisper.cpp CUDA, from NVIDIA's apt repo (apt installs to
 # the default linker path via the ld.so.conf entry below). cuDNN is gone with
@@ -183,6 +185,6 @@ COPY --from=transcription-builder /usr/local/cuda-12.3/lib64/stubs/libcuda.so /o
 COPY deployment/docker/entrypoint-stateless-runtime.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-WORKDIR /app/vexa-bot/core
+WORKDIR /app/kioku-bot/core
 
 ENTRYPOINT ["/entrypoint.sh"]

@@ -4,7 +4,7 @@
  *
  * Two backends, one auth-essential manifest:
  *   - S3   (syncBrowserDataFromS3 / syncBrowserDataToS3) — the production path,
- *          shells out to the `aws` CLI. Carved verbatim from vexa-bot/s3-sync.ts.
+ *          shells out to the `aws` CLI. Carved verbatim from kioku-bot/s3-sync.ts.
  *   - local (loadSessionLocal / saveSessionLocal) — fs copy to/from a named dir,
  *          for desktop/dev with no S3 creds.
  *

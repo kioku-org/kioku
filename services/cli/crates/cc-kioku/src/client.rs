@@ -214,20 +214,20 @@ impl KiokuClient {
         Self::expect_ok(resp).await
     }
 
-    /// The caller's Vexa gateway API key (X-API-Key), minted/resolved server-side.
+    /// The caller's Kioku gateway API key (X-API-Key), minted/resolved server-side.
     /// Used for endpoints only the gateway serves, e.g. live transcripts.
-    pub async fn get_vexa_token(&self) -> Result<String> {
+    pub async fn get_kioku_token(&self) -> Result<String> {
         let resp = self
-            .authed(self.client.get(self.url("/vexa/token")))
+            .authed(self.client.get(self.url("/kioku/token")))
             .send()
             .await
-            .context("vexa token request failed")?;
-        let body: serde_json::Value = Self::parse(resp, "invalid vexa token response").await?;
-        body.get("vexa_api_key")
+            .context("kioku token request failed")?;
+        let body: serde_json::Value = Self::parse(resp, "invalid kioku token response").await?;
+        body.get("kioku_api_key")
             .and_then(|v| v.as_str())
             .filter(|s| !s.is_empty())
             .map(str::to_string)
-            .ok_or_else(|| anyhow::anyhow!("no vexa api key available for this account"))
+            .ok_or_else(|| anyhow::anyhow!("no kioku api key available for this account"))
     }
 
     pub async fn whoami(&self) -> Result<AuthSession> {
@@ -415,7 +415,7 @@ impl KiokuClient {
     /// is auto-detected server-side from the URL).
     pub async fn join_meeting(&self, meeting_url: &str) -> Result<serde_json::Value> {
         let resp = self
-            .authed(self.client.post(self.url("/vexa/bots")))
+            .authed(self.client.post(self.url("/kioku/bots")))
             .json(&serde_json::json!({ "meeting_url": meeting_url }))
             .send()
             .await
@@ -425,7 +425,7 @@ impl KiokuClient {
 
     pub async fn list_bot_status(&self) -> Result<Vec<BotStatus>> {
         let resp = self
-            .authed(self.client.get(self.url("/vexa/bots/status")))
+            .authed(self.client.get(self.url("/kioku/bots/status")))
             .send()
             .await
             .context("list bot status failed")?;
@@ -438,7 +438,7 @@ impl KiokuClient {
         let resp = self
             .authed(
                 self.client
-                    .delete(self.url(&format!("/vexa/bots/{platform}/{native_meeting_id}"))),
+                    .delete(self.url(&format!("/kioku/bots/{platform}/{native_meeting_id}"))),
             )
             .send()
             .await

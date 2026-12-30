@@ -12,7 +12,7 @@ interface HealthStatus {
     githubOAuth: { configured: boolean; optional: boolean; error?: string };
     azureAdOAuth: { configured: boolean; optional: boolean; error?: string };
     adminApi: { configured: boolean; reachable: boolean; error?: string };
-    vexaApi: { configured: boolean; reachable: boolean; error?: string };
+    kiokuApi: { configured: boolean; reachable: boolean; error?: string };
   };
   missingConfig: string[];
 }
@@ -30,13 +30,13 @@ export async function GET() {
       githubOAuth: { configured: false, optional: true },
       azureAdOAuth: { configured: false, optional: true },
       adminApi: { configured: false, reachable: false },
-      vexaApi: { configured: false, reachable: false },
+      kiokuApi: { configured: false, reachable: false },
     },
     missingConfig: [],
   };
 
   const allowDirectLogin = ["1", "true", "yes"].includes(
-    (process.env.VEXA_ALLOW_DIRECT_LOGIN || "").toLowerCase()
+    (process.env.KIOKU_ALLOW_DIRECT_LOGIN || "").toLowerCase()
   );
 
   // Check Azure AD / Entra ID OAuth configuration (optional)
@@ -118,8 +118,8 @@ export async function GET() {
   }
 
   // Check Admin API configuration
-  const adminApiKey = process.env.VEXA_ADMIN_API_KEY;
-  const adminApiUrl = process.env.VEXA_ADMIN_API_URL;
+  const adminApiKey = process.env.KIOKU_ADMIN_API_KEY;
+  const adminApiUrl = process.env.KIOKU_ADMIN_API_URL;
 
   if (adminApiKey && adminApiKey !== "your_admin_api_key_here") {
     status.checks.adminApi.configured = true;
@@ -167,53 +167,53 @@ export async function GET() {
     }
   } else {
     status.checks.adminApi.error = "Admin API key not configured";
-    status.missingConfig.push("VEXA_ADMIN_API_KEY");
+    status.missingConfig.push("KIOKU_ADMIN_API_KEY");
   }
 
   // Check Kioku API configuration
-  const vexaApiUrl = process.env.VEXA_API_URL;
+  const kiokuApiUrl = process.env.KIOKU_API_URL;
 
-  if (vexaApiUrl) {
-    status.checks.vexaApi.configured = true;
+  if (kiokuApiUrl) {
+    status.checks.kiokuApi.configured = true;
 
     // Test Kioku API reachability - check root endpoint
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-      const response = await fetch(`${vexaApiUrl}/`, {
+      const response = await fetch(`${kiokuApiUrl}/`, {
         method: "GET",
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
       // Any response < 500 means server is reachable
-      status.checks.vexaApi.reachable = response.status < 500;
+      status.checks.kiokuApi.reachable = response.status < 500;
       if (response.status >= 500) {
-        status.checks.vexaApi.error = `Server error: ${response.status}`;
+        status.checks.kiokuApi.error = `Server error: ${response.status}`;
       }
     } catch (error) {
       const err = error as Error;
       if (err.name === "AbortError") {
-        status.checks.vexaApi.error = "Connection timeout";
+        status.checks.kiokuApi.error = "Connection timeout";
       } else {
-        status.checks.vexaApi.error = `Cannot reach API: ${err.message || "unknown error"}`;
+        status.checks.kiokuApi.error = `Cannot reach API: ${err.message || "unknown error"}`;
       }
     }
   } else {
-    status.checks.vexaApi.error = "Kioku API URL not configured";
-    status.missingConfig.push("VEXA_API_URL");
+    status.checks.kiokuApi.error = "Kioku API URL not configured";
+    status.missingConfig.push("KIOKU_API_URL");
   }
 
   // Determine overall status
   // Only Admin API is required. SMTP is optional (enables magic-link, otherwise direct login).
   const hasAdminApi = status.checks.adminApi.configured && status.checks.adminApi.reachable;
-  const hasVexaApi = status.checks.vexaApi.configured;
+  const hasKiokuApi = status.checks.kiokuApi.configured;
 
   if (!hasAdminApi) {
     // Admin API is required for authentication
     status.status = "error";
-  } else if (!hasVexaApi || !status.checks.vexaApi.reachable) {
+  } else if (!hasKiokuApi || !status.checks.kiokuApi.reachable) {
     // Kioku API is needed for full functionality but not login
     status.status = "degraded";
   }

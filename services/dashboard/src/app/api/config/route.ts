@@ -9,18 +9,18 @@ import { resolveBrowserApiUrl } from "@/lib/browser-api-url";
  * Also returns the user's auth token for WebSocket authentication.
  */
 export async function GET(request: NextRequest) {
-  const apiUrl = process.env.VEXA_API_URL;
+  const apiUrl = process.env.KIOKU_API_URL;
   if (!apiUrl) {
     return NextResponse.json(
-      { error: "VEXA_API_URL is required; dashboard runtime config has no API SSOT" },
+      { error: "KIOKU_API_URL is required; dashboard runtime config has no API SSOT" },
       { status: 500 }
     );
   }
   const decisionListenerUrl =
     process.env.NEXT_PUBLIC_DECISION_LISTENER_URL || "http://localhost:8765";
   const configuredPublicApiUrl =
-    process.env.VEXA_PUBLIC_API_URL ||
-    process.env.NEXT_PUBLIC_VEXA_API_URL ||
+    process.env.KIOKU_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_KIOKU_API_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
     "";
 
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   // Auth token for WebSocket: cookie first; self-hosted service token only when explicitly configured.
   const cookieStore = await cookies();
   const authToken = cookieStore.get(getAuthCookieName())?.value
-    || process.env.VEXA_API_KEY
+    || process.env.KIOKU_API_KEY
     || null;
 
   // Get default bot name from environment (optional)

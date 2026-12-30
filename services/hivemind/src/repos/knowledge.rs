@@ -13,59 +13,6 @@ impl KnowledgeRepo {
         Self { db }
     }
 
-    /// Create a new knowledge document record.
-    pub async fn create_document(
-        &self,
-        id: Uuid,
-        workspace_id: Uuid,
-        user_id: Uuid,
-        filename: &str,
-        content_type: &str,
-        file_size: i64,
-        status: &str,
-        now: i64,
-    ) -> Result<(), AppError> {
-        sqlx::query(
-            "INSERT INTO knowledge_documents (id, workspace_id, user_id, filename, content_type, file_size, status, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-        )
-        .bind(id)
-        .bind(workspace_id)
-        .bind(user_id)
-        .bind(filename)
-        .bind(content_type)
-        .bind(file_size)
-        .bind(status)
-        .bind(now)
-        .bind(now)
-        .execute(&self.db)
-        .await
-        .map_err(AppError::from)?;
-
-        Ok(())
-    }
-
-    /// Update document status and chunk count after processing.
-    pub async fn update_document_status(
-        &self,
-        id: Uuid,
-        status: &str,
-        chunk_count: i32,
-        now: i64,
-    ) -> Result<(), AppError> {
-        sqlx::query(
-            "UPDATE knowledge_documents SET status = $1, chunk_count = $2, updated_at = $3 WHERE id = $4",
-        )
-        .bind(status)
-        .bind(chunk_count)
-        .bind(now)
-        .bind(id)
-        .execute(&self.db)
-        .await
-        .map_err(AppError::from)?;
-
-        Ok(())
-    }
-
     /// Get a single document by ID, scoped to workspace.
     pub async fn get_document(
         &self,

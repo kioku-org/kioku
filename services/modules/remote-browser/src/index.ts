@@ -1,5 +1,5 @@
 /**
- * @vexa/remote-browser — the browser-as-container + session-persistence brick.
+ * @kioku/remote-browser — the browser-as-container + session-persistence brick.
  *
  * One concern: a VNC/CDP-attachable *persistent* browser whose login session
  * (cookies / localStorage / Login Data) is saved and retrievable — so the join
@@ -10,7 +10,7 @@
  *   2. launchPersistentBrowser({dataDir}) + validateLoggedIn() — restore + confirm.
  *
  * Backends: S3 (syncBrowserData{To,From}S3 — production) or local (save/loadSessionLocal).
- * Carved from vexa-bot/core/src/{s3-sync.ts, browser-session.ts, constans.ts}; the bot
+ * Carved from kioku-bot/core/src/{s3-sync.ts, browser-session.ts, constans.ts}; the bot
  * now imports these instead of re-declaring them (one-way rule: services import bricks).
  */
 

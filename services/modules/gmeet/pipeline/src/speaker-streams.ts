@@ -1,6 +1,6 @@
 import { log } from './log';
 import { isHallucination } from './hallucination-filter';
-import { longestCommonWordPrefix } from '@vexa/transcribe-buffer';
+import { longestCommonWordPrefix } from '@kioku/transcribe-buffer';
 
 /**
  * Per-speaker audio buffer with offset-based sliding window.

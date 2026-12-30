@@ -1,5 +1,5 @@
 {
-  "name": "@vexa/transcribe-whisper",
+  "name": "@kioku/transcribe-whisper",
   "version": "0.1.0",
   "description": "Shared stt.v1 egress — PCM window → hosted Whisper segments, with the low-confidence STT filter.",
   "main": "dist/index.js",

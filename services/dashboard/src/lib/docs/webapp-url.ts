@@ -1,5 +1,5 @@
 /**
- * Get the webapp URL (vexa.ai marketing + billing/account).
+ * Get the webapp URL (kioku.chat marketing + billing/account).
  * Used for "Account & Billing" links etc.
  */
 export function getWebappUrl(): string {
@@ -8,9 +8,9 @@ export function getWebappUrl(): string {
 
 /**
  * Get the full URL for a docs path on the docs site (Mintlify at
- * docs.vexa.ai). Previously this was wrongly rooted at webapp host;
+ * docs.kioku.chat). Previously this was wrongly rooted at webapp host;
  * fixed 2026-05-01 — `API Docs` in the sidebar pointed at
- * webapp.vexa.ai which is not a docs site.
+ * webapp.kioku.chat which is not a docs site.
  */
 export function getDocsUrl(path: string): string {
   const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL || "https://docs.kioku.chat";

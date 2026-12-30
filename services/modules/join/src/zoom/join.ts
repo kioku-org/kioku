@@ -98,7 +98,7 @@ export async function joinZoomMeeting(
   if (!page) throw new Error('[Zoom Web] Page is required for web-based Zoom join');
 
   // Authenticated mode: the caller hands in a persistent context already signed in to
-  // Zoom (see @vexa/remote-browser). The signed-in web client uses the account identity
+  // Zoom (see @kioku/remote-browser). The signed-in web client uses the account identity
   // instead of a guest name, so we skip the guest name-entry flow below. THE EXPERIMENT:
   // does being a real signed-in user clear the "sign in to join / automated bots aren't
   // allowed / use Zoom RTMS" wall that blocks anonymous web joins?

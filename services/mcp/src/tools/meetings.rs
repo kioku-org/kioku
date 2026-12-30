@@ -1,5 +1,5 @@
 use crate::app::KiokuMcpService;
-use crate::auth::resolve_vexa_key;
+use crate::auth::resolve_kioku_key;
 use crate::error::{error_result, text_result, to_result};
 use crate::tools::parser::parse_meeting_url;
 use crate::tools::{parse_args, rewrite_download_url};
@@ -108,7 +108,7 @@ pub(crate) async fn dispatch(
     match name {
         "request_meeting_bot" => {
             let p: RequestMeetingBotArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let mut payload = p.rest;
             if let Some(Value::String(url)) = payload.remove("meeting_url") {
                 match parse_meeting_url(&url) {
@@ -129,11 +129,11 @@ pub(crate) async fn dispatch(
                 }
             }
             match svc
-                .vexa
+                .kioku
                 .http_request(
                     reqwest::Method::POST,
                     "/bots",
-                    &vexa_key,
+                    &kioku_key,
                     Some(Value::Object(payload.clone())),
                     &[],
                 )
@@ -144,7 +144,7 @@ pub(crate) async fn dispatch(
                 )),
                 // Idempotency case, matching main.py: a 409 means the meeting already
                 // exists for this key — look it up and return it as a soft success
-                // instead of surfacing a hard tool error, since `vexa.meeting_prep`
+                // instead of surfacing a hard tool error, since `kioku.meeting_prep`
                 // documents `request_meeting_bot` as idempotent.
                 Err(e) if e.starts_with("HTTP 409") => {
                     let platform = payload
@@ -156,8 +156,8 @@ pub(crate) async fn dispatch(
                         .and_then(Value::as_str)
                         .map(str::to_string);
                     let meetings = svc
-                        .vexa
-                        .http_request(reqwest::Method::GET, "/meetings", &vexa_key, None, &[])
+                        .kioku
+                        .http_request(reqwest::Method::GET, "/meetings", &kioku_key, None, &[])
                         .await
                         .ok();
                     let found = match (&meetings, &platform, &native_id) {
@@ -184,21 +184,21 @@ pub(crate) async fn dispatch(
         }
         "get_meeting_transcript" => {
             let p: MeetingPlatformIdArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/transcripts/{}/{}", p.meeting_platform, p.meeting_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::GET, &path, &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::GET, &path, &kioku_key, None, &[])
                     .await,
             ))
         }
         "get_meeting_bundle" => {
             let p: MeetingBundleArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/transcripts/{}/{}", p.meeting_platform, p.meeting_id);
             let mut result = match svc
-                .vexa
-                .http_request(reqwest::Method::GET, &path, &vexa_key, None, &[])
+                .kioku
+                .http_request(reqwest::Method::GET, &path, &kioku_key, None, &[])
                 .await
             {
                 Ok(v) => v,
@@ -228,8 +228,14 @@ pub(crate) async fn dispatch(
                                 };
                                 let path = format!("/recordings/{rid}/media/{mf_id}/download");
                                 let outcome = match svc
-                                    .vexa
-                                    .http_request(reqwest::Method::GET, &path, &vexa_key, None, &[])
+                                    .kioku
+                                    .http_request(
+                                        reqwest::Method::GET,
+                                        &path,
+                                        &kioku_key,
+                                        None,
+                                        &[],
+                                    )
                                     .await
                                 {
                                     Ok(mut dl) => {
@@ -254,8 +260,8 @@ pub(crate) async fn dispatch(
                 let share_path =
                     format!("/transcripts/{}/{}/share", p.meeting_platform, p.meeting_id);
                 match svc
-                    .vexa
-                    .http_request(reqwest::Method::POST, &share_path, &vexa_key, None, &query)
+                    .kioku
+                    .http_request(reqwest::Method::POST, &share_path, &kioku_key, None, &query)
                     .await
                 {
                     Ok(share) => {
@@ -276,7 +282,7 @@ pub(crate) async fn dispatch(
         }
         "create_transcript_share_link" => {
             let p: ShareLinkArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let mut query = vec![];
             if let Some(id) = p.meeting_db_id {
                 query.push(("meeting_id", id.to_string()));
@@ -286,29 +292,29 @@ pub(crate) async fn dispatch(
             }
             let path = format!("/transcripts/{}/{}/share", p.meeting_platform, p.meeting_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::POST, &path, &vexa_key, None, &query)
+                svc.kioku
+                    .http_request(reqwest::Method::POST, &path, &kioku_key, None, &query)
                     .await,
             ))
         }
         "get_bot_status" => {
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::GET, "/bots/status", &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::GET, "/bots/status", &kioku_key, None, &[])
                     .await,
             ))
         }
         "update_bot_config" => {
             let p: UpdateBotConfigArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/bots/{}/{}/config", p.meeting_platform, p.meeting_id);
             Ok(to_result(
-                svc.vexa
+                svc.kioku
                     .http_request(
                         reqwest::Method::PUT,
                         &path,
-                        &vexa_key,
+                        &kioku_key,
                         Some(Value::Object(p.rest)),
                         &[],
                     )
@@ -317,17 +323,17 @@ pub(crate) async fn dispatch(
         }
         "stop_bot" => {
             let p: MeetingPlatformIdArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/bots/{}/{}", p.meeting_platform, p.meeting_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::DELETE, &path, &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::DELETE, &path, &kioku_key, None, &[])
                     .await,
             ))
         }
         "list_meetings" => {
             let p: ListMeetingsArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let mut query = vec![
                 ("limit", p.limit.to_string()),
                 ("offset", p.offset.to_string()),
@@ -339,29 +345,35 @@ pub(crate) async fn dispatch(
                 query.push(("platform", pl.clone()));
             }
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::GET, "/meetings", &vexa_key, None, &query)
+                svc.kioku
+                    .http_request(reqwest::Method::GET, "/meetings", &kioku_key, None, &query)
                     .await,
             ))
         }
         "update_meeting_data" => {
             let p: UpdateMeetingDataArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/meetings/{}/{}", p.meeting_platform, p.meeting_id);
             let payload = json!({"data": p.rest});
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::PATCH, &path, &vexa_key, Some(payload), &[])
+                svc.kioku
+                    .http_request(
+                        reqwest::Method::PATCH,
+                        &path,
+                        &kioku_key,
+                        Some(payload),
+                        &[],
+                    )
                     .await,
             ))
         }
         "delete_meeting" => {
             let p: MeetingPlatformIdArgs = parse_args(args)?;
-            let vexa_key = resolve_vexa_key(&svc.http, &svc.config.hivemind_api_url, token).await;
+            let kioku_key = resolve_kioku_key(&svc.http, &svc.config.hivemind_api_url, token).await;
             let path = format!("/meetings/{}/{}", p.meeting_platform, p.meeting_id);
             Ok(to_result(
-                svc.vexa
-                    .http_request(reqwest::Method::DELETE, &path, &vexa_key, None, &[])
+                svc.kioku
+                    .http_request(reqwest::Method::DELETE, &path, &kioku_key, None, &[])
                     .await,
             ))
         }

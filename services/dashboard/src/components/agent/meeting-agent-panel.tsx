@@ -122,7 +122,7 @@ export function MeetingAgentPanel({ meetingId, platform }: MeetingAgentPanelProp
     setInput("");
 
     // Prepend meeting context so the agent knows which meeting to help with
-    const contextPrefix = `[Meeting context: ${platform} meeting ${meetingId}. Use \`vexa meeting transcript ${meetingId}\` to read the transcript.]\n\n`;
+    const contextPrefix = `[Meeting context: ${platform} meeting ${meetingId}. Use \`kioku meeting transcript ${meetingId}\` to read the transcript.]\n\n`;
     const fullMsg = contextPrefix + rawMsg;
 
     addMessage({

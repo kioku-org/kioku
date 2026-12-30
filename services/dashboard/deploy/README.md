@@ -53,17 +53,17 @@ docker compose up -d
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `VEXA_API_URL` | Internal API URL (Docker network) | `http://vexa-api-gateway:8000` |
-| `VEXA_ADMIN_API_KEY` | Admin API key for user management | `your_admin_api_key_here` |
+| `KIOKU_API_URL` | Internal API URL (Docker network) | `http://kioku-api-gateway:8000` |
+| `KIOKU_ADMIN_API_KEY` | Admin API key for user management | `your_admin_api_key_here` |
 
 ### Optional
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `VEXA_PUBLIC_API_URL` | Public API URL for browser connections | `https://api.kioku.chat` |
+| `KIOKU_PUBLIC_API_URL` | Public API URL for browser connections | `https://api.kioku.chat` |
 | `NEXTAUTH_URL` | NextAuth URL (must match dashboard URL) | `https://dashboard.kioku.chat` |
 | `NEXT_PUBLIC_APP_URL` | Public app URL for client-side redirects | `https://dashboard.kioku.chat` |
-| `VEXA_ALLOW_DIRECT_LOGIN` | Allow direct email login | `true` |
+| `KIOKU_ALLOW_DIRECT_LOGIN` | Allow direct email login | `true` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | - |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | - |
 | `SMTP_HOST` | SMTP server for magic links | - |
@@ -102,10 +102,10 @@ After deployment, verify the following:
 
 ### Common Issues
 
-1. **"VEXA_API_URL is required"**: Ensure `VEXA_API_URL` is set in `.env`
-2. **CORS errors**: Verify `VEXA_PUBLIC_API_URL` is correct and the API gateway allows the dashboard origin
+1. **"KIOKU_API_URL is required"**: Ensure `KIOKU_API_URL` is set in `.env`
+2. **CORS errors**: Verify `KIOKU_PUBLIC_API_URL` is correct and the API gateway allows the dashboard origin
 3. **WebSocket failures**: Check that the API gateway supports WebSocket upgrade on `/ws`
-4. **Authentication failures**: Verify `VEXA_ADMIN_API_KEY` matches the admin API configuration
+4. **Authentication failures**: Verify `KIOKU_ADMIN_API_KEY` matches the admin API configuration
 
 ### Logs
 

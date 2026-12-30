@@ -2,6 +2,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::errors::AppError;
+use crate::services::knowledge::{KnowledgeService, Source};
 use crate::types::MeetingOut;
 
 pub struct MeetingRepo {
@@ -13,11 +14,11 @@ impl MeetingRepo {
         Self { db }
     }
 
-    /// Insert a meeting, idempotently for vexa-linked ones: post-meeting
+    /// Insert a meeting, idempotently for kioku-linked ones: post-meeting
     /// ingestion in meeting-api can fire more than once per meeting, so a
-    /// second ingest with the same (workspace, vexa_meeting_id) returns the
+    /// second ingest with the same (workspace, kioku_meeting_id) returns the
     /// existing row with `created == false` instead of inserting a duplicate.
-    /// Backed by the partial unique index from migration 010.
+    /// Backed by the partial unique index from migration 013.
     pub async fn create(
         &self,
         workspace_id: Uuid,
@@ -27,16 +28,17 @@ impl MeetingRepo {
         let id = Uuid::new_v4();
         let participants_json =
             serde_json::to_value(&req.participants).map_err(|e| AppError::Internal(e.into()))?;
-        let vexa_meeting_id = req.vexa_meeting_id;
-        let vexa_platform = req.vexa_platform.clone();
-        let vexa_native_meeting_id = req.vexa_native_meeting_id.clone();
+        let kioku_meeting_id = req.kioku_meeting_id;
+        let kioku_platform = req.kioku_platform.clone();
+        let kioku_native_meeting_id = req.kioku_native_meeting_id.clone();
 
+        let mut tx = self.db.begin().await?;
         let inserted = sqlx::query(
             r#"
             INSERT INTO meetings (id, workspace_id, title, date, duration_seconds, participants, summary, created_at,
-                                  vexa_meeting_id, vexa_platform, vexa_native_meeting_id)
+                                  kioku_meeting_id, kioku_platform, kioku_native_meeting_id)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-            ON CONFLICT (workspace_id, vexa_meeting_id) WHERE vexa_meeting_id IS NOT NULL DO NOTHING
+            ON CONFLICT (workspace_id, kioku_meeting_id) WHERE kioku_meeting_id IS NOT NULL DO NOTHING
             "#,
         )
         .bind(id)
@@ -47,10 +49,10 @@ impl MeetingRepo {
         .bind(&participants_json)
         .bind(Option::<String>::None)
         .bind(now)
-        .bind(vexa_meeting_id)
-        .bind(&vexa_platform)
-        .bind(&vexa_native_meeting_id)
-        .execute(&self.db)
+        .bind(kioku_meeting_id)
+        .bind(&kioku_platform)
+        .bind(&kioku_native_meeting_id)
+        .execute(&mut *tx)
         .await
         .map_err(AppError::from)?
         .rows_affected();
@@ -58,17 +60,21 @@ impl MeetingRepo {
         if inserted == 0 {
             let existing = sqlx::query(
                 r#"SELECT id, workspace_id, title, date, duration_seconds, participants, summary, created_at,
-                          vexa_meeting_id, vexa_platform, vexa_native_meeting_id
-                   FROM meetings WHERE workspace_id = $1 AND vexa_meeting_id = $2"#,
+                          kioku_meeting_id, kioku_platform, kioku_native_meeting_id
+                   FROM meetings WHERE workspace_id = $1 AND kioku_meeting_id = $2"#,
             )
             .bind(workspace_id)
-            .bind(vexa_meeting_id)
-            .fetch_one(&self.db)
+            .bind(kioku_meeting_id)
+            .fetch_one(&mut *tx)
             .await
             .map_err(AppError::from)?;
+            tx.commit().await?;
             return Ok((row_to_meeting_out(existing), false));
         }
 
+        let docs = KnowledgeService::chunk_transcript(&req.transcript, id, req.date);
+        KnowledgeService::persist(&mut tx, Source::Meeting(id), &docs, now).await?;
+        tx.commit().await?;
         Ok((
             MeetingOut {
                 id,
@@ -79,9 +85,12 @@ impl MeetingRepo {
                 participants: participants_json,
                 summary: None,
                 created_at: now,
-                vexa_meeting_id,
-                vexa_platform,
-                vexa_native_meeting_id,
+                vexa_meeting_id: kioku_meeting_id,
+                vexa_platform: kioku_platform.clone(),
+                vexa_native_meeting_id: kioku_native_meeting_id.clone(),
+                kioku_meeting_id,
+                kioku_platform,
+                kioku_native_meeting_id,
             },
             true,
         ))
@@ -90,7 +99,7 @@ impl MeetingRepo {
     pub async fn list(&self, workspace_id: Uuid) -> Result<Vec<MeetingOut>, AppError> {
         let rows = sqlx::query(
             r#"SELECT id, workspace_id, title, date, duration_seconds, participants, summary, created_at,
-                      vexa_meeting_id, vexa_platform, vexa_native_meeting_id
+                      kioku_meeting_id, kioku_platform, kioku_native_meeting_id
                FROM meetings WHERE workspace_id = $1 ORDER BY date DESC"#,
         )
         .bind(workspace_id)
@@ -104,7 +113,7 @@ impl MeetingRepo {
     pub async fn get(&self, id: Uuid, workspace_id: Uuid) -> Result<Option<MeetingOut>, AppError> {
         let row = sqlx::query(
             r#"SELECT id, workspace_id, title, date, duration_seconds, participants, summary, created_at,
-                      vexa_meeting_id, vexa_platform, vexa_native_meeting_id
+                      kioku_meeting_id, kioku_platform, kioku_native_meeting_id
                FROM meetings WHERE id = $1 AND workspace_id = $2"#,
         )
         .bind(id)
@@ -128,8 +137,11 @@ pub fn row_to_meeting_out(row: sqlx::postgres::PgRow) -> MeetingOut {
         participants: row.get("participants"),
         summary: row.get("summary"),
         created_at: row.get("created_at"),
-        vexa_meeting_id: row.get("vexa_meeting_id"),
-        vexa_platform: row.get("vexa_platform"),
-        vexa_native_meeting_id: row.get("vexa_native_meeting_id"),
+        vexa_meeting_id: row.get("kioku_meeting_id"),
+        vexa_platform: row.get("kioku_platform"),
+        vexa_native_meeting_id: row.get("kioku_native_meeting_id"),
+        kioku_meeting_id: row.get("kioku_meeting_id"),
+        kioku_platform: row.get("kioku_platform"),
+        kioku_native_meeting_id: row.get("kioku_native_meeting_id"),
     }
 }

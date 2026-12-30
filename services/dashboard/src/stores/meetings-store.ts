@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { Meeting, TranscriptSegment, Platform, MeetingStatus, RecordingData, ChatMessage } from "@/types/vexa";
-import { VexaAPIError, vexaAPI } from "@/lib/api";
+import type { Meeting, TranscriptSegment, Platform, MeetingStatus, RecordingData, ChatMessage } from "@/types/meeting-api";
+import { KiokuAPIError, kiokuAPI } from "@/lib/api";
 import {
   type TranscriptManager,
   createTranscriptManager,
@@ -144,7 +144,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
     set({ isLoadingMeetings: true, error: null, _filters: activeFilters, _offset: 0 });
     try {
       const PAGE = 50;
-      const result = await vexaAPI.getMeetings({ limit: PAGE, offset: 0, ...activeFilters });
+      const result = await kiokuAPI.getMeetings({ limit: PAGE, offset: 0, ...activeFilters });
       const meetings = result.meetings.filter((m) => !isHiddenDeletedMeeting(m));
       meetings.sort((a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -161,7 +161,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
         _offset: PAGE,
       });
     } catch (error) {
-      if (error instanceof VexaAPIError && error.status === 402) {
+      if (error instanceof KiokuAPIError && error.status === 402) {
         set({
           subscriptionRequired: true,
           isLoadingMeetings: false,
@@ -184,7 +184,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
     try {
       const PAGE = 50;
       // #304: use the explicit _offset cursor, NOT meetings.length.
-      const result = await vexaAPI.getMeetings({ limit: PAGE, offset: _offset, ..._filters });
+      const result = await kiokuAPI.getMeetings({ limit: PAGE, offset: _offset, ..._filters });
       const newMeetings = result.meetings.filter((m) => !isHiddenDeletedMeeting(m));
       // #304 belt-and-suspenders: dedupe by meeting.id. Defends against
       // any future filter / WebSocket-update race where the same meeting
@@ -220,9 +220,9 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
     try {
       let meeting: Meeting;
       try {
-        meeting = await vexaAPI.getMeeting(id);
+        meeting = await kiokuAPI.getMeeting(id);
       } catch (e) {
-        if (e instanceof VexaAPIError && e.status === 404) {
+        if (e instanceof KiokuAPIError && e.status === 404) {
           set({ error: `Meeting with ID ${id} not found`, isLoadingMeeting: false });
           return;
         }
@@ -240,7 +240,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
         isLoadingMeeting: false,
       });
     } catch (error) {
-      if (error instanceof VexaAPIError && error.status === 402) {
+      if (error instanceof KiokuAPIError && error.status === 402) {
         set({ subscriptionRequired: true, isLoadingMeeting: false, error: null });
         return;
       }
@@ -254,7 +254,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
   // Silently refresh meeting data (for polling without UI flicker)
   refreshMeeting: async (id: string) => {
     try {
-      const meeting = await vexaAPI.getMeeting(id);
+      const meeting = await kiokuAPI.getMeeting(id);
       if (meeting) {
         const { currentMeeting, meetings } = get();
         const currentRecordingSignature = recordingsStateSignature(currentMeeting);
@@ -286,7 +286,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
       set({ isLoadingTranscripts: true, error: null });
     }
     try {
-      const result = await vexaAPI.getMeetingWithTranscripts(platform, nativeId, meetingId);
+      const result = await kiokuAPI.getMeetingWithTranscripts(platform, nativeId, meetingId);
       // Reuse the same canonical pipeline as WS/bootstraps:
       // - filter invalid
       // - sort by absolute_start_time
@@ -299,7 +299,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
         set({ isLoadingTranscripts: false });
       }
     } catch (error) {
-      if (error instanceof VexaAPIError && error.status === 402) {
+      if (error instanceof KiokuAPIError && error.status === 402) {
         set({ subscriptionRequired: true, ...(silent ? {} : { isLoadingTranscripts: false, error: null }) });
         return;
       }
@@ -318,7 +318,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
   updateMeetingData: async (platform: Platform, nativeId: string, data: MeetingDataUpdate) => {
     set({ isUpdatingMeeting: true });
     try {
-      const updatedMeeting = await vexaAPI.updateMeetingData(platform, nativeId, data);
+      const updatedMeeting = await kiokuAPI.updateMeetingData(platform, nativeId, data);
 
       // Update current meeting if it matches
       const { currentMeeting, meetings } = get();
@@ -341,7 +341,7 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
   },
 
   deleteMeeting: async (platform: Platform, nativeId: string, meetingId?: string) => {
-    await vexaAPI.deleteMeeting(platform, nativeId);
+    await kiokuAPI.deleteMeeting(platform, nativeId);
 
     const targetId = meetingId ? String(meetingId) : null;
     const { meetings, currentMeeting } = get();
@@ -449,10 +449,10 @@ export const useMeetingsStore = create<MeetingsState>((set, get) => ({
     }
 
     try {
-      const result = await vexaAPI.getChatMessages(platform, nativeId);
+      const result = await kiokuAPI.getChatMessages(platform, nativeId);
       set({ chatMessages: result.messages });
     } catch (error) {
-      if (error instanceof VexaAPIError && error.status === 404) {
+      if (error instanceof KiokuAPIError && error.status === 404) {
         // Backward compatibility: older backends do not expose this endpoint.
         const isMissingRoute = error.message === "Not Found";
         if (isMissingRoute) {

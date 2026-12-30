@@ -1,6 +1,6 @@
 use crate::app::KiokuMcpService;
 use crate::clients::hivemind::HivemindClient;
-use crate::clients::vexa::VexaClient;
+use crate::clients::kioku::KiokuClient;
 use crate::config::Config;
 use axum::Router;
 use rmcp::transport::streamable_http_server::{
@@ -23,7 +23,7 @@ pub fn mcp_routes(http: reqwest::Client, config: Arc<Config>) -> Router {
         .with_cancellation_token(ct);
 
     let hivemind = HivemindClient::new(http.clone(), config.hivemind_api_url.clone());
-    let vexa = VexaClient::new(http.clone(), config.kioku_api_url.clone());
+    let kioku = KiokuClient::new(http.clone(), config.kioku_api_url.clone());
 
     let service: McpService = StreamableHttpService::new(
         move || {
@@ -31,7 +31,7 @@ pub fn mcp_routes(http: reqwest::Client, config: Arc<Config>) -> Router {
                 http: http.clone(),
                 config: config.clone(),
                 hivemind: hivemind.clone(),
-                vexa: vexa.clone(),
+                kioku: kioku.clone(),
             })
         },
         session_manager,

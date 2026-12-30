@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "crypto";
-import { findUserByEmail } from "@/lib/vexa-admin-api";
+import { findUserByEmail } from "@/lib/kioku-admin-api";
 
 type ZoomOAuthStatePayload = {
   userId: string;
@@ -19,7 +19,7 @@ function getStateSecret(): string {
   return (
     process.env.ZOOM_OAUTH_STATE_SECRET ||
     process.env.NEXTAUTH_SECRET ||
-    process.env.VEXA_ADMIN_API_KEY ||
+    process.env.KIOKU_ADMIN_API_KEY ||
     ""
   );
 }

@@ -94,7 +94,9 @@ impl Config {
             internal_api_secret: env::var("INTERNAL_API_SECRET").unwrap_or_default(),
             cors_origins,
             vnc_host_override: env::var("VNC_HOST").ok(),
-            is_production: env::var("VEXA_ENV").unwrap_or_else(|_| "development".to_string())
+            is_production: env::var("KIOKU_ENV")
+                .or_else(|_| env::var("VEXA_ENV"))
+                .unwrap_or_else(|_| "development".to_string())
                 == "production",
         })
     }

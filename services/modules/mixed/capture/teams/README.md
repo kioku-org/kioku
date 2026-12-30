@@ -1,7 +1,7 @@
-# @vexa/teams-capture
+# @kioku/teams-capture
 
 MS Teams' contribution to the **mixed lane**. Teams delivers one mixed audio
-stream (captured by `@vexa/mixed-capture-core`); this module provides the **WHO**
+stream (captured by `@kioku/mixed-capture-core`); this module provides the **WHO**
 signal:
 
 - `createTeamsSpeakers` — watches Teams' voice-level "blue-square" outline to

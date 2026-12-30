@@ -10,7 +10,7 @@ export type CalendarCliState = {
 };
 
 function stateSecret(): string {
-  return process.env.NEXTAUTH_SECRET || process.env.VEXA_ADMIN_API_KEY || "";
+  return process.env.NEXTAUTH_SECRET || process.env.KIOKU_ADMIN_API_KEY || "";
 }
 
 /// Signs the CLI's loopback port + its own CSRF state so they survive the

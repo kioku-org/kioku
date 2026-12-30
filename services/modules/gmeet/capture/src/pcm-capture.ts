@@ -20,7 +20,7 @@ const BLOCK = 4096;
 // needing web_accessible_resources. Buffers 128-sample render quanta up to BLOCK,
 // then posts a fresh Float32Array (structured-cloned to the main thread).
 const WORKLET_SRC = `
-class VexaPcmCapture extends AudioWorkletProcessor {
+class KiokuPcmCapture extends AudioWorkletProcessor {
   constructor() { super(); this._buf = new Float32Array(${BLOCK}); this._n = 0; }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];
@@ -32,7 +32,7 @@ class VexaPcmCapture extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('vexa-pcm-capture', VexaPcmCapture);
+registerProcessor('kioku-pcm-capture', KiokuPcmCapture);
 `;
 
 // The processor name can only be registered ONCE per AudioContext — track which
@@ -55,7 +55,7 @@ export async function createPcmCaptureNode(
     moduled.add(ctx);
   }
   // Force mono downmix (the old ScriptProcessor used 1 input channel).
-  const node = new AudioWorkletNode(ctx, 'vexa-pcm-capture', {
+  const node = new AudioWorkletNode(ctx, 'kioku-pcm-capture', {
     numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
     channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers',
   });

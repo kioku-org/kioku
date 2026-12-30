@@ -87,7 +87,7 @@ export function resolveBrowserApiUrl({
     // environments only expose the dashboard's published port, so pointing the
     // browser directly at the gateway port breaks WS + cross-origin REST.
     // Prefer same-origin (empty publicApiUrl) so the browser uses the
-    // dashboard's own /ws + /api/vexa/* rewrites — which already proxy to the
+    // dashboard's own /ws + /api/kioku/* rewrites — which already proxy to the
     // gateway service-internal URL. Curl-from-host can still reach the
     // gateway port directly; this only affects what the browser is told.
     return { apiUrl: "", publicApiUrl: "" };

@@ -1,4 +1,4 @@
-# @vexa/mixed-pipeline
+# @kioku/mixed-pipeline
 
 The **mixed lane** pipeline — for any single mixed audio stream (Zoom, Teams,
 arbitrary tab). One stream in, named transcript segments out.
@@ -7,8 +7,8 @@ arbitrary tab). One stream in, named transcript segments out.
 mixed-capture.v1 (audio + hints)
    └─ ChunkedTranscriber
         ├─ PyannoteSegmenter   cut-only (the only ONNX; NO diarization/clustering)
-        ├─ @vexa/transcribe-buffer   LocalAgreement-3 confirm (+ TTL idle-finalize)
-        ├─ @vexa/transcribe-whisper  stt.v1 transcribe (injected)
+        ├─ @kioku/transcribe-buffer   LocalAgreement-3 confirm (+ TTL idle-finalize)
+        ├─ @kioku/transcribe-whisper  stt.v1 transcribe (injected)
         └─ ClusterNameBinder   the namer — hints by time window
    ─► transcript.v1 (named segments + drafts)
 ```

@@ -81,7 +81,7 @@ impl axum::extract::FromRequestParts<AppState> for AuthContext {
         // Resolve which workspace this request operates against: the
         // X-Workspace-Id header if the client sent one (must be one of the
         // token's memberships), otherwise the token's default workspace.
-        let (workspace_id, role) = match parts.headers.get(WORKSPACE_HEADER) {
+        let workspace_id = match parts.headers.get(WORKSPACE_HEADER) {
             Some(header_value) => {
                 let requested: Uuid = header_value
                     .to_str()
@@ -106,49 +106,25 @@ impl axum::extract::FromRequestParts<AppState> for AuthContext {
                                 .into(),
                     }),
                 ))?;
-                (membership.workspace_id, membership.role.clone())
+                membership.workspace_id
             }
-            None => (claims.workspace_id, claims.role.clone()),
+            None => claims.workspace_id,
         };
 
-        // Validate that the workspace still exists in the database.
-        // This prevents FK violations when the DB was reset but the client
-        // is still using an old JWT token.
-        let workspace_exists =
-            sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM workspaces WHERE id = $1)")
-                .bind(workspace_id)
-                .fetch_one(&state.db)
-                .await
-                .map_err(|e| {
-                    tracing::error!("Failed to validate workspace: {}", e);
-                    (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(ApiError {
-                            ok: false,
-                            error: "Internal server error".into(),
-                        }),
-                    )
-                })?;
-
-        if !workspace_exists {
-            return Err((
-                StatusCode::UNAUTHORIZED,
-                Json(ApiError {
-                    ok: false,
-                    error: "Workspace not found. Please re-authenticate.".into(),
-                }),
-            ));
-        }
-
-        // Validate that the token has not been revoked (e.g. via signout).
-        let token_exists = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM auth_tokens WHERE token = $1)",
+        // Token membership claims can outlive access or a role change.
+        let role = sqlx::query_scalar::<_, String>(
+            "SELECT m.role FROM workspace_members m
+             JOIN auth_tokens t ON t.user_id = m.user_id
+             WHERE m.workspace_id = $1 AND m.user_id = $2 AND t.token = $3 AND t.expires_at > $4",
         )
+        .bind(workspace_id)
+        .bind(claims.user_id)
         .bind(token)
-        .fetch_one(&state.db)
+        .bind(crate::util::now_ms())
+        .fetch_optional(&state.db)
         .await
         .map_err(|e| {
-            tracing::error!("Failed to validate token: {}", e);
+            tracing::error!(error = %e, "Failed to validate workspace membership");
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ApiError {
@@ -156,17 +132,16 @@ impl axum::extract::FromRequestParts<AppState> for AuthContext {
                     error: "Internal server error".into(),
                 }),
             )
-        })?;
-
-        if !token_exists {
-            return Err((
+        })?
+        .ok_or_else(|| {
+            (
                 StatusCode::UNAUTHORIZED,
                 Json(ApiError {
                     ok: false,
-                    error: "Token has been revoked. Please re-authenticate.".into(),
+                    error: "Token expired or membership revoked. Please re-authenticate.".into(),
                 }),
-            ));
-        }
+            )
+        })?;
 
         Ok(AuthContext {
             user_id: claims.user_id,

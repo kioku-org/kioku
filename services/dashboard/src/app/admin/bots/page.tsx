@@ -38,10 +38,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { vexaAPI } from "@/lib/api";
+import { kiokuAPI } from "@/lib/api";
 import { cn, parseUTCTimestamp } from "@/lib/utils";
 import { toast } from "sonner";
-import type { Meeting, MeetingStatus, Platform } from "@/types/vexa";
+import type { Meeting, MeetingStatus, Platform } from "@/types/meeting-api";
 
 const STATUS_CONFIG: Record<MeetingStatus, { label: string; color: string; icon: React.ElementType }> = {
   requested: { label: "Requested", color: "bg-gray-100 text-gray-700", icon: Clock },
@@ -65,8 +65,8 @@ export default function AdminBotsPage() {
     if (showRefresh) setIsRefreshing(true);
     try {
       const [meetingsResult, botsData] = await Promise.all([
-        vexaAPI.getMeetings(),
-        vexaAPI.getBotStatus().catch(() => ({ running_bots: [] })),
+        kiokuAPI.getMeetings(),
+        kiokuAPI.getBotStatus().catch(() => ({ running_bots: [] })),
       ]);
       setMeetings(meetingsResult.meetings);
       setRunningBots(botsData.running_bots || []);
@@ -97,7 +97,7 @@ export default function AdminBotsPage() {
 
     setStoppingBots(prev => new Set(prev).add(key));
     try {
-      await vexaAPI.stopBot(platform, nativeId);
+      await kiokuAPI.stopBot(platform, nativeId);
       toast.success("Bot stopped successfully");
       // Wait a bit before refreshing to let the backend update
       setTimeout(() => fetchData(true), 500);

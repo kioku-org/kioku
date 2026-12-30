@@ -1,4 +1,4 @@
-# @vexa/record-chunker
+# @kioku/record-chunker
 
 The shared **browser MediaRecorder driver** for meeting recording. Wraps a
 `MediaRecorder` over a combined audio `MediaStream`, encodes each timeslice to
@@ -9,10 +9,10 @@ It exists once because the MediaRecorder loop (mimeType selection, the defensive
 chunk buffer, base64 encode, the final-chunk handshake) is **identical** across
 lanes; only the *combine-the-audio* step differs. So:
 
-- **`@vexa/gmeet-capture`** builds a combined stream from gmeet's media elements,
-- **`@vexa/mixed-capture-core`** already has one mixed stream,
+- **`@kioku/gmeet-capture`** builds a combined stream from gmeet's media elements,
+- **`@kioku/mixed-capture-core`** already has one mixed stream,
 
-and both feed it to this driver. (Like `@vexa/capture-codec`, this is a shared
+and both feed it to this driver. (Like `@kioku/capture-codec`, this is a shared
 leaf both lanes depend on.)
 
 ```
@@ -31,5 +31,5 @@ supported mimeType → log and refuse to start.
   `MediaRecorderChunkerOptions`.
 
 ## Files
-`src/index.ts`. Pure browser (DOM `MediaRecorder`/`Blob`/`btoa`), zero `@vexa/*`
+`src/index.ts`. Pure browser (DOM `MediaRecorder`/`Blob`/`btoa`), zero `@kioku/*`
 deps — `npm run check:isolation` enforces it.

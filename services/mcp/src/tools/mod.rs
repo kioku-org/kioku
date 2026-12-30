@@ -229,11 +229,11 @@ mod tests {
 
     #[test]
     fn rewrite_download_url_swaps_minio_host() {
-        let mut v = json!({"download_url": "http://minio:9000/vexa-recordings/foo.wav"});
+        let mut v = json!({"download_url": "http://minio:9000/kioku-recordings/foo.wav"});
         rewrite_download_url("https://api.kioku.chat", &mut v);
         assert_eq!(
             v["download_url"],
-            "https://api.kioku.chat/vexa-recordings/foo.wav"
+            "https://api.kioku.chat/kioku-recordings/foo.wav"
         );
     }
 

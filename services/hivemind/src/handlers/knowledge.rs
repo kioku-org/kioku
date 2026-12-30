@@ -4,7 +4,7 @@ use axum::response::Json;
 use crate::errors::AppError;
 use crate::middleware::AuthContext;
 use crate::repos::knowledge::KnowledgeRepo;
-use crate::services::knowledge::KnowledgeService;
+use crate::services::knowledge::{Document, KnowledgeService, Source};
 use crate::services::{docx, ocr, pdf, pptx};
 use crate::types::KnowledgeDocumentOut;
 use crate::AppState;
@@ -46,7 +46,7 @@ fn content_type_for_filename(filename: &str) -> &'static str {
     }
 }
 
-/// DOCX/PPTX are zip containers; neither docx-rs nor python-pptx cap uncompressed size, so an
+/// DOCX/PPTX are zip containers; neither parser cap uncompressed size, so an
 /// untrusted upload could be a zip bomb (small compressed file, huge decompressed footprint).
 /// Reject before decompression if the archive *claims* more than this — read from the zip
 /// central directory, doesn't actually decompress anything.
@@ -116,7 +116,7 @@ fn extract_text(chunk_type: &str, file_data: &[u8]) -> Result<String, AppError> 
 }
 
 /// Upload a document (PDF, DOCX, PPTX, plain text, or markdown) to the knowledge base.
-/// Extracts text, chunks it, embeds vectors into Qdrant, and persists metadata.
+/// Extracts text, chunks it, queues indexing, and persists metadata.
 pub async fn upload_document(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -165,45 +165,34 @@ pub async fn upload_document(
     let now = crate::util::now_ms();
     let doc_id = uuid::Uuid::new_v4();
 
-    // Create document record as "processing"
-    let repo = KnowledgeRepo::new(state.db.clone());
-    repo.create_document(
-        doc_id,
-        auth.workspace_id,
-        auth.user_id,
-        &filename,
-        content_type_for_filename(&filename),
-        file_data.len() as i64,
-        "processing",
-        now,
-    )
-    .await?;
-
-    let text = extract_text(chunk_type, &file_data)?;
-
+    let file_size = file_data.len() as i64;
+    let text = tokio::task::spawn_blocking(move || extract_text(chunk_type, &file_data))
+        .await
+        .map_err(|e| AppError::Internal(e.into()))??;
     if text.trim().is_empty() {
-        repo.update_document_status(doc_id, "empty", 0, now).await?;
         return Err(AppError::BadRequest("No text content found in file".into()));
     }
 
-    // Chunk the text
     let docs = pdf::chunk_document_text(&text, auth.workspace_id, doc_id, &filename, chunk_type);
-    let chunk_count = docs.len() as i32;
-
-    // Ingest into Postgres + Qdrant
-    KnowledgeService::ingest_document_chunks(
-        &state.db,
-        &state.vector_store,
-        auth.workspace_id,
-        doc_id,
-        &docs,
-        chunk_type,
+    let mut tx = state.db.begin().await?;
+    sqlx::query(
+        "INSERT INTO knowledge_documents (id, workspace_id, user_id, filename, content_type,
+             file_size, status, chunk_count, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7, $8, $8)",
     )
+    .bind(doc_id)
+    .bind(auth.workspace_id)
+    .bind(auth.user_id)
+    .bind(&filename)
+    .bind(content_type_for_filename(&filename))
+    .bind(file_size)
+    .bind(docs.len() as i32)
+    .bind(now)
+    .execute(&mut *tx)
     .await?;
-
-    // Update document status to "completed"
-    repo.update_document_status(doc_id, "completed", chunk_count, now)
-        .await?;
+    KnowledgeService::persist(&mut tx, Source::Document(doc_id), &docs, now).await?;
+    tx.commit().await?;
+    let repo = KnowledgeRepo::new(state.db.clone());
 
     // Return the document
     let doc = repo
@@ -233,6 +222,7 @@ pub async fn ingest_session(
     let tags = serde_json::to_value(&req.tags).unwrap_or(serde_json::json!([]));
     let preview: String = req.content.chars().take(500).collect();
 
+    let mut tx = state.db.begin().await?;
     sqlx::query(
         "INSERT INTO coding_sessions (id, workspace_id, user_id, title, summary, decisions, tags, date, created_at) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
@@ -246,55 +236,28 @@ pub async fn ingest_session(
     .bind(&tags)
     .bind(date)
     .bind(now)
-    .execute(&state.db)
+    .execute(&mut *tx)
     .await
     .map_err(AppError::from)?;
 
     let raw_chunks = crate::services::knowledge::split_text_paragraphs(&req.content, 400);
-    let metadata = serde_json::json!({"chunk_type": "session", "session_id": session_id.to_string(), "timestamp": date});
-
-    for chunk_text in &raw_chunks {
-        sqlx::query(
-            "INSERT INTO knowledge_chunks (id, session_id, text, chunk_type, metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
-        )
-        .bind(uuid::Uuid::new_v4())
-        .bind(session_id)
-        .bind(chunk_text)
-        .bind("session")
-        .bind(&metadata)
-        .bind(now)
-        .execute(&state.db)
-        .await
-        .map_err(AppError::from)?;
-    }
-
-    let docs: Vec<langchain_rust::schemas::Document> = raw_chunks
-        .iter()
-        .map(|chunk| langchain_rust::schemas::Document {
-            page_content: chunk.clone(),
-            metadata: {
-                let mut m = std::collections::HashMap::new();
-                m.insert("chunk_type".to_string(), serde_json::json!("session"));
-                m.insert(
-                    "session_id".to_string(),
-                    serde_json::json!(session_id.to_string()),
-                );
-                m.insert("timestamp".to_string(), serde_json::json!(date));
-                m
-            },
-            score: 0.0,
+    let docs: Vec<Document> = raw_chunks
+        .into_iter()
+        .map(|page_content| Document {
+            page_content,
+            metadata: std::collections::HashMap::from([
+                ("chunk_type".into(), serde_json::json!("session")),
+                ("session_id".into(), serde_json::json!(session_id)),
+                ("timestamp".into(), serde_json::json!(date)),
+            ]),
         })
         .collect();
-
-    state
-        .vector_store
-        .add_documents_for_workspace(auth.workspace_id, &docs)
-        .await
-        .map_err(|e| AppError::Internal(anyhow::anyhow!(e.to_string())))?;
+    KnowledgeService::persist(&mut tx, Source::Session(session_id), &docs, now).await?;
+    tx.commit().await?;
 
     Ok(Json(crate::types::KnowledgeSessionIngestResponse {
         session_id,
-        chunk_count: raw_chunks.len(),
+        chunk_count: docs.len(),
     }))
 }
 
@@ -322,14 +285,7 @@ pub async fn delete_document(
         .await?
         .ok_or_else(|| AppError::NotFound("Document not found".into()))?;
 
-    // Delete vector embeddings from Qdrant
-    state
-        .vector_store
-        .delete_for_document(document_id)
-        .await
-        .map_err(|e| AppError::Internal(anyhow::anyhow!("Failed to delete vectors: {}", e)))?;
-
-    // Delete from Postgres
+    // Foreign keys cascade to chunks, indexing jobs and vectors.
     repo.delete_document(document_id, auth.workspace_id).await?;
 
     tracing::info!(

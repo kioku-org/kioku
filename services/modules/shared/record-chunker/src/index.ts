@@ -1,5 +1,5 @@
 /**
- * @vexa/record-chunker — the shared browser MediaRecorder driver.
+ * @kioku/record-chunker — the shared browser MediaRecorder driver.
  *
  * Runs in browser context. Wraps a MediaRecorder over a combined audio
  * MediaStream, encodes each timeslice to base64, and hands it to an injected
@@ -7,8 +7,8 @@
  * chunk with `isFinal: true`. NO master assembly here — the master is built
  * server-side (meeting-api `recording_finalizer.py`) from the chunk_seq sequence.
  *
- * Both lane recording taps use this once: `@vexa/gmeet-capture` (gmeet) and
- * `@vexa/mixed-capture-core` (mixed/teams). The combine-the-audio step differs
+ * Both lane recording taps use this once: `@kioku/gmeet-capture` (gmeet) and
+ * `@kioku/mixed-capture-core` (mixed/teams). The combine-the-audio step differs
  * per lane (gmeet builds a combined stream from its media elements; mixed
  * already has one mixed stream) — that lives in each lane; the MediaRecorder
  * loop is identical and lives here.
@@ -254,7 +254,7 @@ export interface CreateRecordingTapOptions extends RecordingTapOptions {
  * (bot, extension): find every audio element → combine → `MediaRecorderChunker`
  * → recording.v1 chunks via `onChunk`. Recording is platform-agnostic — it
  * records the whole meeting mix — so this is ONE generic tap, not per-lane.
- * (Zoom records via node PulseAudio in @vexa/recording, no browser tap.)
+ * (Zoom records via node PulseAudio in @kioku/recording, no browser tap.)
  *
  * Pass `opts.stream` to record a ready stream directly (skips the element
  * combine); otherwise it finds + combines the page's audio elements.

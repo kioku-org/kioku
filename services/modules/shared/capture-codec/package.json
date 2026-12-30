@@ -1,5 +1,5 @@
 {
-  "name": "@vexa/capture-codec",
+  "name": "@kioku/capture-codec",
   "version": "0.1.0",
   "description": "Shared capture serialization: binary audio frame + JSON event codec for both lane contracts (gmeet-capture.v1, mixed-capture.v1). Pure, zero-dep, drift-gated.",
   "main": "dist/index.js",

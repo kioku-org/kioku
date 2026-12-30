@@ -58,10 +58,10 @@ Open the HTML. Three columns:
 - **timeline** (left rail): pyannote boundary ticks — green `→speaker`
   (cut/open) and red `speaker→silence` (close). Click a tick to seek the audio
   to that instant and hear whether the cut was right.
-- **Deepgram (reference)** and **Vexa (ours)**: rows are positioned by time, so
+- **Deepgram (reference)** and **Kioku (ours)**: rows are positioned by time, so
   the two sides line up vertically. Click any row to play from its start.
 
-Judge: do Vexa's cuts land where speakers actually change (green ticks aligned
+Judge: do Kioku's cuts land where speakers actually change (green ticks aligned
 with Deepgram turn edges)? Is the text faithful? Note over-cuts (one utterance
 split), under-cuts (two speakers merged), and late cuts (boundary drifts past
 the real turn change).

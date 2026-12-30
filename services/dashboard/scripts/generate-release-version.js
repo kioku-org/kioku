@@ -7,15 +7,15 @@
  * checkout always regenerates from the current tree state.
  *
  * Source of truth, in priority order:
- *   1. NEXT_PUBLIC_VEXA_OSS_VERSION env var (CI / Docker build-arg override),
+ *   1. NEXT_PUBLIC_KIOKU_OSS_VERSION env var (CI / Docker build-arg override),
  *      verified against VERSION / Chart.yaml when they are available
  *   2. Root VERSION
- *   3. deploy/helm/charts/vexa/Chart.yaml `appVersion`
+ *   3. deploy/helm/charts/kioku/Chart.yaml `appVersion`
  *      — authoritative source for the OSS release this dashboard ships in
  *   4. Latest git tag matching v\d+\.\d+\.\d+
  *
  * Release date in priority order:
- *   1. NEXT_PUBLIC_VEXA_OSS_RELEASE_DATE env var
+ *   1. NEXT_PUBLIC_KIOKU_OSS_RELEASE_DATE env var
  *   2. Commit date of the matching git tag
  *   3. Today's date (last-resort)
  *
@@ -27,11 +27,11 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const HERE = __dirname;
-const REPO_ROOT = process.env.VEXA_REPO_ROOT
-  ? path.resolve(process.env.VEXA_REPO_ROOT)
+const REPO_ROOT = process.env.KIOKU_REPO_ROOT
+  ? path.resolve(process.env.KIOKU_REPO_ROOT)
   : path.resolve(HERE, '..', '..', '..'); // services/dashboard/scripts → repo root
 const VERSION_FILE = path.join(REPO_ROOT, 'VERSION');
-const CHART_YAML = path.join(REPO_ROOT, 'deploy', 'helm', 'charts', 'vexa', 'Chart.yaml');
+const CHART_YAML = path.join(REPO_ROOT, 'deploy', 'helm', 'charts', 'kioku', 'Chart.yaml');
 const OUT_FILE = path.join(HERE, '..', 'src', 'lib', 'release-version.generated.json');
 
 function normalizeVersion(value) {
@@ -81,27 +81,27 @@ function tagCommitDate(tag) {
 }
 
 function main() {
-  const envVersion = normalizeVersion(process.env.NEXT_PUBLIC_VEXA_OSS_VERSION);
+  const envVersion = normalizeVersion(process.env.NEXT_PUBLIC_KIOKU_OSS_VERSION);
   const rootVersion = readRootVersion();
   const chartVersion = readChartAppVersion();
   const gitTagVersion = normalizeVersion(latestGitTag());
 
-  if (process.env.NEXT_PUBLIC_VEXA_OSS_VERSION && !envVersion) {
+  if (process.env.NEXT_PUBLIC_KIOKU_OSS_VERSION && !envVersion) {
     throw new Error(
-      `[release-version] invalid NEXT_PUBLIC_VEXA_OSS_VERSION: ${process.env.NEXT_PUBLIC_VEXA_OSS_VERSION}`
+      `[release-version] invalid NEXT_PUBLIC_KIOKU_OSS_VERSION: ${process.env.NEXT_PUBLIC_KIOKU_OSS_VERSION}`
     );
   }
 
   const canonicalVersions = [
     ['VERSION', rootVersion],
-    ['deploy/helm/charts/vexa/Chart.yaml appVersion', chartVersion],
+    ['deploy/helm/charts/kioku/Chart.yaml appVersion', chartVersion],
   ].filter(([, value]) => value);
 
   if (envVersion) {
     for (const [source, value] of canonicalVersions) {
       if (value !== envVersion) {
         throw new Error(
-          `[release-version] NEXT_PUBLIC_VEXA_OSS_VERSION=${envVersion} does not match ${source}=${value}`
+          `[release-version] NEXT_PUBLIC_KIOKU_OSS_VERSION=${envVersion} does not match ${source}=${value}`
         );
       }
     }
@@ -109,7 +109,7 @@ function main() {
 
   if (rootVersion && chartVersion && rootVersion !== chartVersion) {
     throw new Error(
-      `[release-version] VERSION=${rootVersion} does not match deploy/helm/charts/vexa/Chart.yaml appVersion=${chartVersion}`
+      `[release-version] VERSION=${rootVersion} does not match deploy/helm/charts/kioku/Chart.yaml appVersion=${chartVersion}`
     );
   }
 
@@ -118,13 +118,13 @@ function main() {
   if (!version) {
     throw new Error(
       '[release-version] cannot derive version: no env var, no VERSION, no ' +
-      'Chart.yaml appVersion, no git tag. Set NEXT_PUBLIC_VEXA_OSS_VERSION ' +
+      'Chart.yaml appVersion, no git tag. Set NEXT_PUBLIC_KIOKU_OSS_VERSION ' +
       'or commit a version bump.'
     );
   }
 
   const releaseDate =
-    process.env.NEXT_PUBLIC_VEXA_OSS_RELEASE_DATE ||
+    process.env.NEXT_PUBLIC_KIOKU_OSS_RELEASE_DATE ||
     tagCommitDate(`v${version}`) ||
     new Date().toISOString().slice(0, 10);
 
@@ -134,7 +134,7 @@ function main() {
       : rootVersion
         ? 'VERSION'
         : chartVersion
-        ? 'deploy/helm/charts/vexa/Chart.yaml'
+        ? 'deploy/helm/charts/kioku/Chart.yaml'
         : 'git tag';
 
   const payload = {

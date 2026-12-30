@@ -76,10 +76,10 @@ export function MCPConfigButton() {
               "mcp-remote",
               getMCPUrl(),
               "--header",
-              "Authorization:${VEXA_API_KEY}",
+              "Authorization:${KIOKU_API_KEY}",
             ],
             env: {
-              VEXA_API_KEY: "YOUR_API_KEY_HERE",
+              KIOKU_API_KEY: "YOUR_API_KEY_HERE",
             },
           },
         },
@@ -95,10 +95,10 @@ export function MCPConfigButton() {
             "mcp-remote",
             getMCPUrl(),
             "--header",
-            "Authorization:${VEXA_API_KEY}",
+            "Authorization:${KIOKU_API_KEY}",
           ],
           env: {
-            VEXA_API_KEY: config.authToken,
+            KIOKU_API_KEY: config.authToken,
           },
         },
       },
@@ -159,10 +159,10 @@ export function MCPConfigButton() {
         "mcp-remote",
         mcpUrl,
         "--header",
-        "Authorization:${VEXA_API_KEY}",
+        "Authorization:${KIOKU_API_KEY}",
       ],
       env: {
-        VEXA_API_KEY: apiKey,
+        KIOKU_API_KEY: apiKey,
       },
     };
 
@@ -232,10 +232,10 @@ export function MCPConfigButton() {
             "mcp-remote",
             mcpUrl,
             "--header",
-            "Authorization:${VEXA_API_KEY}",
+            "Authorization:${KIOKU_API_KEY}",
           ],
           env: {
-            VEXA_API_KEY: apiKey,
+            KIOKU_API_KEY: apiKey,
           },
         },
       },

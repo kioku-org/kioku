@@ -1,5 +1,5 @@
 /**
- * @vexa/mixed-pipeline — the MIXED lane (Zoom / Teams / any single mixed stream).
+ * @kioku/mixed-pipeline — the MIXED lane (Zoom / Teams / any single mixed stream).
  *
  *   mixed-capture.v1 (audio + hints) ─► ChunkedTranscriber
  *        ├─ PyannoteSegmenter        cut-only (the only ONNX; no diarization)

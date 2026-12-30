@@ -1,5 +1,5 @@
 {
-  "name": "@vexa/remote-browser",
+  "name": "@kioku/remote-browser",
   "version": "0.1.0",
   "description": "Remote browser as container: persistent-context launch (VNC/CDP), browser-session persistence + retrieval (cookies/localStorage), and logged-in validation — so the join layer can join authenticated.",
   "type": "commonjs",

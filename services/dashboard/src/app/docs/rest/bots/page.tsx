@@ -24,7 +24,7 @@ export default function BotsPage() {
         method="POST"
         path="/bots"
         authType="user"
-        dashboardProxy="/api/vexa/bots"
+        dashboardProxy="/api/kioku/bots"
         requestBody={{
           description: "Bot configuration",
           schema: {
@@ -81,7 +81,7 @@ export default function BotsPage() {
         method="DELETE"
         path="/bots/{platform}/{native_meeting_id}"
         authType="user"
-        dashboardProxy="/api/vexa/bots/{platform}/{native_meeting_id}"
+        dashboardProxy="/api/kioku/bots/{platform}/{native_meeting_id}"
         pathParams={[
           {
             name: "platform",
@@ -119,7 +119,7 @@ export default function BotsPage() {
         method="PUT"
         path="/bots/{platform}/{native_meeting_id}/config"
         authType="user"
-        dashboardProxy="/api/vexa/bots/{platform}/{native_meeting_id}/config"
+        dashboardProxy="/api/kioku/bots/{platform}/{native_meeting_id}/config"
         pathParams={[
           {
             name: "platform",
@@ -165,7 +165,7 @@ export default function BotsPage() {
           method="GET"
           path="/bots/status"
           authType="user"
-          dashboardProxy="/api/vexa/bots/status"
+          dashboardProxy="/api/kioku/bots/status"
           responseExample={{
             running_bots: [
               {

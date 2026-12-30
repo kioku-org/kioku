@@ -31,12 +31,12 @@ export function installRemoteAudioHook(opts: WebRtcAudioHookOptions = {}): boole
   const win = window as any;
   const log = (m: string) => { try { (opts.log || win.logBot || (() => {}))(m); } catch { /* ignore */ } };
 
-  if (win.__vexaRemoteAudioHookInstalled || typeof RTCPeerConnection !== 'function') return false;
-  win.__vexaRemoteAudioHookInstalled = true;
-  win.__vexaInjectedAudioElements = win.__vexaInjectedAudioElements || [];
-  win.__vexaCapturedRemoteAudioStreams = win.__vexaCapturedRemoteAudioStreams || [];
-  // Collect peer connections too (parity with screen-content.ts __vexa_peer_connections).
-  win.__vexa_peer_connections = win.__vexa_peer_connections || [];
+  if (win.__kiokuRemoteAudioHookInstalled || typeof RTCPeerConnection !== 'function') return false;
+  win.__kiokuRemoteAudioHookInstalled = true;
+  win.__kiokuInjectedAudioElements = win.__kiokuInjectedAudioElements || [];
+  win.__kiokuCapturedRemoteAudioStreams = win.__kiokuCapturedRemoteAudioStreams || [];
+  // Collect peer connections too (parity with screen-content.ts __kioku_peer_connections).
+  win.__kioku_peer_connections = win.__kioku_peer_connections || [];
 
   const OriginalPC = RTCPeerConnection;
 
@@ -60,9 +60,9 @@ export function installRemoteAudioHook(opts: WebRtcAudioHookOptions = {}): boole
       if (document.body) document.body.appendChild(audioEl);
       else document.addEventListener('DOMContentLoaded', () => document.body?.appendChild(audioEl), { once: true });
 
-      (win.__vexaInjectedAudioElements as HTMLAudioElement[]).push(audioEl);
-      (win.__vexaCapturedRemoteAudioStreams as MediaStream[]).push(stream);
-      log(`[Audio Hook] mirrored remote audio track ${event.track.id.substring(0, 8)} (${win.__vexaInjectedAudioElements.length} total)`);
+      (win.__kiokuInjectedAudioElements as HTMLAudioElement[]).push(audioEl);
+      (win.__kiokuCapturedRemoteAudioStreams as MediaStream[]).push(stream);
+      log(`[Audio Hook] mirrored remote audio track ${event.track.id.substring(0, 8)} (${win.__kiokuInjectedAudioElements.length} total)`);
     } catch (e: any) {
       log(`[Audio Hook] track error: ${e?.message || e}`);
     }
@@ -70,7 +70,7 @@ export function installRemoteAudioHook(opts: WebRtcAudioHookOptions = {}): boole
 
   function wrapPeerConnection(this: any, ...args: any[]) {
     const pc: RTCPeerConnection = new (OriginalPC as any)(...args);
-    (win.__vexa_peer_connections as RTCPeerConnection[]).push(pc);
+    (win.__kioku_peer_connections as RTCPeerConnection[]).push(pc);
     pc.addEventListener('track', handleTrack);
 
     // Also wrap the ontrack setter so a page handler doesn't shadow ours.

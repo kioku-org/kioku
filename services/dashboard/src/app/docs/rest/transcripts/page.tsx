@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { APIEndpointDoc } from "@/components/docs/api-endpoint-doc";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_VEXA_PUBLIC_API_URL || "https://api.kioku.chat";
+const API_BASE_URL = process.env.NEXT_PUBLIC_KIOKU_PUBLIC_API_URL || "https://api.kioku.chat";
 
 export const metadata: Metadata = {
   title: "Transcripts API | Kioku API Documentation",
@@ -26,7 +26,7 @@ export default function TranscriptsPage() {
         method="GET"
         path="/transcripts/{platform}/{native_meeting_id}"
         authType="user"
-        dashboardProxy="/api/vexa/transcripts/{platform}/{native_meeting_id}"
+        dashboardProxy="/api/kioku/transcripts/{platform}/{native_meeting_id}"
         pathParams={[
           {
             name: "platform",
@@ -84,7 +84,7 @@ export default function TranscriptsPage() {
         method="POST"
         path="/transcripts/{platform}/{native_meeting_id}/share"
         authType="user"
-        dashboardProxy="/api/vexa/transcripts/{platform}/{native_meeting_id}/share"
+        dashboardProxy="/api/kioku/transcripts/{platform}/{native_meeting_id}/share"
         pathParams={[
           {
             name: "platform",

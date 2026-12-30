@@ -21,7 +21,7 @@ pub fn resolve_server_url_from(server_override: Option<&str>, env_server: Option
         .to_string()
 }
 
-/// Vexa gateway (meetings API) base URL for a given kioku server. Same shape
+/// Kioku gateway (meetings API) base URL for a given kioku server. Same shape
 /// as [`resolve_dashboard_url`]: env override, hosted default, localhost port map.
 pub fn resolve_meetings_url(server_url: &str) -> anyhow::Result<String> {
     if let Ok(v) = std::env::var("KIOKU_MEETINGS") {

@@ -1,4 +1,4 @@
-//! Vexa-compatible transcription service on the kiku engine.
+//! Kioku-compatible transcription service on the kiku engine.
 //!
 //! Rust rewrite of main.py's HTTP surface: OpenAI-Whisper-shaped
 //! `POST /v1/audio/transcriptions` (multipart WAV in, verbose_json out) backed

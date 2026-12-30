@@ -14,12 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { vexaAPI, VexaAPIError } from "@/lib/api";
+import { kiokuAPI, KiokuAPIError } from "@/lib/api";
 import { useLiveStore } from "@/stores/live-store";
 import { useJoinModalStore } from "@/stores/join-modal-store";
 import { useMeetingsStore } from "@/stores/meetings-store";
 import { useRuntimeConfig } from "@/hooks/use-runtime-config";
-import type { Platform, CreateBotRequest } from "@/types/vexa";
+import type { Platform, CreateBotRequest } from "@/types/meeting-api";
 import { LanguagePicker } from "@/components/language-picker";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -162,7 +162,7 @@ export function JoinModal() {
     }
 
     try {
-      const meeting = await vexaAPI.createBot(request);
+      const meeting = await kiokuAPI.createBot(request);
 
       toast.success("Bot joining meeting", {
         description: "The transcription bot is connecting...",
@@ -176,7 +176,7 @@ export function JoinModal() {
     } catch (error) {
       console.error("Failed to create bot:", error);
 
-      if (error instanceof VexaAPIError && error.status === 402) {
+      if (error instanceof KiokuAPIError && error.status === 402) {
         toast.error("Subscription required", {
           description: "Subscribe to a plan to create bots.",
           action: {
@@ -229,7 +229,7 @@ export function JoinModal() {
           body.workspaceGitBranch = git.branch || "main";
         }
       } catch {}
-      const response = await fetch(withBasePath("/api/vexa/bots"), {
+      const response = await fetch(withBasePath("/api/kioku/bots"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

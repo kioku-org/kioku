@@ -24,7 +24,7 @@ export default function MeetingsPage() {
         method="GET"
         path="/meetings"
         authType="user"
-        dashboardProxy="/api/vexa/meetings"
+        dashboardProxy="/api/kioku/meetings"
         responseExample={{
           meetings: [
             {
@@ -58,7 +58,7 @@ export default function MeetingsPage() {
           method="GET"
           path="/meetings/{id}"
           authType="user"
-          dashboardProxy="/api/vexa/meetings/{id}"
+          dashboardProxy="/api/kioku/meetings/{id}"
           pathParams={[
             {
               name: "id",
@@ -100,7 +100,7 @@ export default function MeetingsPage() {
         method="PATCH"
         path="/meetings/{platform}/{native_meeting_id}"
         authType="user"
-        dashboardProxy="/api/vexa/meetings/{platform}/{native_meeting_id}"
+        dashboardProxy="/api/kioku/meetings/{platform}/{native_meeting_id}"
         pathParams={[
           {
             name: "platform",

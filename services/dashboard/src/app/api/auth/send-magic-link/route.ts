@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { sendMagicLinkEmail } from "@/lib/email";
 import { getRegistrationConfig, validateEmailForRegistration } from "@/lib/registration";
-import { findUserByEmail, createUser, createUserToken } from "@/lib/vexa-admin-api";
+import { findUserByEmail, createUser, createUserToken } from "@/lib/kioku-admin-api";
 import { cookies } from "next/headers";
 import { getAuthCookieName, getUserInfoCookieName } from "@/lib/auth-cookies";
 
-const JWT_SECRET = process.env.JWT_SECRET || process.env.VEXA_ADMIN_API_KEY || "default-secret-change-me";
+const JWT_SECRET = process.env.JWT_SECRET || process.env.KIOKU_ADMIN_API_KEY || "default-secret-change-me";
 const MAGIC_LINK_EXPIRY = "15m"; // 15 minutes
 
 /**
@@ -20,7 +20,7 @@ function isSmtpConfigured(): boolean {
 }
 
 function isDirectLoginAllowed(_request: NextRequest): boolean {
-  const raw = (process.env.VEXA_ALLOW_DIRECT_LOGIN || "").toLowerCase();
+  const raw = (process.env.KIOKU_ALLOW_DIRECT_LOGIN || "").toLowerCase();
   return ["1", "true", "yes"].includes(raw);
 }
 
@@ -28,19 +28,19 @@ function isDirectLoginAllowed(_request: NextRequest): boolean {
  * Check if user exists in Kioku API
  */
 async function checkUserExists(email: string): Promise<{ exists: boolean; error?: string }> {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
 
-  if (!VEXA_ADMIN_API_URL || !VEXA_ADMIN_API_KEY) {
+  if (!KIOKU_ADMIN_API_URL || !KIOKU_ADMIN_API_KEY) {
     return { exists: false };
   }
 
   try {
     const response = await fetch(
-      `${VEXA_ADMIN_API_URL}/admin/users/email/${encodeURIComponent(email)}`,
+      `${KIOKU_ADMIN_API_URL}/admin/users/email/${encodeURIComponent(email)}`,
       {
         headers: {
-          "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+          "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
         },
         signal: AbortSignal.timeout(10000),
       }
@@ -57,7 +57,7 @@ async function checkUserExists(email: string): Promise<{ exists: boolean; error?
     if (response.status === 401 || response.status === 403) {
       return {
         exists: false,
-        error: "Invalid admin API key. Please check VEXA_ADMIN_API_KEY configuration.",
+        error: "Invalid admin API key. Please check KIOKU_ADMIN_API_KEY configuration.",
       };
     }
 
@@ -67,7 +67,7 @@ async function checkUserExists(email: string): Promise<{ exists: boolean; error?
     if (message.includes("timeout") || message.includes("abort")) {
       return {
         exists: false,
-        error: "Cannot reach Kioku API. Please check VEXA_API_URL configuration.",
+        error: "Cannot reach Kioku API. Please check KIOKU_API_URL configuration.",
       };
     }
     return { exists: false, error: `API error: ${message}` };
@@ -179,11 +179,11 @@ async function handleDirectLogin(email: string): Promise<NextResponse> {
  */
 export async function POST(request: NextRequest) {
   // Check Admin API configuration first
-  const adminApiKey = process.env.VEXA_ADMIN_API_KEY;
+  const adminApiKey = process.env.KIOKU_ADMIN_API_KEY;
 
   if (!adminApiKey || adminApiKey === "your_admin_api_key_here") {
     return NextResponse.json(
-      { error: "Authentication service not configured. Please set VEXA_ADMIN_API_KEY.", code: "ADMIN_API_NOT_CONFIGURED" },
+      { error: "Authentication service not configured. Please set KIOKU_ADMIN_API_KEY.", code: "ADMIN_API_NOT_CONFIGURED" },
       { status: 503 }
     );
   }

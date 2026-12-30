@@ -2,7 +2,7 @@
  * _host.ts — the ENTIRE contract between the isolated joining layer and the
  * outside world. Every file in this package imports host symbols from HERE and
  * nowhere else. This file imports nothing but Node builtins, so the package has
- * zero edges back into vexa-bot/core. That is the isolation guarantee: cut this
+ * zero edges back into kioku-bot/core. That is the isolation guarantee: cut this
  * one file's deps and the join layer is provably standalone.
  *
  * The monolith previously supplied these via ../../utils, ../../types,

@@ -1,5 +1,5 @@
 /**
- * @vexa/recorder — the recorder brick (MANIFEST P5).
+ * @kioku/recorder — the recorder brick (MANIFEST P5).
  *
  * A TEE on capture.v1: RawCaptureService implements CaptureV1Sink, so the host
  * composes `tee(pipelineSink, recorderSink)` — every capture.v1 message is

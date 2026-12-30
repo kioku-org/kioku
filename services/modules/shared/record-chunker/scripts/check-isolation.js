@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // gate:isolation — every import must stay inside the package: intra-package,
 // Node builtins, or a DECLARED dep (dependencies OR devDependencies). A leaf:
-// pure browser MediaRecorder driver, no @vexa/* deps.
+// pure browser MediaRecorder driver, no @kioku/* deps.
 const fs = require('fs'), path = require('path');
 const SRC = path.join(__dirname, '..', 'src');
 const pkg = require('../package.json');

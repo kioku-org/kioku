@@ -3,7 +3,7 @@
  *
  * A *persistent* context (vs a fresh newContext) is what makes authentication work:
  * cookies / localStorage / Login Data written into `dataDir` survive across launches.
- * Carved from the two byte-identical call sites in vexa-bot (browser-session.ts and
+ * Carved from the two byte-identical call sites in kioku-bot (browser-session.ts and
  * the index.ts authenticated branch) — same options, single source of truth.
  */
 import { chromium } from 'playwright-extra';

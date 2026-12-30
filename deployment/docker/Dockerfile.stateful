@@ -8,6 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1-
 WORKDIR /build
 COPY services/Cargo.toml services/Cargo.lock ./
 COPY services/cli/crates cli/crates
+COPY services/crates crates
+COPY services/bins bins
 COPY services/api-gateway api-gateway
 COPY services/transcription transcription
 COPY services/mcp mcp

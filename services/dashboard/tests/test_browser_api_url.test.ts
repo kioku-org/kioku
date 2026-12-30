@@ -21,22 +21,22 @@ describe("resolveBrowserApiUrl — stitched-candidate regression coverage (pack 
     const out = resolveBrowserApiUrl({
       internalApiUrl: "http://localhost:8056",
       configuredPublicApiUrl: "http://localhost:8056",
-      requestHost: "vexa.example.com",
+      requestHost: "kioku.example.com",
       requestProto: "https",
     });
-    expect(out.apiUrl).toBe("http://vexa.example.com:8056");
-    expect(out.publicApiUrl).toBe("http://vexa.example.com:8056");
+    expect(out.apiUrl).toBe("http://kioku.example.com:8056");
+    expect(out.publicApiUrl).toBe("http://kioku.example.com:8056");
   });
 
   it("keeps configured non-loopback URL as-is", () => {
     const out = resolveBrowserApiUrl({
       internalApiUrl: "http://api-gateway:8000",
-      configuredPublicApiUrl: "https://api.vexa.ai",
-      requestHost: "dashboard.vexa.ai",
+      configuredPublicApiUrl: "https://api.kioku.chat",
+      requestHost: "dashboard.kioku.chat",
       requestProto: "https",
     });
-    expect(out.apiUrl).toBe("https://api.vexa.ai");
-    expect(out.publicApiUrl).toBe("https://api.vexa.ai");
+    expect(out.apiUrl).toBe("https://api.kioku.chat");
+    expect(out.publicApiUrl).toBe("https://api.kioku.chat");
   });
 
   it("falls back to same-origin even with gatewayHostPort when internal is an internal-service hostname (compose multi-port publish regression)", () => {
@@ -45,7 +45,7 @@ describe("resolveBrowserApiUrl — stitched-candidate regression coverage (pack 
     // port (browser sandboxes, single-port proxies). The dashboard already
     // rewrites /ws to the gateway service URL — telling the browser to bypass
     // that rewrite and connect directly to :41680 breaks WS in those
-    // environments. Prefer same-origin so the dashboard's /ws + /api/vexa/*
+    // environments. Prefer same-origin so the dashboard's /ws + /api/kioku/*
     // rewrites carry the traffic.
     const out = resolveBrowserApiUrl({
       internalApiUrl: "http://api-gateway:8000",

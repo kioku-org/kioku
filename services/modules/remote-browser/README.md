@@ -1,4 +1,4 @@
-# @vexa/remote-browser
+# @kioku/remote-browser
 
 **The browser as a container with a memory.** One concern: a VNC/CDP-attachable
 **persistent** browser whose login session (cookies / localStorage / Login Data) is
@@ -12,7 +12,7 @@ aren't allowed"* page. The fix Zoom itself asks for is to **be signed in**. This
 makes "signed in" a durable, reusable thing: a human logs in **once** over VNC, the
 session is persisted, and every later bot launch restores it and joins authenticated.
 
-Carved (single source of truth) from `services/vexa-bot/core/src/{s3-sync.ts,
+Carved (single source of truth) from `services/kioku-bot/core/src/{s3-sync.ts,
 browser-session.ts, constans.ts}` — the bot now imports this instead of re-declaring it.
 
 ## The two flows

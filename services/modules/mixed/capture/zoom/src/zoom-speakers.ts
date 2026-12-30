@@ -3,7 +3,7 @@
  *
  * Pure browser code (no Node, no Playwright). Consumed by BOTH:
  *  - the bot: bundled into browser-utils.global.js; Node's startSpeakerPolling
- *    reads window.__vexaZoomSpeakers.getActiveSpeaker() instead of inlining the
+ *    reads window.__kiokuZoomSpeakers.getActiveSpeaker() instead of inlining the
  *    DOM read.
  *  - the extension: imported by inpage.ts; labels the mixed tabCapture track
  *    with the current active speaker.
@@ -12,7 +12,7 @@
  * Zoom Web exposes only mixed audio (the bot uses PulseAudio; the extension
  * uses chrome.tabCapture). Attribution is therefore TEMPORAL: read who Zoom is
  * currently rendering as the active speaker from the DOM, and label the mixed
- * audio with that name. Selectors mirror vexa-bot zoom/web/selectors.ts +
+ * audio with that name. Selectors mirror kioku-bot zoom/web/selectors.ts +
  * recording.ts startSpeakerPolling.
  */
 
@@ -40,7 +40,7 @@ export interface ZoomSpeakers {
   reportTrackAudio(index: number): void;
   /** Locked name for a track, if any. */
   getTrackName(index: number): string | null;
-  /** Live forensics — call window.__vexaZoomSpeakers.getState() on a real call
+  /** Live forensics — call window.__kiokuZoomSpeakers.getState() on a real call
    *  to confirm the selectors match the current Zoom DOM (or find what does). */
   getState(): ZoomSpeakersState;
   destroy(): void;
@@ -67,7 +67,7 @@ export interface ZoomSpeakersState {
 }
 
 // Active-speaker containers (normal view + screen-share view), and the avatar
-// footer that holds the name. Verbatim from vexa-bot zoom/web/selectors.ts.
+// footer that holds the name. Verbatim from kioku-bot zoom/web/selectors.ts.
 const ACTIVE_CONTAINER_SELECTORS = [
   '.speaker-active-container__video-frame',
   '.speaker-bar-container__video-frame--active',

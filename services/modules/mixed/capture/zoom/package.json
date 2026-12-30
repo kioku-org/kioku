@@ -1,7 +1,7 @@
 {
-  "name": "@vexa/zoom-capture",
+  "name": "@kioku/zoom-capture",
   "version": "0.1.0",
-  "description": "Zoom capture (browser): active-speaker DOM watcher (→ mixed-capture.v1 hints) + chat reader. Mixed audio comes from @vexa/mixed-capture-core; names resolve downstream in @vexa/mixed-pipeline.",
+  "description": "Zoom capture (browser): active-speaker DOM watcher (→ mixed-capture.v1 hints) + chat reader. Mixed audio comes from @kioku/mixed-capture-core; names resolve downstream in @kioku/mixed-pipeline.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

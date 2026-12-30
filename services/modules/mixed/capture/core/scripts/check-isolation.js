@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // gate:isolation — every import must stay inside the package: intra-package,
 // Node builtins, or a DECLARED dep (dependencies OR devDependencies). Proves the
-// mixed pipeline pulls only the shared engine (@vexa/transcribe-{buffer,whisper})
+// mixed pipeline pulls only the shared engine (@kioku/transcribe-{buffer,whisper})
 // + the pyannote runtime — no back-import into the old monolith.
 const fs = require('fs'), path = require('path');
 const SRC = path.join(__dirname, '..', 'src');

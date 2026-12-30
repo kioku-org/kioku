@@ -3,22 +3,22 @@ import crypto from "crypto";
 import { getAuthenticatedUserId } from "@/lib/auth-utils";
 
 const getAdminConfig = () => {
-  const VEXA_ADMIN_API_URL = process.env.VEXA_ADMIN_API_URL || "";
-  const VEXA_ADMIN_API_KEY = process.env.VEXA_ADMIN_API_KEY || "";
-  return { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY };
+  const KIOKU_ADMIN_API_URL = process.env.KIOKU_ADMIN_API_URL || "";
+  const KIOKU_ADMIN_API_KEY = process.env.KIOKU_ADMIN_API_KEY || "";
+  return { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY };
 };
 
 async function logDelivery(
   userId: string,
   delivery: Record<string, unknown>
 ) {
-  const { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY } = getAdminConfig();
-  if (!VEXA_ADMIN_API_KEY || !userId) return;
+  const { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY } = getAdminConfig();
+  if (!KIOKU_ADMIN_API_KEY || !userId) return;
 
   try {
     // Fetch current user data
-    const userRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-      headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+    const userRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+      headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
       cache: "no-store",
     });
     if (!userRes.ok) return;
@@ -32,11 +32,11 @@ async function logDelivery(
     if (deliveries.length > 100) deliveries.length = 100;
 
     // Save back
-    await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
+    await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        "X-Admin-API-Key": VEXA_ADMIN_API_KEY,
+        "X-Admin-API-Key": KIOKU_ADMIN_API_KEY,
       },
       body: JSON.stringify({
         data: { ...currentData, webhook_deliveries: deliveries },
@@ -49,7 +49,7 @@ async function logDelivery(
  * POST /api/webhooks/test — send a test webhook to the configured endpoint
  */
 export async function POST(request: NextRequest) {
-  const { VEXA_ADMIN_API_URL, VEXA_ADMIN_API_KEY } = getAdminConfig();
+  const { KIOKU_ADMIN_API_URL, KIOKU_ADMIN_API_KEY } = getAdminConfig();
 
   // Resolve user from authenticated token instead of client-supplied userId
   const userId = await getAuthenticatedUserId();
@@ -85,10 +85,10 @@ export async function POST(request: NextRequest) {
     // HMAC-SHA256 of "{timestamp}.{payload}" with webhook_secret
     let signature = "";
     let timestamp = "";
-    if (VEXA_ADMIN_API_KEY && userId) {
+    if (KIOKU_ADMIN_API_KEY && userId) {
       try {
-        const userRes = await fetch(`${VEXA_ADMIN_API_URL}/admin/users/${userId}`, {
-          headers: { "X-Admin-API-Key": VEXA_ADMIN_API_KEY },
+        const userRes = await fetch(`${KIOKU_ADMIN_API_URL}/admin/users/${userId}`, {
+          headers: { "X-Admin-API-Key": KIOKU_ADMIN_API_KEY },
           cache: "no-store",
         });
         if (userRes.ok) {

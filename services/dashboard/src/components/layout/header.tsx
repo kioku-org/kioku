@@ -68,7 +68,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" asChild className="text-muted-foreground">
-                {/* v0.10.5.3 Pack D-2: link to canonical docs.vexa.ai (was internal /docs).
+                {/* v0.10.5.3 Pack D-2: link to canonical docs.kioku.chat (was internal /docs).
                     External link via <a> + getDocsUrl() since docs live in a separate site. */}
                 <a href={getDocsUrl("/")} target="_blank" rel="noopener noreferrer">
                   <BookOpen className="h-5 w-5" />
