@@ -503,7 +503,7 @@ export async function joinMicrosoftTeams(page: Page, botConfig: BotConfig): Prom
   }
 
   // Mute mic for all bots after join. TTS bots unmute only when speaking
-  // (handleSpeakCommand unmutes → speaks → re-mutes).
+  // (handleSpeakAudioCommand unmutes → plays audio → re-mutes).
   log("Step 6b: Muting mic...");
   try {
     await page.keyboard.press("Control+Shift+M");

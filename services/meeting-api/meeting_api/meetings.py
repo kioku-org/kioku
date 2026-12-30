@@ -1360,9 +1360,6 @@ async def request_bot(
         "LOG_LEVEL": os.getenv("LOG_LEVEL", "INFO").upper(),
         "VIDEO_HWACCEL": os.getenv("VIDEO_HWACCEL", "none").lower(),
     }
-    tts_url = os.getenv("TTS_SERVICE_URL", "").strip()
-    if tts_url:
-        env_vars["TTS_SERVICE_URL"] = tts_url
     raw_capture = os.getenv("RAW_CAPTURE", "").strip()
     if raw_capture:
         env_vars["RAW_CAPTURE"] = raw_capture

@@ -21,7 +21,7 @@ profiles:
       REDIS_URL: "${REDIS_URL}"
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       VIDEO_HWACCEL: "${VIDEO_HWACCEL:-none}"
-    # BOT_CONFIG, TTS_SERVICE_URL, platform-specific vars are passed
+    # BOT_CONFIG, platform-specific vars are passed
     # per-container via the config.env override in the create request.
 
   agent:

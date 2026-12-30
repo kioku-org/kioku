@@ -23,8 +23,8 @@ licenses noted below.
   `services/vexa-bot/`, `services/modules/`, `services/dashboard/`,
   `services/mcp/`, `services/meeting-api/`, `services/admin-api/`,
   `services/agent-api/`, `services/api-gateway/`, `services/router/`,
-  `services/cookie/`, `services/runtime-api/`, `services/transcription-service/`,
-  and `services/tts-service/`. It has since been extended and rebranded
+  `services/cookie/`, `services/runtime-api/`, and `services/transcription-service/`.
+  It has since been extended and rebranded
   (dashboard UI, auth flow, MCP tools) but the architecture and a large share
   of the implementation is Vexa's. The `@vexaai/transcript-rendering` npm
   package and internal `@vexa/*` workspace modules are used as-is from
@@ -82,7 +82,7 @@ MIT-licensed workspaces):
 ## Python dependencies
 
 Shared across `meeting-api`, `mcp`, `admin-api`, `agent-api`, `api-gateway`,
-`router`, `transcription-service`, and `tts-service`:
+`router` and `transcription-service`.
 
 | Package | Purpose | License |
 |---|---|---|
@@ -97,7 +97,6 @@ Shared across `meeting-api`, `mcp`, `admin-api`, `agent-api`, `api-gateway`,
 | [boto3](https://github.com/boto/boto3) | S3/MinIO client | Apache-2.0 |
 | [fastapi-mcp](https://github.com/tadata-org/fastapi_mcp) | Exposes FastAPI routes as MCP tools | MIT |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Speech-to-text transcription engine | MIT |
-| [piper-tts](https://github.com/rhasspy/piper) | Local text-to-speech | MIT |
 | [langdetect](https://github.com/Mimino666/langdetect) | Language detection for TTS | MIT |
 | [croniter](https://github.com/kiorky/croniter) | Cron schedule parsing (`agent-api`) | MIT |
 | [python-multipart](https://github.com/Kludex/python-multipart) | Multipart/form-data parsing | Apache-2.0 |

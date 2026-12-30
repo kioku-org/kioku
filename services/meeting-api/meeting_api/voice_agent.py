@@ -46,15 +46,7 @@ async def bot_speak(
 
     meeting = await _find_active_meeting(db, current_user.id, platform.value, native_meeting_id)
 
-    if req.get("text"):
-        command = {
-            "action": "speak",
-            "meeting_id": meeting.id,
-            "text": req["text"],
-            "provider": req.get("provider", "piper"),
-            "voice": req.get("voice", "auto"),
-        }
-    elif req.get("audio_url") or req.get("audio_base64"):
+    if req.get("audio_url") or req.get("audio_base64"):
         command = {
             "action": "speak_audio",
             "meeting_id": meeting.id,
@@ -64,7 +56,7 @@ async def bot_speak(
             "sample_rate": req.get("sample_rate", 24000),
         }
     else:
-        raise HTTPException(status_code=400, detail="Must provide one of: text, audio_url, or audio_base64")
+        raise HTTPException(status_code=400, detail="Provide audio_url or audio_base64")
 
     channel = f"bot_commands:meeting:{meeting.id}"
     await redis_client.publish(channel, json.dumps(command))

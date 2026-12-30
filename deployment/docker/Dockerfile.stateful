@@ -72,9 +72,6 @@ RUN pip install --no-cache-dir /build/services/runtime-api
 COPY services/admin-api/requirements.txt /tmp/admin-api-req.txt
 RUN pip install --no-cache-dir -r /tmp/admin-api-req.txt
 
-COPY services/tts-service/requirements.txt /tmp/tts-req.txt
-RUN pip install --no-cache-dir -r /tmp/tts-req.txt
-
 # python-pptx for hivemind's PPTX text extraction (services/hivemind/scripts/extract_pptx.py) —
 # no mature native-Rust PPTX parser exists, so hivemind shells out to this.
 RUN pip install --no-cache-dir python-pptx
@@ -86,7 +83,6 @@ RUN mkdir -p /opt/vexa/services
 COPY services/admin-api/     /opt/vexa/services/admin-api/
 COPY services/meeting-api/   /opt/vexa/services/meeting-api/
 COPY services/agent-api/     /opt/vexa/services/agent-api/
-COPY services/tts-service/   /opt/vexa/services/tts-service/
 COPY services/runtime-api/   /opt/vexa/services/runtime-api/
 COPY services/cookie/        /opt/vexa/services/cookie/
 

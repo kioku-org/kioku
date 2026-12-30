@@ -66,13 +66,12 @@ Note: this deployment remaps Qdrant's default ports — HTTP/REST is `6334` and 
 
 | Variable | Description |
 |---|---|
-| `OPENAI_API_KEY` | OpenAI API key (TTS, agent-api chat) |
+| `OPENAI_API_KEY` | OpenAI API key for agent-api chat |
 | `OPENAI_BASE_URL` | OpenAI base URL (default: `https://api.openai.com`) |
 | `ANTHROPIC_API_KEY` | Anthropic API key (agent-api chat — this is the only LLM provider agent-api reads) |
 | `VEXA_TRANSCRIBER_API_KEY` | Transcription service API key |
 | `ZOOM_CLIENT_ID` | Zoom OAuth client ID |
 | `ZOOM_CLIENT_SECRET` | Zoom OAuth client secret |
-| `TTS_API_TOKEN` | TTS service auth token |
 
 ## Transcription
 
@@ -130,7 +129,7 @@ enabled, the shared `kioku-whisper` service — both run the same Rust
 | `BROWSER_IMAGE` | defaults to `BOT_IMAGE` | Browser/runtime image passed into the meeting profile |
 | `BOT_REDIS_URL` | auto-resolved from `RUNPOD_POD_ID` when set, else defaults to `REDIS_URL` | Redis URL passed to bot pods |
 | `BOT_MEETING_API_URL` | auto-resolved from `RUNPOD_POD_ID` when set, else defaults to `MEETING_API_URL` | Meeting API URL passed to bot pods |
-| `BOT_TTS_URL` / `BOT_COOKIE_URL` | auto-resolved from `RUNPOD_POD_ID` when set | TTS/cookie service URLs passed to bot pods |
+| `BOT_COOKIE_URL` | auto-resolved from `RUNPOD_POD_ID` when set | Cookie service URL passed to bot pods |
 | `BOT_MAX_TIME_LEFT_ALONE` | `120000` (2 min, in code) | How long a bot waits alone in a meeting before self-leaving (Google Meet/Teams only — Zoom has no alone-detection) |
 
 ## Runtime API

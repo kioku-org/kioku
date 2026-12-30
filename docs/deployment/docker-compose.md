@@ -18,7 +18,6 @@ graph TD
         MA[meeting-api :8080 — internal]
         AA[admin-api :8001 — internal]
         AG[agent-api :8100 — internal]
-        TTS[tts-service :8002 — internal]
         CK[cookie :8099 — internal]
         RAL[runtime-api-local :8091 — internal]
         RAR[runtime-api-runpod :8092 — internal, only if RUNPOD_API_KEY set]
@@ -75,7 +74,7 @@ deployment/docker/
 | 2222 | sshd (mapped from container port 22) | `ssh -p 2222 ...` |
 
 Everything else — PostgreSQL, Redis, Qdrant, MinIO, Ollama, and all the internal Vexa
-services (meeting-api, admin-api, agent-api, tts-service, cookie, runtime-api-*) — stays
+services (meeting-api, admin-api, agent-api, cookie, runtime-api-*) — stays
 internal to the container and is reachable only from processes inside it, or from
 `kioku-stateless` bot pods via the `kioku-stateful` container-name hostname.
 

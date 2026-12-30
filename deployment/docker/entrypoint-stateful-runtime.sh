@@ -35,13 +35,11 @@ if [[ -n "${RUNPOD_POD_ID:-}" ]]; then
     echo "[KIOKU] Running as RunPod pod ${RUNPOD_POD_ID}, public IP ${RUNPOD_PUBLIC_IP:-unset}"
     REDIS_BOT_URL="redis://:${REDIS_PASSWORD}@${RUNPOD_PUBLIC_IP}:${RUNPOD_TCP_PORT_6379}/0"
     BOT_MEETING_API_URL="https://${RUNPOD_POD_ID}-8080.proxy.runpod.net"
-    BOT_TTS_URL="https://${RUNPOD_POD_ID}-8002.proxy.runpod.net"
     BOT_COOKIE_URL="https://${RUNPOD_POD_ID}-8099.proxy.runpod.net"
 else
     # Bot containers run on kioku-network and reach stateful services by container name
     REDIS_BOT_URL="redis://:${REDIS_PASSWORD}@kioku-stateful:6379/0"
     BOT_MEETING_API_URL="http://kioku-stateful:8080"
-    BOT_TTS_URL="http://kioku-stateful:8002"
     BOT_COOKIE_URL="http://kioku-stateful:8099"
 fi
 
@@ -266,7 +264,7 @@ stderr_logfile=/var/log/admin-api.err
 [program:meeting-api]
 command=/opt/venv/bin/uvicorn meeting_api.main:app --host 0.0.0.0 --port 8080
 directory=/opt/vexa/services/meeting-api
-environment=DB_HOST="localhost",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_SCHEMA="vexa",DB_SSL_MODE="disable",DB_POOL_SIZE="20",DB_MAX_OVERFLOW="20",DB_POOL_TIMEOUT="10",REDIS_URL="${REDIS_LOCAL_URL}",REDIS_HOST="localhost",REDIS_PORT="6379",REDIS_STREAM_NAME="transcription_segments",REDIS_CONSUMER_GROUP="collector_group",REDIS_STREAM_READ_COUNT="10",REDIS_STREAM_BLOCK_MS="2000",TRANSCRIPTION_COLLECTOR_URL="http://localhost:8080",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",REMOTE_TRANSCRIBER_URL="http://localhost:8000/v1/audio/transcriptions",REMOTE_TRANSCRIBER_API_KEY="${VEXA_TRANSCRIBER_API_KEY:-}",TTS_SERVICE_URL="${BOT_TTS_URL}",LOCAL_BACKEND_URL="http://localhost:8091",RUNPOD_BACKEND_URL="http://localhost:8092",USE_LOCAL_RESOURCE="${USE_LOCAL_RESOURCE:-true}",MEETING_API_URL="http://localhost:8080",BOT_IMAGE_NAME="${BOT_IMAGE}",BOT_REDIS_URL="${REDIS_BOT_URL}",BOT_MEETING_API_URL="${BOT_MEETING_API_URL}",BOT_TTS_URL="${BOT_TTS_URL}",BOT_COOKIE_URL="${BOT_COOKIE_URL}",BOT_TRANSCRIPTION_SERVICE_URL="${BOT_TRANSCRIPTION_SERVICE_URL}",ADMIN_TOKEN="${VEXA_ADMIN_API_TOKEN}",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",CORS_ORIGINS="${CORS_ORIGINS:-*}",VEXA_ENV="${VEXA_ENV:-production}",LOG_LEVEL="${LOG_LEVEL:-INFO}",ZOOM_CLIENT_ID="${ZOOM_CLIENT_ID:-}",ZOOM_CLIENT_SECRET="${ZOOM_CLIENT_SECRET:-}",STORAGE_BACKEND="${STORAGE_BACKEND:-minio}",MINIO_ENDPOINT="localhost:9000",MINIO_ACCESS_KEY="${MINIO_ACCESS_KEY:-vexa-access-key}",MINIO_SECRET_KEY="${MINIO_SECRET_KEY:-vexa-secret-key}",MINIO_BUCKET="${MINIO_BUCKET:-vexa-recordings}",MINIO_SECURE="false",RECORDING_ENABLED="${RECORDING_ENABLED:-false}",CAPTURE_MODES="audio",COOKIE_STORAGE_BACKEND="http",COOKIE_SERVICE_URL="http://localhost:8099",COOKIE_SERVICE_TOKEN="${COOKIE_SERVICE_TOKEN:-}"
+environment=DB_HOST="localhost",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_SCHEMA="vexa",DB_SSL_MODE="disable",DB_POOL_SIZE="20",DB_MAX_OVERFLOW="20",DB_POOL_TIMEOUT="10",REDIS_URL="${REDIS_LOCAL_URL}",REDIS_HOST="localhost",REDIS_PORT="6379",REDIS_STREAM_NAME="transcription_segments",REDIS_CONSUMER_GROUP="collector_group",REDIS_STREAM_READ_COUNT="10",REDIS_STREAM_BLOCK_MS="2000",TRANSCRIPTION_COLLECTOR_URL="http://localhost:8080",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",REMOTE_TRANSCRIBER_URL="http://localhost:8000/v1/audio/transcriptions",REMOTE_TRANSCRIBER_API_KEY="${VEXA_TRANSCRIBER_API_KEY:-}",LOCAL_BACKEND_URL="http://localhost:8091",RUNPOD_BACKEND_URL="http://localhost:8092",USE_LOCAL_RESOURCE="${USE_LOCAL_RESOURCE:-true}",MEETING_API_URL="http://localhost:8080",BOT_IMAGE_NAME="${BOT_IMAGE}",BOT_REDIS_URL="${REDIS_BOT_URL}",BOT_MEETING_API_URL="${BOT_MEETING_API_URL}",BOT_COOKIE_URL="${BOT_COOKIE_URL}",BOT_TRANSCRIPTION_SERVICE_URL="${BOT_TRANSCRIPTION_SERVICE_URL}",ADMIN_TOKEN="${VEXA_ADMIN_API_TOKEN}",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",CORS_ORIGINS="${CORS_ORIGINS:-*}",VEXA_ENV="${VEXA_ENV:-production}",LOG_LEVEL="${LOG_LEVEL:-INFO}",ZOOM_CLIENT_ID="${ZOOM_CLIENT_ID:-}",ZOOM_CLIENT_SECRET="${ZOOM_CLIENT_SECRET:-}",STORAGE_BACKEND="${STORAGE_BACKEND:-minio}",MINIO_ENDPOINT="localhost:9000",MINIO_ACCESS_KEY="${MINIO_ACCESS_KEY:-vexa-access-key}",MINIO_SECRET_KEY="${MINIO_SECRET_KEY:-vexa-secret-key}",MINIO_BUCKET="${MINIO_BUCKET:-vexa-recordings}",MINIO_SECURE="false",RECORDING_ENABLED="${RECORDING_ENABLED:-false}",CAPTURE_MODES="audio",COOKIE_STORAGE_BACKEND="http",COOKIE_SERVICE_URL="http://localhost:8099",COOKIE_SERVICE_TOKEN="${COOKIE_SERVICE_TOKEN:-}"
 autostart=true
 autorestart=true
 stdout_logfile=/var/log/meeting-api.log
@@ -281,19 +279,10 @@ autorestart=true
 stdout_logfile=/var/log/agent-api.log
 stderr_logfile=/var/log/agent-api.err
 
-[program:tts]
-command=/opt/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8002
-directory=/opt/vexa/services/tts-service
-environment=TTS_API_TOKEN="${TTS_API_TOKEN:-}",OPENAI_API_KEY="${OPENAI_API_KEY:-}",OPENAI_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com}",VEXA_ENV="${VEXA_ENV:-production}",LOG_LEVEL="${LOG_LEVEL:-INFO}",PIPER_VOICES_DIR="/data/tts-voices"
-autostart=true
-autorestart=true
-stdout_logfile=/var/log/tts.log
-stderr_logfile=/var/log/tts.err
-
 [program:runtime-api-local]
 command=/opt/venv/bin/uvicorn runtime_api.main:app --host 0.0.0.0 --port 8091
 directory=/opt/vexa/services/runtime-api
-environment=ORCHESTRATOR_BACKEND="docker",REDIS_URL="${REDIS_LOCAL_URL}",DOCKER_HOST="unix:///var/run/docker.sock",DOCKER_NETWORK="kioku-network",BROWSER_IMAGE="${BOT_IMAGE}",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",TTS_SERVICE_URL="${BOT_TTS_URL}",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",PROFILES_PATH="/opt/vexa/services/runtime-api/profiles.yaml",LOG_LEVEL="${LOG_LEVEL:-INFO}",VEXA_ENV="${VEXA_ENV:-production}",HOST="0.0.0.0",PORT="8091",BOT_MODEL_CACHE_DIR="${BOT_MODEL_CACHE_DIR:-}",BOT_WHISPER_MODEL="${BOT_WHISPER_MODEL:-}",ALLOW_PRIVATE_CALLBACKS="true"
+environment=ORCHESTRATOR_BACKEND="docker",REDIS_URL="${REDIS_LOCAL_URL}",DOCKER_HOST="unix:///var/run/docker.sock",DOCKER_NETWORK="kioku-network",BROWSER_IMAGE="${BOT_IMAGE}",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",PROFILES_PATH="/opt/vexa/services/runtime-api/profiles.yaml",LOG_LEVEL="${LOG_LEVEL:-INFO}",VEXA_ENV="${VEXA_ENV:-production}",HOST="0.0.0.0",PORT="8091",BOT_MODEL_CACHE_DIR="${BOT_MODEL_CACHE_DIR:-}",BOT_WHISPER_MODEL="${BOT_WHISPER_MODEL:-}",ALLOW_PRIVATE_CALLBACKS="true"
 autostart=true
 autorestart=true
 stdout_logfile=/var/log/runtime-api-local.log
@@ -302,7 +291,7 @@ stderr_logfile=/var/log/runtime-api-local.err
 [program:runtime-api-runpod]
 command=/opt/venv/bin/uvicorn runtime_api.main:app --host 0.0.0.0 --port 8092
 directory=/opt/vexa/services/runtime-api
-environment=ORCHESTRATOR_BACKEND="runpod",REDIS_URL="${REDIS_LOCAL_URL}",RUNPOD_ACCOUNT_API_KEY="${RUNPOD_ACCOUNT_API_KEY:-${RUNPOD_API_KEY:-}}",RUNPOD_GPU_TYPES="${RUNPOD_GPU_TYPES:-NVIDIA GeForce RTX 3090,NVIDIA RTX A5000,NVIDIA RTX A4000}",RUNPOD_CLOUD_TYPE="${RUNPOD_CLOUD_TYPE:-COMMUNITY}",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",TTS_SERVICE_URL="${BOT_TTS_URL}",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",PROFILES_PATH="/opt/vexa/services/runtime-api/profiles.yaml",LOG_LEVEL="${LOG_LEVEL:-INFO}",VEXA_ENV="${VEXA_ENV:-production}",HOST="0.0.0.0",PORT="8092",ALLOW_PRIVATE_CALLBACKS="true",MIN_BOT_POOL="${MIN_BOT_POOL:-0}",BOT_REDIS_URL="${REDIS_BOT_URL}"
+environment=ORCHESTRATOR_BACKEND="runpod",REDIS_URL="${REDIS_LOCAL_URL}",RUNPOD_ACCOUNT_API_KEY="${RUNPOD_ACCOUNT_API_KEY:-${RUNPOD_API_KEY:-}}",RUNPOD_GPU_TYPES="${RUNPOD_GPU_TYPES:-NVIDIA GeForce RTX 3090,NVIDIA RTX A5000,NVIDIA RTX A4000}",RUNPOD_CLOUD_TYPE="${RUNPOD_CLOUD_TYPE:-COMMUNITY}",TRANSCRIPTION_SERVICE_URL="http://localhost:8000",INTERNAL_API_SECRET="${INTERNAL_API_SECRET:-}",PROFILES_PATH="/opt/vexa/services/runtime-api/profiles.yaml",LOG_LEVEL="${LOG_LEVEL:-INFO}",VEXA_ENV="${VEXA_ENV:-production}",HOST="0.0.0.0",PORT="8092",ALLOW_PRIVATE_CALLBACKS="true",MIN_BOT_POOL="${MIN_BOT_POOL:-0}",BOT_REDIS_URL="${REDIS_BOT_URL}"
 autostart=$([ -n "${RUNPOD_API_KEY:-}" ] && echo true || echo false)
 autorestart=true
 stdout_logfile=/var/log/runtime-api-runpod.log

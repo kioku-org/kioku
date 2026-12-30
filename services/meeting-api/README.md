@@ -6,7 +6,7 @@ Every meeting platform (Google Meet, Teams, Zoom) has its own join flow, audio m
 
 ## What
 
-Bot lifecycle management service. Handles meeting CRUD, voice agent controls (TTS, chat, screen sharing), recording management, and bot status callbacks from Runtime API.
+Bot lifecycle management service. Handles meeting CRUD, voice agent controls (audio playback, chat, screen sharing), recording management, and bot status callbacks from Runtime API.
 
 **Port:** 8080 (default)
 
@@ -25,7 +25,7 @@ Bot lifecycle management service. Handles meeting CRUD, voice agent controls (TT
 - `PUT /bots/{platform}/{meeting_id}/config` — update config
 
 #### Voice Agent
-- `POST /bots/{platform}/{meeting_id}/speak` — make an active voice-agent bot speak. Text requests publish a `speak` command with local Piper defaults (`provider: "piper"`, `voice: "auto"`). `audio_url` and `audio_base64` requests publish `speak_audio` and play the supplied file directly through the bot.
+- `POST /bots/{platform}/{meeting_id}/speak` plays prerecorded audio. Send `audio_url` or `audio_base64`. Text-only requests return HTTP 400.
 - `DELETE /bots/{platform}/{meeting_id}/speak` — interrupt current speech and re-mute the bot
 - `POST /bots/{platform}/{meeting_id}/chat` — chat message
 - `POST /bots/{platform}/{meeting_id}/screen` — screen content

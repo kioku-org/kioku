@@ -574,11 +574,6 @@ const handleRedisMessage = async (message: string, channel: string, page: Page |
 
       // ==================== Voice Agent Commands ====================
 
-      } else if (command.action === 'speak') {
-        // Speak text using TTS
-        log(`Processing speak command: "${(command.text || '').substring(0, 50)}..."`);
-        await handleSpeakCommand(command, page);
-
       } else if (command.action === 'speak_audio') {
         // Play pre-rendered audio (URL or base64)
         log(`Processing speak_audio command`);
@@ -1023,39 +1018,6 @@ async function publishVoiceEvent(event: string, data: any = {}): Promise<void> {
     ]);
   } catch (err: any) {
     log(`[VoiceAgent] Failed to publish event ${event}: ${err.message}`);
-  }
-}
-
-/**
- * Handle "speak" command — synthesize text to speech and play into meeting.
- */
-async function handleSpeakCommand(command: any, page: Page | null): Promise<void> {
-  if (!ttsPlaybackService) {
-    log('[Speak] TTS playback service not initialized');
-    return;
-  }
-
-  // Unmute mic before speaking
-  if (microphoneService) {
-    await microphoneService.unmute();
-    await new Promise((r) => setTimeout(r, 500)); // Let Meet register unmute before audio
-  }
-
-  await publishVoiceEvent('speak.started', { text: command.text });
-
-  try {
-    const provider = command.provider || process.env.DEFAULT_TTS_PROVIDER || 'piper';
-    const voice = command.voice || process.env.DEFAULT_TTS_VOICE || 'auto';
-    await ttsPlaybackService.synthesizeAndPlay(command.text, provider, voice);
-    await publishVoiceEvent('speak.completed');
-  } catch (err: any) {
-    log(`[Speak] TTS failed: ${err.message}`);
-    await publishVoiceEvent('speak.error', { message: err.message });
-  }
-
-  // Schedule auto-mute after speech
-  if (microphoneService) {
-    microphoneService.scheduleAutoMute(2000);
   }
 }
 

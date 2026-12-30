@@ -98,7 +98,6 @@ STATELESS_CONTAINERS=(
     "kioku-vexa-transcription-service"
     "kioku-vexa-runtime-api-local"
     "kioku-mcp"
-    "kioku-vexa-tts-service"
     "kioku-vexa-redis"
     "kioku-vexa-minio"
 )

@@ -55,8 +55,7 @@ It builds the pod's environment automatically (covering ~40 keys — DB, Hivemin
 storage, OAuth, `MIN_BOT_POOL`, etc.), **defaults `USE_LOCAL_RESOURCE=false`** (there's no
 Docker socket on a RunPod pod — override only if you know this pod really does have one),
 and auto-generates `NEXTAUTH_SECRET` if you didn't set one.
-It exposes ports `22, 6379, 8080, 9100, 8056, 3001, 18888, 8002, 8099` — including TTS
-(8002) and cookie (8099), which earlier revisions of this script missed.
+It exposes ports `22, 6379, 8080, 9100, 8056, 3001, 18888, 8099`.
 
 ```bash
 cd deployment/docker/scripts/runpod
@@ -71,12 +70,12 @@ Tear down with `./destroy.sh <pod-id>` (prompts for confirmation).
 1. In RunPod console, create a **Persistent Pod** (CPU type):
    - Image: `ghcr.io/kioku-org/kioku-stateful:latest`
    - Volume: attach a network volume at `/data`
-   - Ports: 22, 6379, 8080, 9100, 8056, 3001, 18888, 8002, 8099
+   - Ports: 22, 6379, 8080, 9100, 8056, 3001, 18888, 8099
 
 2. Set env vars via RunPod's **Environment Variables** panel — see `.env.example` for the full list
 
 3. Bot-facing URLs are resolved automatically once `RUNPOD_POD_ID` is set (RunPod
-   auto-injects it): `BOT_MEETING_API_URL`/`BOT_TTS_URL`/`BOT_COOKIE_URL` resolve to
+   auto-injects it): `BOT_MEETING_API_URL`/`BOT_COOKIE_URL` resolve to
    `https://<pod-id>-<port>.proxy.runpod.net`, and `BOT_REDIS_URL` to
    `RUNPOD_PUBLIC_IP:RUNPOD_TCP_PORT_6379`. You don't need to set these manually.
 

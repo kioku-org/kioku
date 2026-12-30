@@ -605,7 +605,7 @@ class MeetingCreate(BaseModel):
     )
     voice_agent_enabled: Optional[bool] = Field(
         False,
-        description="Enable voice agent (TTS, chat, screen share, avatar streaming) capabilities for this meeting"
+        description="Enable voice agent (audio playback, chat, screen share, avatar streaming) capabilities for this meeting"
     )
     default_avatar_url: Optional[str] = Field(
         None,
@@ -1313,19 +1313,10 @@ class RecordingListResponse(BaseModel):
 
 class SpeakRequest(BaseModel):
     """Request to make the bot speak in the meeting."""
-    text: Optional[str] = Field(None, description="Text to speak (bot does TTS)")
     audio_url: Optional[str] = Field(None, description="URL to pre-rendered audio file")
     audio_base64: Optional[str] = Field(None, description="Base64-encoded audio data")
     format: Optional[str] = Field("wav", description="Audio format: wav, mp3, pcm, opus")
     sample_rate: Optional[int] = Field(24000, description="Sample rate for PCM audio (Hz)")
-    provider: Optional[str] = Field("piper", description="TTS provider: piper (default, local), openai, cartesia, elevenlabs")
-    voice: Optional[str] = Field("auto", description="Voice ID for TTS; auto chooses a local Piper voice from text language")
-
-    @field_validator('text', 'audio_url', 'audio_base64')
-    @classmethod
-    def at_least_one_source(cls, v, info: ValidationInfo):
-        """At least one of text, audio_url, or audio_base64 must be provided."""
-        return v
 
 class ChatSendRequest(BaseModel):
     """Request to send a message to the meeting chat."""

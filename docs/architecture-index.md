@@ -34,7 +34,6 @@ graph TD
             MA["meeting-api :8080 (Python)"]
             AA["admin-api :8001 (Python)"]
             AG["agent-api :8100 (Python)"]
-            TTS["tts :8002 (Python)"]
             CK["cookie :8099 (Python)"]
             RAL["runtime-api-local :8091 (Docker backend)"]
             RAR["runtime-api-runpod :8092 (RunPod backend, only if RUNPOD_API_KEY set)"]

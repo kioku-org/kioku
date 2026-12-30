@@ -65,41 +65,15 @@ class TestSpeak:
 
     @pytest.mark.asyncio
     async def test_speak_text(self, client, mock_redis, active_meeting):
-        """POST /speak with text → publishes TTS command to Redis."""
+        """Reject text-only requests before sending any bot command."""
         with _patch_find_active(active_meeting):
             resp = await client.post(
                 f"/bots/{TEST_PLATFORM}/{TEST_NATIVE_MEETING_ID}/speak",
                 json={"text": "Hello, world!"},
             )
 
-        assert resp.status_code == 202
-        mock_redis.publish.assert_called()
-        channel, payload = mock_redis.publish.call_args[0]
-        assert channel == f"bot_commands:meeting:{TEST_MEETING_ID}"
-        parsed = json.loads(payload)
-        assert parsed["action"] == "speak"
-        assert parsed["text"] == "Hello, world!"
-        assert parsed["provider"] == "piper"
-        assert parsed["voice"] == "auto"
-
-    @pytest.mark.asyncio
-    async def test_speak_text_explicit_provider_and_voice(self, client, mock_redis, active_meeting):
-        """POST /speak keeps explicit provider/voice overrides."""
-        with _patch_find_active(active_meeting):
-            resp = await client.post(
-                f"/bots/{TEST_PLATFORM}/{TEST_NATIVE_MEETING_ID}/speak",
-                json={
-                    "text": "Hello, world!",
-                    "provider": "openai",
-                    "voice": "alloy",
-                },
-            )
-
-        assert resp.status_code == 202
-        parsed = json.loads(mock_redis.publish.call_args[0][1])
-        assert parsed["action"] == "speak"
-        assert parsed["provider"] == "openai"
-        assert parsed["voice"] == "alloy"
+        assert resp.status_code == 400
+        mock_redis.publish.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_speak_audio_url(self, client, mock_redis, active_meeting):

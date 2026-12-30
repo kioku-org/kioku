@@ -16,7 +16,6 @@ workspace-schema split, and voice/agent extensions on top of the upstream Vexa c
 | runtime-api-local | 8091 | Python (FastAPI) | Container orchestration — Docker backend |
 | runtime-api-runpod | 8092 | Python (FastAPI) | Container orchestration — RunPod backend (only runs if `RUNPOD_API_KEY` is set) |
 | cookie | 8099 | Python (FastAPI) | Stores browser session cookies for authenticated bot mode |
-| tts-service | 8002 | Python | Piper text-to-speech |
 | transcription | 8000 | Rust ([kiku](https://crates.io/crates/kiku)/whisper.cpp) | Local whisper.cpp (GPU, CPU fallback) or cloud STT (Chirp/gpt-4o-mini-transcribe via OpenRouter); embedded per-pod, optionally a shared instance (see below) |
 | mcp | 18888 | Rust (`kioku-mcp`) | The one unified MCP server — see [MCP overview](/mcp/overview) |
 | redis | 6379 | — | Transcription streams, bot pool/reaper coordination |
@@ -103,7 +102,7 @@ upstream Vexa.
   otherwise shadow the account-level key needed to call RunPod's own API.
 - **Hostname resolution**: when the stateful pod itself is RunPod-hosted
   (`RUNPOD_POD_ID` set), bot-facing URLs (`BOT_REDIS_URL`, `BOT_MEETING_API_URL`,
-  `BOT_TTS_URL`, `BOT_COOKIE_URL`) resolve via `RUNPOD_PUBLIC_IP`+`RUNPOD_TCP_PORT_<port>`
+  `BOT_COOKIE_URL`) resolve via `RUNPOD_PUBLIC_IP`+`RUNPOD_TCP_PORT_<port>`
   (raw TCP, e.g. Redis) or `https://<pod-id>-<port>.proxy.runpod.net` (HTTP services).
   Non-RunPod deploys fall back to the `kioku-stateful` container-name hostname.
 - **Warm pool** (`MIN_BOT_POOL`, default `0`): when set above zero, a `_pool_loop` keeps

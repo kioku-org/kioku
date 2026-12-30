@@ -1,8 +1,6 @@
 import { spawn, execSync, ChildProcess } from 'child_process';
 import { Readable } from 'stream';
 import { log } from '../utils';
-import https from 'https';
-import http from 'http';
 
 /**
  * Unmute PulseAudio tts_sink and virtual_mic so TTS audio reaches the meeting.
@@ -40,7 +38,6 @@ function muteTtsAudio(): void {
  * Supports:
  *   - Raw PCM playback (from external agents with their own TTS)
  *   - WAV/MP3 file playback
- *   - Text-to-speech via OpenAI, Cartesia, or ElevenLabs APIs
  *   - Audio from URL (fetch + play)
  *   - Base64-encoded audio
  *   - Barge-in interruption
@@ -48,7 +45,6 @@ function muteTtsAudio(): void {
 export class TTSPlaybackService {
   private paplayProcess: ChildProcess | null = null;
   private _isPlaying: boolean = false;
-  private _currentText: string | null = null;
 
   /**
    * Play raw PCM audio through PulseAudio tts_sink.
@@ -307,117 +303,6 @@ export class TTSPlaybackService {
   }
 
   /**
-   * Synthesize text to speech via the Vexa TTS service and play it.
-   * Streams the audio for low latency.
-   */
-  async synthesizeAndPlay(
-    text: string,
-    provider: string = 'piper',
-    voice: string = 'auto'
-  ): Promise<void> {
-    this._currentText = text;
-    log(`[TTS] Synthesizing with ${provider}, voice=${voice}: "${text.substring(0, 50)}..."`);
-    try {
-      await this.synthesizeViaTtsService(text, voice);
-    } finally {
-      this._currentText = null;
-    }
-  }
-
-  /**
-   * TTS synthesis via Vexa TTS service. Streams response audio directly to paplay.
-   */
-  private async synthesizeViaTtsService(text: string, voice: string): Promise<void> {
-    const ttsServiceUrl = process.env.TTS_SERVICE_URL?.trim();
-    if (!ttsServiceUrl) {
-      throw new Error('[TTS] TTS_SERVICE_URL not set');
-    }
-
-    this._isPlaying = true;
-
-    const postData = JSON.stringify({
-      model: 'tts-1',
-      input: text,
-      voice: voice,
-      response_format: 'pcm' // Raw PCM Int16LE 24kHz mono
-    });
-
-    const base = ttsServiceUrl.replace(/\/$/, '');
-    const url = new URL(`${base}/v1/audio/speech`);
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'Content-Length': String(Buffer.byteLength(postData))
-    };
-    const ttsToken = process.env.TTS_API_TOKEN?.trim();
-    if (ttsToken) headers['X-API-Key'] = ttsToken;
-
-    return new Promise((resolve, reject) => {
-      const req = (url.protocol === 'https:' ? https : http).request({
-        hostname: url.hostname,
-        port: url.port || (url.protocol === 'https:' ? 443 : 80),
-        path: url.pathname + url.search,
-        method: 'POST',
-        headers
-      }, (res) => {
-        if (res.statusCode !== 200) {
-          let body = '';
-          res.on('data', (chunk) => body += chunk);
-          res.on('end', () => {
-            this._isPlaying = false;
-            reject(new Error(`TTS service error ${res.statusCode}: ${body}`));
-          });
-          return;
-        }
-
-        // Unmute PulseAudio before playback
-        unmuteTtsAudio();
-
-        // Stream response directly to paplay (OpenAI pcm format = Int16LE 24kHz mono)
-        const paplay = spawn('paplay', [
-          '--raw',
-          '--format=s16le',
-          '--rate=24000',
-          '--channels=1',
-          '--device=tts_sink'
-        ], { stdio: ['pipe', 'pipe', 'pipe'] });
-
-        this.paplayProcess = paplay;
-
-        paplay.stderr?.on('data', (data: Buffer) => {
-          log(`[TTS Playback] paplay stderr: ${data.toString().trim()}`);
-        });
-
-        paplay.on('exit', (code) => {
-          this._isPlaying = false;
-          this.paplayProcess = null;
-          this._currentText = null;
-          muteTtsAudio();
-          if (code === 0 || code === null) resolve();
-          else reject(new Error(`paplay exited with code ${code}`));
-        });
-
-        paplay.on('error', (err) => {
-          this._isPlaying = false;
-          this.paplayProcess = null;
-          muteTtsAudio();
-          reject(err);
-        });
-
-        // Pipe HTTP response body directly to paplay stdin
-        res.pipe(paplay.stdin!);
-      });
-
-      req.on('error', (err) => {
-        this._isPlaying = false;
-        reject(err);
-      });
-
-      req.write(postData);
-      req.end();
-    });
-  }
-
-  /**
    * Interrupt current playback immediately (for barge-in support).
    */
   interrupt(): void {
@@ -430,7 +315,6 @@ export class TTSPlaybackService {
       this.paplayProcess = null;
     }
     this._isPlaying = false;
-    this._currentText = null;
     muteTtsAudio();
   }
 
@@ -447,7 +331,6 @@ export class TTSPlaybackService {
       this.paplayProcess = null;
     }
     this._isPlaying = false;
-    this._currentText = null;
   }
 
   /**
@@ -455,12 +338,5 @@ export class TTSPlaybackService {
    */
   isPlaying(): boolean {
     return this._isPlaying;
-  }
-
-  /**
-   * Get the text currently being spoken (null if not speaking).
-   */
-  getCurrentText(): string | null {
-    return this._currentText;
   }
 }

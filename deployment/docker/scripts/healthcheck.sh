@@ -58,7 +58,6 @@ check_container "kioku-vexa-admin-api"
 check_container "kioku-vexa-meeting-api"
 check_container "kioku-vexa-agent-api"
 check_container "kioku-vexa-transcription-service"
-check_container "kioku-vexa-tts-service"
 check_container "kioku-vexa-redis"
 check_container "kioku-vexa-minio"
 
