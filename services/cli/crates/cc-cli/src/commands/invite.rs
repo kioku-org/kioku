@@ -20,7 +20,10 @@ pub async fn run(ctx: AppContext, email: Option<String>, revoke: Option<String>)
         }
         // Best-effort slug lookup so the message names the workspace the
         // invitee has to type; falls back to a generic hint.
-        let active_id = auth.active_workspace_id.as_deref().unwrap_or(&auth.workspace_id);
+        let active_id = auth
+            .active_workspace_id
+            .as_deref()
+            .unwrap_or(&auth.workspace_id);
         let slug = client
             .list_workspaces()
             .await

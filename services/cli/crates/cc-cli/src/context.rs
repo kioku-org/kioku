@@ -22,6 +22,5 @@ pub fn log_filter(verbose: u8) -> tracing_subscriber::EnvFilter {
         _ => "debug",
     };
 
-    tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| filter.into())
+    tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| filter.into())
 }

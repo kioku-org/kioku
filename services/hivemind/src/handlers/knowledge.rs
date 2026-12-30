@@ -87,7 +87,9 @@ fn extract_text(chunk_type: &str, file_data: &[u8]) -> Result<String, AppError> 
                 .map_err(|e| AppError::Internal(anyhow::anyhow!("PDF extraction failed: {}", e)))?;
             if ocr::should_ocr(&text) {
                 match ocr::ocr_pdf_bytes(file_data) {
-                    Ok(ocr_text) if !ocr_text.trim().is_empty() => Ok(format!("{text}\n{ocr_text}")),
+                    Ok(ocr_text) if !ocr_text.trim().is_empty() => {
+                        Ok(format!("{text}\n{ocr_text}"))
+                    }
                     Ok(_) => Ok(text),
                     Err(e) => {
                         tracing::warn!("PDF OCR fallback failed, keeping text-layer only: {}", e);
@@ -273,7 +275,10 @@ pub async fn ingest_session(
             metadata: {
                 let mut m = std::collections::HashMap::new();
                 m.insert("chunk_type".to_string(), serde_json::json!("session"));
-                m.insert("session_id".to_string(), serde_json::json!(session_id.to_string()));
+                m.insert(
+                    "session_id".to_string(),
+                    serde_json::json!(session_id.to_string()),
+                );
                 m.insert("timestamp".to_string(), serde_json::json!(date));
                 m
             },
@@ -287,7 +292,10 @@ pub async fn ingest_session(
         .await
         .map_err(|e| AppError::Internal(anyhow::anyhow!(e.to_string())))?;
 
-    Ok(Json(crate::types::KnowledgeSessionIngestResponse { session_id, chunk_count: raw_chunks.len() }))
+    Ok(Json(crate::types::KnowledgeSessionIngestResponse {
+        session_id,
+        chunk_count: raw_chunks.len(),
+    }))
 }
 
 /// List all knowledge documents for the workspace.
@@ -343,7 +351,9 @@ mod zip_guard_tests {
         {
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
             for (name, content) in entries {
-                writer.start_file(*name, zip::write::FileOptions::default()).unwrap();
+                writer
+                    .start_file(*name, zip::write::FileOptions::default())
+                    .unwrap();
                 std::io::Write::write_all(&mut writer, content).unwrap();
             }
             writer.finish().unwrap();

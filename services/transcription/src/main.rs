@@ -23,7 +23,10 @@ use tokio::sync::Semaphore;
 use tracing::{info, warn};
 
 fn env_or(name: &str, default: &str) -> String {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| default.into())
+    std::env::var(name)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| default.into())
 }
 
 struct App {
@@ -44,8 +47,9 @@ struct App {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| "info".into()))
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+        )
         .init();
 
     let backend = env_or("STT_BACKEND", "chirp").to_lowercase();
@@ -60,7 +64,9 @@ async fn main() -> anyhow::Result<()> {
     let cfg = Config {
         use_local: !cloud,
         openrouter_url: env_or("OPENROUTER_URL", "https://openrouter.ai/api/v1"),
-        openrouter_api_key: std::env::var("OPENROUTER_API_KEY").ok().filter(|v| !v.trim().is_empty()),
+        openrouter_api_key: std::env::var("OPENROUTER_API_KEY")
+            .ok()
+            .filter(|v| !v.trim().is_empty()),
         model: model.clone(),
     };
     let worker_id = env_or("WORKER_ID", "1");
@@ -72,7 +78,11 @@ async fn main() -> anyhow::Result<()> {
         warn!("API_TOKEN not configured - allowing all requests");
     }
 
-    let max_active: usize = env_or("MAX_ACTIVE_REQUESTS", &env_or("MAX_CONCURRENT_TRANSCRIPTIONS", "20")).parse()?;
+    let max_active: usize = env_or(
+        "MAX_ACTIVE_REQUESTS",
+        &env_or("MAX_CONCURRENT_TRANSCRIPTIONS", "20"),
+    )
+    .parse()?;
     let app = Arc::new(App {
         engine,
         cloud,
@@ -143,9 +153,17 @@ fn authorized(app: &App, headers: &HeaderMap) -> bool {
     if app.api_token.is_empty() {
         return true;
     }
-    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+    };
     header("X-API-Key") == app.api_token
-        || header("Authorization").strip_prefix("Bearer ").map(str::trim) == Some(app.api_token.as_str())
+        || header("Authorization")
+            .strip_prefix("Bearer ")
+            .map(str::trim)
+            == Some(app.api_token.as_str())
 }
 
 async fn transcribe(
@@ -172,7 +190,12 @@ async fn transcribe(
                 match name.as_str() {
                     "file" => match field.bytes().await {
                         Ok(b) => file = Some(b.to_vec()),
-                        Err(e) => return err(StatusCode::BAD_REQUEST, format!("failed to read file: {e}")),
+                        Err(e) => {
+                            return err(
+                                StatusCode::BAD_REQUEST,
+                                format!("failed to read file: {e}"),
+                            )
+                        }
                     },
                     "model" => model = field.text().await.unwrap_or_default(),
                     "language" => {
@@ -189,7 +212,12 @@ async fn transcribe(
                 }
             }
             Ok(None) => break,
-            Err(e) => return err(StatusCode::BAD_REQUEST, format!("invalid multipart body: {e}")),
+            Err(e) => {
+                return err(
+                    StatusCode::BAD_REQUEST,
+                    format!("invalid multipart body: {e}"),
+                )
+            }
         }
     }
     if model.trim().is_empty() {
@@ -204,18 +232,30 @@ async fn transcribe(
     if tier.trim().eq_ignore_ascii_case("deferred")
         && app.semaphore.available_permits() <= app.reserved_slots
     {
-        return busy(&app, "Deferred tier is out of capacity. Please retry later.");
+        return busy(
+            &app,
+            "Deferred tier is out of capacity. Please retry later.",
+        );
     }
     let Ok(_permit) = app.semaphore.try_acquire() else {
         return busy(&app, "Service busy. Please retry later.");
     };
 
     let start = std::time::Instant::now();
-    info!("Worker {} received request - tier={tier}, {} bytes", app.worker_id, file.len());
+    info!(
+        "Worker {} received request - tier={tier}, {} bytes",
+        app.worker_id,
+        file.len()
+    );
 
     let (wav, duration) = match preprocess_wav(&file, app.target_rms) {
         Ok(x) => x,
-        Err(e) => return err(StatusCode::BAD_REQUEST, format!("Failed to decode audio file: {e}")),
+        Err(e) => {
+            return err(
+                StatusCode::BAD_REQUEST,
+                format!("Failed to decode audio file: {e}"),
+            )
+        }
     };
 
     // Timeout guards the permit: OpenRouter hangs indefinitely on some
@@ -233,13 +273,19 @@ async fn transcribe(
     let result = fut.await;
     let transcript = match result {
         Err(_) => {
-            warn!("Worker {} transcription timed out after {}s", app.worker_id, app.timeout_s);
+            warn!(
+                "Worker {} transcription timed out after {}s",
+                app.worker_id, app.timeout_s
+            );
             return err(StatusCode::GATEWAY_TIMEOUT, "transcription timed out");
         }
         Ok(Ok(t)) => t,
         Ok(Err(e)) => {
             warn!("Worker {} transcription failed: {e:#}", app.worker_id);
-            return err(StatusCode::BAD_GATEWAY, format!("transcription failed: {e:#}"));
+            return err(
+                StatusCode::BAD_GATEWAY,
+                format!("transcription failed: {e:#}"),
+            );
         }
     };
 
@@ -258,15 +304,22 @@ async fn transcribe(
         split_segments(&text, duration)
     } else {
         // Local whisper: real per-segment timestamps + word timing pass through.
-        transcript.segments.iter().enumerate()
+        transcript
+            .segments
+            .iter()
+            .enumerate()
             .map(|(i, s)| {
                 let mut v = segment_json(i, s.start, s.end, s.text.trim());
                 if !s.words.is_empty() {
-                    v["words"] = s.words.iter()
-                        .map(|w| json!({
-                            "word": w.word, "start": w.start,
-                            "end": w.end, "probability": w.probability,
-                        }))
+                    v["words"] = s
+                        .words
+                        .iter()
+                        .map(|w| {
+                            json!({
+                                "word": w.word, "start": w.start,
+                                "end": w.end, "probability": w.probability,
+                            })
+                        })
                         .collect::<Vec<_>>()
                         .into();
                 }
@@ -277,7 +330,9 @@ async fn transcribe(
 
     info!(
         "Worker {} completed in {:.2}s - duration: {duration:.2}s, chars: {}",
-        app.worker_id, start.elapsed().as_secs_f64(), text.len(),
+        app.worker_id,
+        start.elapsed().as_secs_f64(),
+        text.len(),
     );
     Json(json!({
         "text": text,
@@ -298,12 +353,18 @@ fn preprocess_wav(bytes: &[u8], target_rms: f32) -> anyhow::Result<(Vec<u8>, f64
     // ponytail: PCM WAV only — the bot client always sends 16-bit WAV; the
     // old ffmpeg webm fallback goes here if another caller ever needs it.
     let raw: Vec<f32> = match (spec.sample_format, spec.bits_per_sample) {
-        (hound::SampleFormat::Int, 16) => reader.samples::<i16>()
-            .map(|s| s.map(|v| v as f32 / 32768.0)).collect::<Result<_, _>>()?,
-        (hound::SampleFormat::Int, 24) => reader.samples::<i32>()
-            .map(|s| s.map(|v| v as f32 / 8_388_608.0)).collect::<Result<_, _>>()?,
-        (hound::SampleFormat::Int, 32) => reader.samples::<i32>()
-            .map(|s| s.map(|v| v as f32 / 2_147_483_648.0)).collect::<Result<_, _>>()?,
+        (hound::SampleFormat::Int, 16) => reader
+            .samples::<i16>()
+            .map(|s| s.map(|v| v as f32 / 32768.0))
+            .collect::<Result<_, _>>()?,
+        (hound::SampleFormat::Int, 24) => reader
+            .samples::<i32>()
+            .map(|s| s.map(|v| v as f32 / 8_388_608.0))
+            .collect::<Result<_, _>>()?,
+        (hound::SampleFormat::Int, 32) => reader
+            .samples::<i32>()
+            .map(|s| s.map(|v| v as f32 / 2_147_483_648.0))
+            .collect::<Result<_, _>>()?,
         (hound::SampleFormat::Float, 32) => reader.samples::<f32>().collect::<Result<_, _>>()?,
         (fmt, bits) => anyhow::bail!("unsupported wav encoding: {fmt:?} {bits}-bit"),
     };
@@ -325,12 +386,15 @@ fn preprocess_wav(bytes: &[u8], target_rms: f32) -> anyhow::Result<(Vec<u8>, f64
     }
 
     let mut out = Cursor::new(Vec::new());
-    let mut writer = hound::WavWriter::new(&mut out, hound::WavSpec {
-        channels: 1,
-        sample_rate: spec.sample_rate,
-        bits_per_sample: 16,
-        sample_format: hound::SampleFormat::Int,
-    })?;
+    let mut writer = hound::WavWriter::new(
+        &mut out,
+        hound::WavSpec {
+            channels: 1,
+            sample_rate: spec.sample_rate,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        },
+    )?;
     for s in &mono {
         writer.write_sample((s * 32767.0) as i16)?;
     }
@@ -376,7 +440,8 @@ fn split_segments(text: &str, duration: f64) -> Vec<Value> {
         pieces.push(p);
     }
     // Cap unpunctuated runs at 12 words (~4s) so they stay confirmable.
-    let split: Vec<String> = pieces.iter()
+    let split: Vec<String> = pieces
+        .iter()
         .flat_map(|p| {
             let words: Vec<&str> = p.split_whitespace().collect();
             words.chunks(12).map(|c| c.join(" ")).collect::<Vec<_>>()
@@ -411,7 +476,10 @@ mod tests {
         assert_eq!(segs[1]["end"], 10.0);
 
         // 26 unpunctuated words -> 12/12/2 chunks
-        let long = (1..=26).map(|i| format!("w{i}")).collect::<Vec<_>>().join(" ");
+        let long = (1..=26)
+            .map(|i| format!("w{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
         assert_eq!(split_segments(&long, 8.0).len(), 3);
 
         assert!(split_segments("", 5.0).is_empty());
@@ -439,7 +507,10 @@ mod tests {
         assert!((duration - 1.0).abs() < 0.01);
         let mut r = hound::WavReader::new(Cursor::new(&wav[..])).unwrap();
         assert_eq!(r.spec().channels, 1);
-        let out: Vec<f32> = r.samples::<i16>().map(|s| s.unwrap() as f32 / 32768.0).collect();
+        let out: Vec<f32> = r
+            .samples::<i16>()
+            .map(|s| s.unwrap() as f32 / 32768.0)
+            .collect();
         let rms = (out.iter().map(|s| s * s).sum::<f32>() / out.len() as f32).sqrt();
         assert!(rms > 0.05, "gain not applied: rms={rms}");
     }

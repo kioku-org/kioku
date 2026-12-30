@@ -177,8 +177,14 @@ pub async fn join(
     }
 
     let now = crate::util::now_ms();
-    repo.create_membership(Uuid::new_v4(), workspace.id, auth_ctx.user_id, &invite.role, now)
-        .await?;
+    repo.create_membership(
+        Uuid::new_v4(),
+        workspace.id,
+        auth_ctx.user_id,
+        &invite.role,
+        now,
+    )
+    .await?;
     repo.mark_invite_used(invite.id, now).await?;
 
     let mut memberships: Vec<MembershipRecord> = auth_ctx

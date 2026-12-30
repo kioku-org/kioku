@@ -579,7 +579,10 @@ impl KiokuClient {
 
     /// Accept a pending invite to a workspace (by id or slug) as an existing
     /// user. Returns a fresh token whose memberships include the workspace.
-    pub async fn join_workspace(&self, workspace_id_or_slug: &str) -> Result<WorkspaceCreateResponse> {
+    pub async fn join_workspace(
+        &self,
+        workspace_id_or_slug: &str,
+    ) -> Result<WorkspaceCreateResponse> {
         let resp = self
             .authed(
                 self.client

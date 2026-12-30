@@ -51,8 +51,14 @@ fn guessable_token_rejected(token: &str) -> Option<Response> {
 }
 
 async fn fire_touch(state: &AppState, container_name: &str, backend_url: &str) {
-    if !container_name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-        tracing::warn!("Suspicious container_name in touch: {}", &container_name[..container_name.len().min(20)]);
+    if !container_name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        tracing::warn!(
+            "Suspicious container_name in touch: {}",
+            &container_name[..container_name.len().min(20)]
+        );
         return;
     }
     {
@@ -67,7 +73,13 @@ async fn fire_touch(state: &AppState, container_name: &str, backend_url: &str) {
         debounce.retain(|_, t| t.elapsed() < TOUCH_DEBOUNCE * 10);
     }
     let url = format!("{backend_url}/containers/{container_name}/touch");
-    if let Err(e) = state.http.post(&url).timeout(Duration::from_secs(5)).send().await {
+    if let Err(e) = state
+        .http
+        .post(&url)
+        .timeout(Duration::from_secs(5))
+        .send()
+        .await
+    {
         tracing::debug!("touch failed for {container_name}: {e}");
     }
 }
@@ -77,7 +89,9 @@ async fn fire_touch(state: &AppState, container_name: &str, backend_url: &str) {
 async fn resolve_session(state: &AppState, token: &str) -> Option<Value> {
     let raw: Option<String> = {
         let mut redis = state.redis.clone();
-        redis::AsyncCommands::get(&mut redis, format!("browser_session:{token}")).await.ok()?
+        redis::AsyncCommands::get(&mut redis, format!("browser_session:{token}"))
+            .await
+            .ok()?
     };
     let mut session: Value = serde_json::from_str(&raw?).ok()?;
 
@@ -89,7 +103,10 @@ async fn resolve_session(state: &AppState, token: &str) -> Option<Value> {
         .runtime_backend_url(session.get("runtime_backend").and_then(|v| v.as_str()))
         .to_string();
 
-    let container_name = session.get("container_name").and_then(|v| v.as_str()).map(str::to_string);
+    let container_name = session
+        .get("container_name")
+        .and_then(|v| v.as_str())
+        .map(str::to_string);
     if let Some(name) = &container_name {
         let state = state.clone();
         let name = name.clone();
@@ -97,10 +114,20 @@ async fn resolve_session(state: &AppState, token: &str) -> Option<Value> {
         tokio::spawn(async move { fire_touch(&state, &name, &backend_url).await });
     }
 
-    if session.get("container_ip").and_then(|v| v.as_str()).is_none() {
+    if session
+        .get("container_ip")
+        .and_then(|v| v.as_str())
+        .is_none()
+    {
         if let Some(name) = &container_name {
             let url = format!("{backend_url}/containers/{name}");
-            if let Ok(resp) = state.http.get(&url).timeout(Duration::from_secs(5)).send().await {
+            if let Ok(resp) = state
+                .http
+                .get(&url)
+                .timeout(Duration::from_secs(5))
+                .send()
+                .await
+            {
                 if resp.status() == StatusCode::OK {
                     if let Ok(info) = resp.json::<Value>().await {
                         if let Some(ip) = info.get("ip").and_then(|v| v.as_str()) {
@@ -141,7 +168,10 @@ async fn authorize_control(state: &AppState, session: &Value, api_key: &str) -> 
     let Some(user) = crate::auth::resolve_token(state, api_key).await else {
         return false;
     };
-    let sess_uid = session.get("user_id").map(|v| v.to_string().trim_matches('"').to_string()).unwrap_or_default();
+    let sess_uid = session
+        .get("user_id")
+        .map(|v| v.to_string().trim_matches('"').to_string())
+        .unwrap_or_default();
     let uid = user
         .get("id")
         .or_else(|| user.get("user_id"))
@@ -151,7 +181,10 @@ async fn authorize_control(state: &AppState, session: &Value, api_key: &str) -> 
 }
 
 fn dashboard_html(token: &str, session: &Value) -> String {
-    let meeting_id = session.get("meeting_id").map(|v| v.to_string().trim_matches('"').to_string()).unwrap_or_default();
+    let meeting_id = session
+        .get("meeting_id")
+        .map(|v| v.to_string().trim_matches('"').to_string())
+        .unwrap_or_default();
     let vnc_iframe_url = format!("/b/{token}/vnc/vnc.html?autoconnect=true&resize=scale&reconnect=true&path=b/{token}/vnc/websockify");
     format!(
         r#"<!DOCTYPE html>
@@ -237,7 +270,11 @@ async fn dashboard(State(state): State<AppState>, Path(token): Path<String>) -> 
         return rejected;
     }
     let Some(session) = resolve_session(&state, &token).await else {
-        return (StatusCode::NOT_FOUND, "Browser session not found or expired").into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            "Browser session not found or expired",
+        )
+            .into_response();
     };
     Html(dashboard_html(&token, &session)).into_response()
 }
@@ -251,9 +288,17 @@ async fn vnc_http_proxy(
         return rejected;
     }
     let Some(session) = resolve_session(&state, &token).await else {
-        return (StatusCode::NOT_FOUND, "Browser session not found or expired").into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            "Browser session not found or expired",
+        )
+            .into_response();
     };
-    let vnc_host = state.config.vnc_host_override.clone().unwrap_or_else(|| session_container(&session));
+    let vnc_host = state
+        .config
+        .vnc_host_override
+        .clone()
+        .unwrap_or_else(|| session_container(&session));
     let mut target = format!("http://{vnc_host}:6080/{path}");
     if let Some(q) = req.uri().query() {
         target.push('?');
@@ -270,12 +315,26 @@ async fn vnc_http_proxy(
     }
     let body = match axum::body::to_bytes(req.into_body(), usize::MAX).await {
         Ok(b) => b,
-        Err(e) => return (StatusCode::BAD_REQUEST, format!("Failed to read body: {e}")).into_response(),
+        Err(e) => {
+            return (StatusCode::BAD_REQUEST, format!("Failed to read body: {e}")).into_response()
+        }
     };
 
-    match state.http.request(method, &target).headers(headers).body(body).timeout(Duration::from_secs(30)).send().await {
+    match state
+        .http
+        .request(method, &target)
+        .headers(headers)
+        .body(body)
+        .timeout(Duration::from_secs(30))
+        .send()
+        .await
+    {
         Ok(resp) => crate::proxy::build_response(resp).await,
-        Err(e) => (StatusCode::BAD_GATEWAY, format!("Failed to reach browser container: {e}")).into_response(),
+        Err(e) => (
+            StatusCode::BAD_GATEWAY,
+            format!("Failed to reach browser container: {e}"),
+        )
+            .into_response(),
     }
 }
 
@@ -290,21 +349,32 @@ async fn vnc_ws_proxy(
     let Some(session) = resolve_session(&state, &token).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let vnc_host = state.config.vnc_host_override.clone().unwrap_or_else(|| session_container(&session));
+    let vnc_host = state
+        .config
+        .vnc_host_override
+        .clone()
+        .unwrap_or_else(|| session_container(&session));
     let upstream_url = format!("ws://{vnc_host}:6080/websockify");
     let backend_url = state
         .config
         .runtime_backend_url(session.get("runtime_backend").and_then(|v| v.as_str()))
         .to_string();
 
-    ws.protocols(["binary"]).on_upgrade(move |socket| async move {
-        relay_binary_websocket(&state, socket, &upstream_url, &vnc_host, &backend_url).await;
-    })
+    ws.protocols(["binary"])
+        .on_upgrade(move |socket| async move {
+            relay_binary_websocket(&state, socket, &upstream_url, &vnc_host, &backend_url).await;
+        })
 }
 
 /// Bidirectional byte-proxy shared by VNC and (conceptually) similar raw WS tunnels: relays
 /// client<->upstream frames verbatim and fires a keep-alive touch every 60s while connected.
-async fn relay_binary_websocket(state: &AppState, socket: WebSocket, upstream_url: &str, container: &str, backend_url: &str) {
+async fn relay_binary_websocket(
+    state: &AppState,
+    socket: WebSocket,
+    upstream_url: &str,
+    container: &str,
+    backend_url: &str,
+) {
     let mut req = match upstream_url.into_client_request() {
         Ok(r) => r,
         Err(e) => {
@@ -312,7 +382,8 @@ async fn relay_binary_websocket(state: &AppState, socket: WebSocket, upstream_ur
             return;
         }
     };
-    req.headers_mut().insert("Sec-WebSocket-Protocol", "binary".parse().unwrap());
+    req.headers_mut()
+        .insert("Sec-WebSocket-Protocol", "binary".parse().unwrap());
     let upstream = match tokio_tungstenite::connect_async(req).await {
         Ok((stream, _)) => stream,
         Err(e) => {
@@ -368,7 +439,13 @@ struct ApiKeyQuery {
     api_key: Option<String>,
 }
 
-async fn proxy_cdp_http(state: &AppState, token: &str, path: &str, headers: &HeaderMap, query: &str) -> Response {
+async fn proxy_cdp_http(
+    state: &AppState,
+    token: &str,
+    path: &str,
+    headers: &HeaderMap,
+    query: &str,
+) -> Response {
     let Some(session) = resolve_session(state, token).await else {
         return (StatusCode::NOT_FOUND, "Browser session not found").into_response();
     };
@@ -377,7 +454,9 @@ async fn proxy_cdp_http(state: &AppState, token: &str, path: &str, headers: &Hea
         .and_then(|v| v.to_str().ok())
         .map(str::to_string)
         .or_else(|| {
-            serde_urlencoded::from_str::<ApiKeyQuery>(query).ok().and_then(|q| q.api_key)
+            serde_urlencoded::from_str::<ApiKeyQuery>(query)
+                .ok()
+                .and_then(|q| q.api_key)
         })
         .unwrap_or_default();
     if !authorize_control(state, &session, &api_key).await {
@@ -388,8 +467,16 @@ async fn proxy_cdp_http(state: &AppState, token: &str, path: &str, headers: &Hea
             .into_response();
     }
     let container = session_container(&session);
-    let upstream_path = if path.is_empty() { "json/version" } else { path };
-    let qs = if query.is_empty() { String::new() } else { format!("?{query}") };
+    let upstream_path = if path.is_empty() {
+        "json/version"
+    } else {
+        path
+    };
+    let qs = if query.is_empty() {
+        String::new()
+    } else {
+        format!("?{query}")
+    };
     let resp = match state
         .http
         .get(format!("http://{container}:9223/{upstream_path}{qs}"))
@@ -399,23 +486,54 @@ async fn proxy_cdp_http(state: &AppState, token: &str, path: &str, headers: &Hea
         .await
     {
         Ok(r) => r,
-        Err(e) => return (StatusCode::BAD_GATEWAY, format!("CDP HTTP proxy error: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                format!("CDP HTTP proxy error: {e}"),
+            )
+                .into_response()
+        }
     };
     let status = resp.status();
     let body = match resp.text().await {
         Ok(b) => b,
-        Err(e) => return (StatusCode::BAD_GATEWAY, format!("CDP HTTP proxy error: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                format!("CDP HTTP proxy error: {e}"),
+            )
+                .into_response()
+        }
     };
 
-    let host = headers.get("host").and_then(|v| v.to_str().ok()).unwrap_or("localhost:8056");
-    let forwarded_proto = headers.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let scheme = forwarded_proto.split(',').next().unwrap_or("").trim().to_lowercase();
+    let host = headers
+        .get("host")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("localhost:8056");
+    let forwarded_proto = headers
+        .get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let scheme = forwarded_proto
+        .split(',')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase();
     let ws_scheme = if scheme == "https" { "wss" } else { "ws" };
     let proxy_ws_url = format!("{ws_scheme}://{host}/b/{token}/cdp");
     let re = Regex::new(r#""webSocketDebuggerUrl":\s*"[^"]*""#).unwrap();
-    let rewritten = re.replace(&body, format!(r#""webSocketDebuggerUrl": "{proxy_ws_url}""#).as_str());
+    let rewritten = re.replace(
+        &body,
+        format!(r#""webSocketDebuggerUrl": "{proxy_ws_url}""#).as_str(),
+    );
 
-    (status, [("content-type", "application/json")], rewritten.into_owned()).into_response()
+    (
+        status,
+        [("content-type", "application/json")],
+        rewritten.into_owned(),
+    )
+        .into_response()
 }
 
 async fn cdp_http_proxy(
@@ -424,12 +542,23 @@ async fn cdp_http_proxy(
     headers: HeaderMap,
     req: Request<Body>,
 ) -> Response {
-    proxy_cdp_http(&state, &token, &path, &headers, req.uri().query().unwrap_or("")).await
+    proxy_cdp_http(
+        &state,
+        &token,
+        &path,
+        &headers,
+        req.uri().query().unwrap_or(""),
+    )
+    .await
 }
 
 /// Dual-purpose `/b/{token}/cdp`: a plain GET returns the CDP `/json/version` handshake
 /// (rewritten to point at our WS proxy); a WebSocket-upgrade GET opens the CDP tunnel.
-async fn cdp_root(State(state): State<AppState>, Path(token): Path<String>, req: Request<Body>) -> Response {
+async fn cdp_root(
+    State(state): State<AppState>,
+    Path(token): Path<String>,
+    req: Request<Body>,
+) -> Response {
     let is_ws_upgrade = req
         .headers()
         .get(axum::http::header::UPGRADE)
@@ -465,7 +594,13 @@ async fn cdp_ws_proxy(
 
 /// Shared by `/b/{token}/cdp-ws` and the WS branch of the merged `/b/{token}/cdp` handler:
 /// authorizes, discovers the container's live CDP WebSocket URL, and opens the tunnel.
-async fn cdp_upgrade(ws: WebSocketUpgrade, state: AppState, token: String, headers: HeaderMap, query: String) -> Response {
+async fn cdp_upgrade(
+    ws: WebSocketUpgrade,
+    state: AppState,
+    token: String,
+    headers: HeaderMap,
+    query: String,
+) -> Response {
     let Some(session) = resolve_session(&state, &token).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -473,7 +608,11 @@ async fn cdp_upgrade(ws: WebSocketUpgrade, state: AppState, token: String, heade
         .get("x-api-key")
         .and_then(|v| v.to_str().ok())
         .map(str::to_string)
-        .or_else(|| serde_urlencoded::from_str::<ApiKeyQuery>(&query).ok().and_then(|q| q.api_key))
+        .or_else(|| {
+            serde_urlencoded::from_str::<ApiKeyQuery>(&query)
+                .ok()
+                .and_then(|q| q.api_key)
+        })
         .unwrap_or_default();
     if !authorize_control(&state, &session, &api_key).await {
         return StatusCode::FORBIDDEN.into_response();
@@ -498,12 +637,17 @@ async fn cdp_upgrade(ws: WebSocketUpgrade, state: AppState, token: String, heade
         Ok(v) => v,
         Err(_) => return StatusCode::BAD_GATEWAY.into_response(),
     };
-    let raw_ws_url = version_info.get("webSocketDebuggerUrl").and_then(|v| v.as_str()).unwrap_or("");
+    let raw_ws_url = version_info
+        .get("webSocketDebuggerUrl")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
     if raw_ws_url.is_empty() {
         return StatusCode::BAD_GATEWAY.into_response();
     }
     let re = Regex::new(r"ws://(localhost|127\.0\.0\.1)(:\d+)?/").unwrap();
-    let cdp_ws_url = re.replace(raw_ws_url, format!("ws://{container}:9223/")).into_owned();
+    let cdp_ws_url = re
+        .replace(raw_ws_url, format!("ws://{container}:9223/"))
+        .into_owned();
     let backend_url = state
         .config
         .runtime_backend_url(session.get("runtime_backend").and_then(|v| v.as_str()))
@@ -514,7 +658,13 @@ async fn cdp_upgrade(ws: WebSocketUpgrade, state: AppState, token: String, heade
     })
 }
 
-async fn relay_cdp_websocket(state: &AppState, socket: WebSocket, upstream_url: &str, container: &str, backend_url: &str) {
+async fn relay_cdp_websocket(
+    state: &AppState,
+    socket: WebSocket,
+    upstream_url: &str,
+    container: &str,
+    backend_url: &str,
+) {
     let mut req = match upstream_url.into_client_request() {
         Ok(r) => r,
         Err(e) => {
@@ -522,7 +672,8 @@ async fn relay_cdp_websocket(state: &AppState, socket: WebSocket, upstream_url: 
             return;
         }
     };
-    req.headers_mut().insert("Host", "localhost".parse().unwrap());
+    req.headers_mut()
+        .insert("Host", "localhost".parse().unwrap());
     let upstream = match tokio_tungstenite::connect_async(req).await {
         Ok((stream, _)) => stream,
         Err(e) => {
@@ -577,16 +728,30 @@ async fn save_storage(State(state): State<AppState>, Path(token): Path<String>) 
         return rejected;
     }
     let Some(session) = resolve_session(&state, &token).await else {
-        return (StatusCode::NOT_FOUND, "Browser session not found or expired").into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            "Browser session not found or expired",
+        )
+            .into_response();
     };
     let Some(meeting_id) = session.get("meeting_id") else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, "Session missing meeting_id").into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Session missing meeting_id",
+        )
+            .into_response();
     };
     let url = format!(
         "{}/internal/browser-sessions/{}/save",
         state.config.meeting_api_url, meeting_id
     );
-    match state.http.post(&url).timeout(Duration::from_secs(60)).send().await {
+    match state
+        .http
+        .post(&url)
+        .timeout(Duration::from_secs(60))
+        .send()
+        .await
+    {
         Ok(resp) if resp.status().is_client_error() || resp.status().is_server_error() => {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
@@ -594,9 +759,17 @@ async fn save_storage(State(state): State<AppState>, Path(token): Path<String>) 
         }
         Ok(resp) => match resp.json::<Value>().await {
             Ok(v) => Json(v).into_response(),
-            Err(e) => (StatusCode::BAD_GATEWAY, format!("Invalid response from meeting-api: {e}")).into_response(),
+            Err(e) => (
+                StatusCode::BAD_GATEWAY,
+                format!("Invalid response from meeting-api: {e}"),
+            )
+                .into_response(),
         },
-        Err(e) => (StatusCode::BAD_GATEWAY, format!("Failed to reach meeting-api: {e}")).into_response(),
+        Err(e) => (
+            StatusCode::BAD_GATEWAY,
+            format!("Failed to reach meeting-api: {e}"),
+        )
+            .into_response(),
     }
 }
 
@@ -605,7 +778,11 @@ async fn delete_storage(State(state): State<AppState>, Path(token): Path<String>
         return rejected;
     }
     let Some(session) = resolve_session(&state, &token).await else {
-        return (StatusCode::NOT_FOUND, "Browser session not found or expired").into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            "Browser session not found or expired",
+        )
+            .into_response();
     };
     let Some(user_id) = session.get("user_id") else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "Session missing user_id").into_response();
@@ -614,7 +791,13 @@ async fn delete_storage(State(state): State<AppState>, Path(token): Path<String>
         "{}/internal/browser-sessions/{}/storage",
         state.config.meeting_api_url, user_id
     );
-    match state.http.delete(&url).timeout(Duration::from_secs(60)).send().await {
+    match state
+        .http
+        .delete(&url)
+        .timeout(Duration::from_secs(60))
+        .send()
+        .await
+    {
         Ok(resp) if resp.status().is_client_error() || resp.status().is_server_error() => {
             let status = resp.status();
             let text = resp.text().await.unwrap_or_default();
@@ -622,8 +805,16 @@ async fn delete_storage(State(state): State<AppState>, Path(token): Path<String>
         }
         Ok(resp) => match resp.json::<Value>().await {
             Ok(v) => Json(v).into_response(),
-            Err(e) => (StatusCode::BAD_GATEWAY, format!("Invalid response from meeting-api: {e}")).into_response(),
+            Err(e) => (
+                StatusCode::BAD_GATEWAY,
+                format!("Invalid response from meeting-api: {e}"),
+            )
+                .into_response(),
         },
-        Err(e) => (StatusCode::BAD_GATEWAY, format!("Failed to reach meeting-api: {e}")).into_response(),
+        Err(e) => (
+            StatusCode::BAD_GATEWAY,
+            format!("Failed to reach meeting-api: {e}"),
+        )
+            .into_response(),
     }
 }

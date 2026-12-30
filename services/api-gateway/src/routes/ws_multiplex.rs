@@ -56,7 +56,10 @@ async fn run(socket: WebSocket, state: AppState, api_key: Option<String>) {
     });
 
     let Some(api_key) = api_key else {
-        send_json(&out_tx, json!({"type": "error", "error": "missing_api_key"}));
+        send_json(
+            &out_tx,
+            json!({"type": "error", "error": "missing_api_key"}),
+        );
         let _ = out_tx.send(Message::Close(Some(axum::extract::ws::CloseFrame {
             code: 4401,
             reason: "".into(),
@@ -84,9 +87,19 @@ async fn run(socket: WebSocket, state: AppState, api_key: Option<String>) {
 
         let ok = match parsed.get("action").and_then(|v| v.as_str()) {
             Some("subscribe") => {
-                handle_subscribe(&out_tx, &state, &api_key, &parsed, &mut sub_tasks, &mut subscribed).await
+                handle_subscribe(
+                    &out_tx,
+                    &state,
+                    &api_key,
+                    &parsed,
+                    &mut sub_tasks,
+                    &mut subscribed,
+                )
+                .await
             }
-            Some("unsubscribe") => handle_unsubscribe(&out_tx, &parsed, &mut sub_tasks, &mut subscribed),
+            Some("unsubscribe") => {
+                handle_unsubscribe(&out_tx, &parsed, &mut sub_tasks, &mut subscribed)
+            }
             Some("ping") => send_json(&out_tx, json!({"type": "pong"})),
             _ => send_json(&out_tx, json!({"type": "error", "error": "unknown_action"})),
         };
@@ -111,10 +124,16 @@ async fn handle_subscribe(
     subscribed: &mut HashSet<SubKey>,
 ) -> bool {
     let Some(meetings) = msg.get("meetings").and_then(|v| v.as_array()) else {
-        return send_json(out, json!({"type": "error", "error": "invalid_subscribe_payload", "details": "'meetings' must be a non-empty list"}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "invalid_subscribe_payload", "details": "'meetings' must be a non-empty list"}),
+        );
     };
     if meetings.is_empty() {
-        return send_json(out, json!({"type": "error", "error": "invalid_subscribe_payload", "details": "'meetings' list cannot be empty"}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "invalid_subscribe_payload", "details": "'meetings' list cannot be empty"}),
+        );
     }
 
     let payload_meetings: Vec<Value> = meetings
@@ -129,7 +148,10 @@ async fn handle_subscribe(
         })
         .collect();
     if payload_meetings.is_empty() {
-        return send_json(out, json!({"type": "error", "error": "invalid_subscribe_payload", "details": "no valid meeting objects"}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "invalid_subscribe_payload", "details": "no valid meeting objects"}),
+        );
     }
 
     let mut auth_headers = reqwest::header::HeaderMap::new();
@@ -145,33 +167,72 @@ async fn handle_subscribe(
         if let Ok(v) = user_scopes(&user_data).join(",").parse() {
             auth_headers.insert("x-user-scopes", v);
         }
-        let limits = user_data.get("max_concurrent_bots").and_then(|v| v.as_i64()).unwrap_or(1);
+        let limits = user_data
+            .get("max_concurrent_bots")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(1);
         if let Ok(v) = limits.to_string().parse() {
             auth_headers.insert("x-user-limits", v);
         }
     }
 
-    let url = format!("{}/ws/authorize-subscribe", state.config.transcription_collector_url);
-    let resp = match state.http.post(&url).headers(auth_headers).json(&json!({"meetings": payload_meetings})).send().await {
+    let url = format!(
+        "{}/ws/authorize-subscribe",
+        state.config.transcription_collector_url
+    );
+    let resp = match state
+        .http
+        .post(&url)
+        .headers(auth_headers)
+        .json(&json!({"meetings": payload_meetings}))
+        .send()
+        .await
+    {
         Ok(r) => r,
-        Err(e) => return send_json(out, json!({"type": "error", "error": "authorization_call_failed", "details": e.to_string()})),
+        Err(e) => {
+            return send_json(
+                out,
+                json!({"type": "error", "error": "authorization_call_failed", "details": e.to_string()}),
+            )
+        }
     };
     if resp.status() != reqwest::StatusCode::OK {
         let status = resp.status().as_u16();
         let detail = resp.text().await.unwrap_or_default();
-        return send_json(out, json!({"type": "error", "error": "authorization_service_error", "status": status, "detail": detail}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "authorization_service_error", "status": status, "detail": detail}),
+        );
     }
     let data: Value = match resp.json().await {
         Ok(v) => v,
-        Err(e) => return send_json(out, json!({"type": "error", "error": "authorization_call_failed", "details": e.to_string()})),
+        Err(e) => {
+            return send_json(
+                out,
+                json!({"type": "error", "error": "authorization_call_failed", "details": e.to_string()}),
+            )
+        }
     };
 
-    let errors = data.get("errors").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    if !errors.is_empty() && !send_json(out, json!({"type": "error", "error": "invalid_subscribe_payload", "details": errors})) {
+    let errors = data
+        .get("errors")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if !errors.is_empty()
+        && !send_json(
+            out,
+            json!({"type": "error", "error": "invalid_subscribe_payload", "details": errors}),
+        )
+    {
         return false;
     }
 
-    let authorized = data.get("authorized").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let authorized = data
+        .get("authorized")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let mut confirmed = Vec::new();
     for item in authorized {
         let (Some(plat), Some(nid), Some(uid), Some(mid)) = (
@@ -187,7 +248,10 @@ async fn handle_subscribe(
             subscribed.insert(key.clone());
             let redis_url = state.config.redis_url.clone();
             let out_clone = out.clone();
-            sub_tasks.insert(key, tokio::spawn(async move { fan_in(redis_url, mid, out_clone).await }));
+            sub_tasks.insert(
+                key,
+                tokio::spawn(async move { fan_in(redis_url, mid, out_clone).await }),
+            );
         }
         confirmed.push(json!({"platform": plat, "native_id": nid}));
     }
@@ -197,7 +261,9 @@ async fn handle_subscribe(
 
 fn value_as_id(v: Option<&Value>) -> Option<String> {
     let v = v?;
-    v.as_str().map(String::from).or_else(|| v.as_i64().map(|n| n.to_string()))
+    v.as_str()
+        .map(String::from)
+        .or_else(|| v.as_i64().map(|n| n.to_string()))
 }
 
 fn handle_unsubscribe(
@@ -207,19 +273,35 @@ fn handle_unsubscribe(
     subscribed: &mut HashSet<SubKey>,
 ) -> bool {
     let Some(meetings) = msg.get("meetings").and_then(|v| v.as_array()) else {
-        return send_json(out, json!({"type": "error", "error": "invalid_unsubscribe_payload", "details": "'meetings' must be a list"}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "invalid_unsubscribe_payload", "details": "'meetings' must be a list"}),
+        );
     };
 
     let mut unsubscribed = Vec::new();
     let mut errors = Vec::new();
     for (idx, m) in meetings.iter().enumerate() {
-        let plat = m.get("platform").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
-        let nid = m.get("native_id").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        let plat = m
+            .get("platform")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let nid = m
+            .get("native_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
         if plat.is_empty() || nid.is_empty() {
             errors.push(format!("meetings[{idx}] missing 'platform' or 'native_id'"));
             continue;
         }
-        let matching = subscribed.iter().find(|k| k.0 == plat && k.1 == nid).cloned();
+        let matching = subscribed
+            .iter()
+            .find(|k| k.0 == plat && k.1 == nid)
+            .cloned();
         match matching {
             Some(key) => {
                 if let Some(task) = sub_tasks.remove(&key) {
@@ -233,9 +315,15 @@ fn handle_unsubscribe(
     }
 
     if !errors.is_empty() && unsubscribed.is_empty() {
-        return send_json(out, json!({"type": "error", "error": "invalid_unsubscribe_payload", "details": errors}));
+        return send_json(
+            out,
+            json!({"type": "error", "error": "invalid_unsubscribe_payload", "details": errors}),
+        );
     }
-    send_json(out, json!({"type": "unsubscribed", "meetings": unsubscribed}))
+    send_json(
+        out,
+        json!({"type": "unsubscribed", "meetings": unsubscribed}),
+    )
 }
 
 /// Fans Redis pub/sub messages for one meeting straight through to the client socket.
@@ -270,7 +358,9 @@ async fn fan_in(redis_url: String, meeting_id: String, out: UnboundedSender<Mess
 
     let mut stream = pubsub.on_message();
     while let Some(msg) = stream.next().await {
-        let Ok(payload) = msg.get_payload::<String>() else { continue };
+        let Ok(payload) = msg.get_payload::<String>() else {
+            continue;
+        };
         if out.send(Message::Text(payload)).is_err() {
             break;
         }

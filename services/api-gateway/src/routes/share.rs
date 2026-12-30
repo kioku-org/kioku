@@ -35,10 +35,15 @@ fn format_ts(seconds: f64) -> String {
 
 fn render_transcript(data: &Value) -> String {
     let mut lines = vec!["MEETING TRANSCRIPT".to_string(), String::new()];
-    lines.push(format!("Platform: {}", data.get("platform").and_then(|v| v.as_str()).unwrap_or("")));
+    lines.push(format!(
+        "Platform: {}",
+        data.get("platform").and_then(|v| v.as_str()).unwrap_or("")
+    ));
     lines.push(format!(
         "Meeting ID: {}",
-        data.get("native_meeting_id").and_then(|v| v.as_str()).unwrap_or("")
+        data.get("native_meeting_id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
     ));
     if let Some(st) = data.get("start_time").and_then(|v| v.as_str()) {
         lines.push(format!("Start: {st}"));
@@ -50,9 +55,18 @@ fn render_transcript(data: &Value) -> String {
     lines.push("---".to_string());
     lines.push(String::new());
 
-    let segments = data.get("segments").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let segments = data
+        .get("segments")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     for seg in segments {
-        let text = seg.get("text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        let text = seg
+            .get("text")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
         if text.is_empty() {
             continue;
         }
@@ -68,7 +82,11 @@ fn render_transcript(data: &Value) -> String {
                 .unwrap_or(0.0);
             format_ts(secs)
         };
-        let speaker = seg.get("speaker").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("Unknown");
+        let speaker = seg
+            .get("speaker")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Unknown");
         lines.push(format!("[{timestamp}] {speaker}: {text}"));
     }
     lines.join("\n").trim().to_string() + "\n"
@@ -87,7 +105,9 @@ fn best_base_url(state: &AppState, headers: &HeaderMap) -> String {
         .or_else(|| headers.get("host"))
         .and_then(|v| v.to_str().ok())
         .unwrap_or("localhost");
-    format!("{proto}://{host}").trim_end_matches('/').to_string()
+    format!("{proto}://{host}")
+        .trim_end_matches('/')
+        .to_string()
 }
 
 async fn create_share(
@@ -96,7 +116,11 @@ async fn create_share(
     Query(q): Query<ShareQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let Some(api_key) = headers.get("x-api-key").and_then(|v| v.to_str().ok()).map(str::to_string) else {
+    let Some(api_key) = headers
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+    else {
         return (StatusCode::UNAUTHORIZED, "Missing X-API-Key").into_response();
     };
 
@@ -115,7 +139,13 @@ async fn create_share(
     }
     let resp = match req.send().await {
         Ok(r) => r,
-        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, format!("Failed to reach transcription service: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                format!("Failed to reach transcription service: {e}"),
+            )
+                .into_response()
+        }
     };
     if resp.status() != StatusCode::OK {
         let status = resp.status();
@@ -126,7 +156,13 @@ async fn create_share(
     // link; the text itself is rendered fresh from a live fetch on each read (see `read_share`).
     let _data: Value = match resp.json().await {
         Ok(v) => v,
-        Err(e) => return (StatusCode::BAD_GATEWAY, format!("Invalid transcript payload: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                format!("Invalid transcript payload: {e}"),
+            )
+                .into_response()
+        }
     };
 
     let share_id = {
@@ -145,8 +181,15 @@ async fn create_share(
     });
 
     let mut redis = state.redis.clone();
-    if let Err(e) = redis.set_ex::<_, _, ()>(&redis_key, metadata.to_string(), ttl as u64).await {
-        return (StatusCode::SERVICE_UNAVAILABLE, format!("Failed to store share token: {e}")).into_response();
+    if let Err(e) = redis
+        .set_ex::<_, _, ()>(&redis_key, metadata.to_string(), ttl as u64)
+        .await
+    {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            format!("Failed to store share token: {e}"),
+        )
+            .into_response();
     }
 
     let base = best_base_url(&state, &headers);
@@ -171,30 +214,66 @@ async fn read_share(State(state): State<AppState>, Path(filename): Path<String>)
     let mut redis = state.redis.clone();
     let metadata_json: Option<String> = match redis.get(&redis_key).await {
         Ok(v) => v,
-        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, format!("Failed to read share token: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                format!("Failed to read share token: {e}"),
+            )
+                .into_response()
+        }
     };
     let Some(metadata_json) = metadata_json else {
         return (StatusCode::NOT_FOUND, "Share link expired or not found").into_response();
     };
     let metadata: Value = match serde_json::from_str(&metadata_json) {
         Ok(v) => v,
-        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, format!("Invalid share metadata: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Invalid share metadata: {e}"),
+            )
+                .into_response()
+        }
     };
 
-    let platform = metadata.get("platform").and_then(|v| v.as_str()).unwrap_or("");
-    let native_id = metadata.get("native_meeting_id").and_then(|v| v.as_str()).unwrap_or("");
-    let api_key = metadata.get("api_key").and_then(|v| v.as_str()).unwrap_or("");
+    let platform = metadata
+        .get("platform")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let native_id = metadata
+        .get("native_meeting_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let api_key = metadata
+        .get("api_key")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
     let meeting_id = metadata.get("meeting_id").and_then(|v| v.as_i64());
 
-    let url = format!("{}/transcripts/{}/{}", state.config.transcription_collector_url, platform, native_id);
-    let mut req = state.http.get(&url).header("X-API-Key", api_key).timeout(std::time::Duration::from_secs(30));
+    let url = format!(
+        "{}/transcripts/{}/{}",
+        state.config.transcription_collector_url, platform, native_id
+    );
+    let mut req = state
+        .http
+        .get(&url)
+        .header("X-API-Key", api_key)
+        .timeout(std::time::Duration::from_secs(30));
     if let Some(mid) = meeting_id {
         req = req.query(&[("meeting_id", mid)]);
     }
     let resp = match req.send().await {
         Ok(r) => r,
-        Err(e) if e.is_timeout() => return (StatusCode::GATEWAY_TIMEOUT, "Transcript fetch timeout").into_response(),
-        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, format!("Failed to reach transcription service: {e}")).into_response(),
+        Err(e) if e.is_timeout() => {
+            return (StatusCode::GATEWAY_TIMEOUT, "Transcript fetch timeout").into_response()
+        }
+        Err(e) => {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                format!("Failed to reach transcription service: {e}"),
+            )
+                .into_response()
+        }
     };
     if resp.status() != StatusCode::OK {
         let status = resp.status();
@@ -203,14 +282,26 @@ async fn read_share(State(state): State<AppState>, Path(filename): Path<String>)
     }
     let data: Value = match resp.json().await {
         Ok(v) => v,
-        Err(e) => return (StatusCode::BAD_GATEWAY, format!("Invalid transcript payload: {e}")).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                format!("Invalid transcript payload: {e}"),
+            )
+                .into_response()
+        }
     };
 
     let text = render_transcript(&data);
     let mut headers = HeaderMap::new();
     headers.insert("content-type", "text/plain; charset=utf-8".parse().unwrap());
-    headers.insert("cache-control", "no-store, no-cache, must-revalidate".parse().unwrap());
-    headers.insert("x-robots-tag", "noindex, nofollow, noarchive".parse().unwrap());
+    headers.insert(
+        "cache-control",
+        "no-store, no-cache, must-revalidate".parse().unwrap(),
+    );
+    headers.insert(
+        "x-robots-tag",
+        "noindex, nofollow, noarchive".parse().unwrap(),
+    );
     (StatusCode::OK, headers, text).into_response()
 }
 

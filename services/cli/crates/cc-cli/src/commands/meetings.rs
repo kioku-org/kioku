@@ -173,7 +173,10 @@ pub async fn follow(ctx: AppContext, target: String) -> Result<()> {
             Ok(r) => {
                 // 404 right away = wrong id; mid-stream = meeting torn down.
                 if printed.is_empty() {
-                    anyhow::bail!("live transcript not available ({}) for {platform}/{native_id}", r.status());
+                    anyhow::bail!(
+                        "live transcript not available ({}) for {platform}/{native_id}",
+                        r.status()
+                    );
                 }
                 break;
             }

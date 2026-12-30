@@ -5,7 +5,8 @@ use docx_rs::{
 
 /// Extract plain text content from a .docx file's raw bytes (paragraphs + table cells).
 pub fn extract_text_from_bytes(data: &[u8]) -> anyhow::Result<String> {
-    let docx = docx_rs::read_docx(data).map_err(|e| anyhow::anyhow!("Failed to parse DOCX: {}", e))?;
+    let docx =
+        docx_rs::read_docx(data).map_err(|e| anyhow::anyhow!("Failed to parse DOCX: {}", e))?;
 
     let mut out = String::new();
     for child in &docx.document.children {
@@ -93,10 +94,18 @@ mod tests {
 
     fn build_test_docx() -> Vec<u8> {
         let docx = Docx::new()
-            .add_paragraph(docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_text("Hello from a test document.")))
-            .add_paragraph(docx_rs::Paragraph::new().add_run(docx_rs::Run::new().add_text("Second paragraph.")));
+            .add_paragraph(
+                docx_rs::Paragraph::new()
+                    .add_run(docx_rs::Run::new().add_text("Hello from a test document.")),
+            )
+            .add_paragraph(
+                docx_rs::Paragraph::new()
+                    .add_run(docx_rs::Run::new().add_text("Second paragraph.")),
+            );
         let mut buf = Vec::new();
-        docx.build().pack(&mut std::io::Cursor::new(&mut buf)).unwrap();
+        docx.build()
+            .pack(&mut std::io::Cursor::new(&mut buf))
+            .unwrap();
         buf
     }
 

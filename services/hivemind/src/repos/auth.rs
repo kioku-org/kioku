@@ -430,21 +430,25 @@ pub async fn resolve_claims_from_token(
 
     if token.starts_with("kioku_") && token.len() >= 14 {
         let prefix = &token[..14];
-        return sqlx::query_as("SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1")
-            .bind(prefix)
-            .fetch_optional(db)
-            .await
-            .ok()
-            .flatten();
+        return sqlx::query_as(
+            "SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1",
+        )
+        .bind(prefix)
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten();
     }
     if token.starts_with("cmp_") && token.len() >= 12 {
         let prefix = &token[..12];
-        return sqlx::query_as("SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1")
-            .bind(prefix)
-            .fetch_optional(db)
-            .await
-            .ok()
-            .flatten();
+        return sqlx::query_as(
+            "SELECT workspace_id, user_id FROM workspace_api_keys WHERE key_prefix = $1 LIMIT 1",
+        )
+        .bind(prefix)
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten();
     }
 
     sqlx::query_as("SELECT workspace_id, user_id FROM auth_tokens WHERE token = $1 LIMIT 1")

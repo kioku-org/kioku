@@ -14,7 +14,10 @@ const WINDOW_SECONDS: i64 = 60;
 const SKIP_PATHS: &[&str] = &["/", "/health", "/docs", "/openapi.json", "/redoc"];
 
 fn now_unix() -> f64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs_f64()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs_f64()
 }
 
 /// Pure arithmetic half of the sliding-window check (Redis I/O happens in `check`).
@@ -64,8 +67,14 @@ pub async fn middleware(
     }
 
     let headers = request.headers();
-    let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let admin_key = headers.get("x-admin-api-key").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let api_key = headers
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let admin_key = headers
+        .get("x-admin-api-key")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
     let is_ws = headers
         .get("upgrade")
         .and_then(|v| v.to_str().ok())
@@ -73,22 +82,38 @@ pub async fn middleware(
         .unwrap_or(false);
 
     let (bucket, limit) = if is_ws {
-        let id = if !api_key.is_empty() { token_hash(api_key) } else { addr.ip().to_string() };
+        let id = if !api_key.is_empty() {
+            token_hash(api_key)
+        } else {
+            addr.ip().to_string()
+        };
         (format!("ratelimit:ws:{id}"), state.config.rate_limit_ws_rpm)
     } else if path.starts_with("/admin") {
-        let id = if !admin_key.is_empty() { token_hash(admin_key) } else { addr.ip().to_string() };
-        (format!("ratelimit:admin:{id}"), state.config.rate_limit_admin_rpm)
+        let id = if !admin_key.is_empty() {
+            token_hash(admin_key)
+        } else {
+            addr.ip().to_string()
+        };
+        (
+            format!("ratelimit:admin:{id}"),
+            state.config.rate_limit_admin_rpm,
+        )
     } else {
-        let id = if !api_key.is_empty() { token_hash(api_key) } else { addr.ip().to_string() };
+        let id = if !api_key.is_empty() {
+            token_hash(api_key)
+        } else {
+            addr.ip().to_string()
+        };
         (format!("ratelimit:api:{id}"), state.config.rate_limit_rpm)
     };
 
     match check(&state, &bucket, limit).await {
         Ok((true, remaining, _)) => {
             let mut response = next.run(request).await;
-            response
-                .headers_mut()
-                .insert("x-ratelimit-remaining", remaining.to_string().parse().unwrap());
+            response.headers_mut().insert(
+                "x-ratelimit-remaining",
+                remaining.to_string().parse().unwrap(),
+            );
             response
                 .headers_mut()
                 .insert("x-ratelimit-limit", limit.to_string().parse().unwrap());
@@ -97,7 +122,9 @@ pub async fn middleware(
         Ok((false, _, retry_after)) => (
             StatusCode::TOO_MANY_REQUESTS,
             [("retry-after", retry_after.to_string())],
-            axum::Json(serde_json::json!({"detail": "Rate limit exceeded", "retry_after": retry_after})),
+            axum::Json(
+                serde_json::json!({"detail": "Rate limit exceeded", "retry_after": retry_after}),
+            ),
         )
             .into_response(),
         Err(_) => {

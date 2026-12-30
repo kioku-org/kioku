@@ -25,7 +25,12 @@ fn json_error(status: StatusCode, detail: &str) -> Response {
 /// Faithful port of Python's `forward_request`: strips hop-by-hop + spoofable identity
 /// headers, resolves the client's API key to inject `x-user-*` headers (or validates the
 /// admin key), enforces route scopes, then proxies the request body verbatim to `target_url`.
-pub async fn forward(state: &AppState, req: Request<Body>, target_url: String, require_auth: bool) -> Response {
+pub async fn forward(
+    state: &AppState,
+    req: Request<Body>,
+    target_url: String,
+    require_auth: bool,
+) -> Response {
     let method = req.method().clone();
     let req_path = req.uri().path().to_string();
     let query = req.uri().query().map(|q| q.to_string());
@@ -33,13 +38,20 @@ pub async fn forward(state: &AppState, req: Request<Body>, target_url: String, r
 
     let body = match axum::body::to_bytes(req.into_body(), usize::MAX).await {
         Ok(b) => b,
-        Err(e) => return json_error(StatusCode::BAD_REQUEST, &format!("Failed to read body: {e}")),
+        Err(e) => {
+            return json_error(
+                StatusCode::BAD_REQUEST,
+                &format!("Failed to read body: {e}"),
+            )
+        }
     };
 
     let mut headers = HeaderMap::new();
     for (name, value) in orig_headers.iter() {
         let lname = name.as_str().to_lowercase();
-        if EXCLUDED_REQUEST_HEADERS.contains(&lname.as_str()) || STRIPPED_IDENTITY_HEADERS.contains(&lname.as_str()) {
+        if EXCLUDED_REQUEST_HEADERS.contains(&lname.as_str())
+            || STRIPPED_IDENTITY_HEADERS.contains(&lname.as_str())
+        {
             continue;
         }
         headers.insert(name.clone(), value.clone());
@@ -49,10 +61,16 @@ pub async fn forward(state: &AppState, req: Request<Body>, target_url: String, r
 
     if is_admin_request {
         if let Some(admin_key) = orig_headers.get("x-admin-api-key") {
-            headers.insert(HeaderName::from_static("x-admin-api-key"), admin_key.clone());
+            headers.insert(
+                HeaderName::from_static("x-admin-api-key"),
+                admin_key.clone(),
+            );
         }
     } else {
-        let client_key = orig_headers.get("x-api-key").and_then(|v| v.to_str().ok()).map(str::to_string);
+        let client_key = orig_headers
+            .get("x-api-key")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
 
         if require_auth && client_key.is_none() {
             return json_error(StatusCode::UNAUTHORIZED, "Missing API key");
@@ -67,29 +85,43 @@ pub async fn forward(state: &AppState, req: Request<Body>, target_url: String, r
                 Some(user_data) => {
                     let scopes = user_scopes(&user_data);
                     if scope_violation(&req_path, &scopes) {
-                        return json_error(StatusCode::FORBIDDEN, "Insufficient scope for this endpoint");
+                        return json_error(
+                            StatusCode::FORBIDDEN,
+                            "Insufficient scope for this endpoint",
+                        );
                     }
 
                     if let Some(uid) = user_data.get("user_id") {
                         insert_str(&mut headers, "x-user-id", uid.to_string().trim_matches('"'));
                     }
                     insert_str(&mut headers, "x-user-scopes", &scopes.join(","));
-                    let max_concurrent = user_data.get("max_concurrent").and_then(|v| v.as_i64()).unwrap_or(1);
+                    let max_concurrent = user_data
+                        .get("max_concurrent")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(1);
                     insert_str(&mut headers, "x-user-limits", &max_concurrent.to_string());
 
                     if let Some(wh_url) = user_data.get("webhook_url").and_then(|v| v.as_str()) {
                         insert_str(&mut headers, "x-user-webhook-url", wh_url);
-                        if let Some(secret) = user_data.get("webhook_secret").and_then(|v| v.as_str()) {
+                        if let Some(secret) =
+                            user_data.get("webhook_secret").and_then(|v| v.as_str())
+                        {
                             insert_str(&mut headers, "x-user-webhook-secret", secret);
                         }
-                        if let Some(events) = user_data.get("webhook_events").and_then(|v| v.as_object()) {
+                        if let Some(events) =
+                            user_data.get("webhook_events").and_then(|v| v.as_object())
+                        {
                             let enabled: Vec<&str> = events
                                 .iter()
                                 .filter(|(_, on)| on.as_bool().unwrap_or(false))
                                 .map(|(k, _)| k.as_str())
                                 .collect();
                             if !enabled.is_empty() {
-                                insert_str(&mut headers, "x-user-webhook-events", &enabled.join(","));
+                                insert_str(
+                                    &mut headers,
+                                    "x-user-webhook-events",
+                                    &enabled.join(","),
+                                );
                             }
                         }
                     }
@@ -118,7 +150,12 @@ pub async fn forward(state: &AppState, req: Request<Body>, target_url: String, r
         .await
     {
         Ok(r) => r,
-        Err(e) => return json_error(StatusCode::SERVICE_UNAVAILABLE, &format!("Service unavailable: {e}")),
+        Err(e) => {
+            return json_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                &format!("Service unavailable: {e}"),
+            )
+        }
     };
 
     build_response(resp).await
@@ -141,7 +178,12 @@ pub async fn build_response(resp: reqwest::Response) -> Response {
     }
     let body = match resp.bytes().await {
         Ok(b) => b,
-        Err(e) => return json_error(StatusCode::BAD_GATEWAY, &format!("Failed reading upstream response: {e}")),
+        Err(e) => {
+            return json_error(
+                StatusCode::BAD_GATEWAY,
+                &format!("Failed reading upstream response: {e}"),
+            )
+        }
     };
     (status, out_headers, body).into_response()
 }

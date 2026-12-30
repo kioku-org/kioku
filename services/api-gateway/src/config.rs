@@ -31,7 +31,10 @@ pub struct Config {
 }
 
 fn env_i64(key: &str, default: i64) -> i64 {
-    env::var(key).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+    env::var(key)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
 }
 
 impl Config {
@@ -50,14 +53,21 @@ impl Config {
         .map(|(k, _)| k)
         .collect();
         if !missing.is_empty() {
-            anyhow::bail!("Missing required environment variables: {}", missing.join(", "));
+            anyhow::bail!(
+                "Missing required environment variables: {}",
+                missing.join(", ")
+            );
         }
 
         let cors_raw = env::var("CORS_ORIGINS").unwrap_or_else(|_| "*".to_string());
         let cors_origins = if cors_raw.trim() == "*" {
             vec!["*".to_string()]
         } else {
-            cors_raw.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+            cors_raw
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
         };
 
         Ok(Self {
@@ -84,7 +94,8 @@ impl Config {
             internal_api_secret: env::var("INTERNAL_API_SECRET").unwrap_or_default(),
             cors_origins,
             vnc_host_override: env::var("VNC_HOST").ok(),
-            is_production: env::var("VEXA_ENV").unwrap_or_else(|_| "development".to_string()) == "production",
+            is_production: env::var("VEXA_ENV").unwrap_or_else(|_| "development".to_string())
+                == "production",
         })
     }
 

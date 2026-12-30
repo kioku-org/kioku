@@ -60,7 +60,8 @@ mod tests {
         let workspace_id = uuid::Uuid::new_v4();
         let document_id = uuid::Uuid::new_v4();
         let text = "This is a test document. ".repeat(100);
-        let docs = chunk_document_text(&text, workspace_id, document_id, "test.pdf", "pdf_document");
+        let docs =
+            chunk_document_text(&text, workspace_id, document_id, "test.pdf", "pdf_document");
         assert!(!docs.is_empty());
         for doc in &docs {
             assert_eq!(

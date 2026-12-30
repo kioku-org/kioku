@@ -30,11 +30,7 @@ pub async fn resolve_token(state: &AppState, api_key: &str) -> Option<Value> {
         req = req.header("X-Internal-Secret", &state.config.internal_api_secret);
     }
 
-    let resp = match req
-        .timeout(std::time::Duration::from_secs(5))
-        .send()
-        .await
-    {
+    let resp = match req.timeout(std::time::Duration::from_secs(5)).send().await {
         Ok(r) => r,
         Err(e) => {
             tracing::warn!("Token validation failed: {e}");
@@ -53,9 +49,7 @@ pub async fn resolve_token(state: &AppState, api_key: &str) -> Option<Value> {
 
     {
         let mut redis = state.redis.clone();
-        let _: Result<(), _> = redis
-            .set_ex(&cache_key, user_data.to_string(), 60)
-            .await;
+        let _: Result<(), _> = redis.set_ex(&cache_key, user_data.to_string(), 60).await;
     }
 
     Some(user_data)
@@ -65,7 +59,11 @@ pub fn user_scopes(user_data: &Value) -> Vec<String> {
     user_data
         .get("scopes")
         .and_then(|v| v.as_array())
-        .map(|arr| arr.iter().filter_map(|s| s.as_str().map(String::from)).collect())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|s| s.as_str().map(String::from))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
