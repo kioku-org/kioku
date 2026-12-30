@@ -102,7 +102,7 @@ async fn main() -> anyhow::Result<()> {
 
 fn service_info(app: &App) -> Value {
     json!({
-        "service": "Vexa Transcription Service",
+        "service": "Kioku Transcription Service",
         "worker_id": app.worker_id,
         "backend": app.backend,
         "model": app.model,

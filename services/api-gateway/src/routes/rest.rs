@@ -10,7 +10,7 @@ use axum::{
 };
 
 async fn root() -> impl IntoResponse {
-    Json(serde_json::json!({ "message": "Welcome to the Vexa API Gateway" }))
+    Json(serde_json::json!({ "message": "Welcome to the Kioku API Gateway" }))
 }
 
 /// Plain liveness check for the container healthcheck (`docker-compose.stateful.yml` curls
