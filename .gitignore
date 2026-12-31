@@ -14,12 +14,6 @@ backups/
 ollama-data/
 output/
 
-# RunPod deployment (contains secrets)
-deployment/runpod/.env
-deployment/runpod/*.json
-deployment/runpod/.runpod/
-deployment/runpod/model/
-deployment/runpod/PLAN.md
 *:Zone.Identifier
 docs/.vitepress/dist
 docs/.vitepress/cache
@@ -36,6 +30,7 @@ services/dashboard/src/lib/release-version.generated.json
 
 
 .claude/
+.agents/
 .playwright-mcp/
 
 # Local working plan (never committed)

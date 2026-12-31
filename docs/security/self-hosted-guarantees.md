@@ -26,12 +26,10 @@ them.
 | Service | Env var | What it enables |
 |---|---|---|
 | Dashboard AI chat (any `AI_MODEL`-selected provider — OpenAI, Anthropic, Azure OpenAI, OpenRouter, etc.) | `AI_MODEL` + `AI_API_KEY` | LLM for the dashboard's chat feature |
-| Anthropic | `ANTHROPIC_API_KEY` | agent-api's in-meeting AI agent (Claude Code CLI) — the only LLM provider agent-api reads |
 | OpenRouter | `OPENROUTER_API_KEY` | Cloud speech-to-text (`STT_BACKEND=chirp`/`gpt4o`) — sends raw meeting audio off your infrastructure instead of using local whisper.cpp |
-| RunPod | `RUNPOD_API_KEY` or `RUNPOD_ACCOUNT_API_KEY` | Remote bot execution; capture and transcription data traverse RunPod infrastructure |
 | Cloudflare | `cloudflared` binary | Public tunnel for your server |
 
-If you set `AI_API_KEY`/`AI_MODEL`, `ANTHROPIC_API_KEY`, or `OPENROUTER_API_KEY`, the
+If you set `OPENROUTER_API_KEY` with `OPENROUTER_LLM_MODEL` or `OPENROUTER_STT_MODEL`, the
 associated feature can send its request content (chat messages, agent session content, or
 raw meeting audio, respectively) to that provider. Public dashboard, API, and MCP endpoints
 also require TLS, strong credentials, and network access controls.

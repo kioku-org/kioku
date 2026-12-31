@@ -41,7 +41,7 @@ authoritative, up-to-date list.
 
 | Variable | Default | Description |
 |---|---|---|
-| `REDIS_PASSWORD` | `kioku-redis` | Redis AUTH password — change from the default if Redis is exposed publicly, e.g. RunPod overflow |
+| `REDIS_PASSWORD` | `kioku-redis` | Redis AUTH password — change from the default if Redis is exposed publicly |
 
 ## Storage
 
@@ -66,9 +66,9 @@ Note: this deployment remaps pgvector's default ports — HTTP/REST is `6334` an
 
 | Variable | Description |
 |---|---|
-| `OPENAI_API_KEY` | OpenAI API key for agent-api chat |
-| `OPENAI_BASE_URL` | OpenAI base URL (default: `https://api.openai.com`) |
-| `ANTHROPIC_API_KEY` | Anthropic API key (agent-api chat — this is the only LLM provider agent-api reads) |
+| `OPENROUTER_API_KEY` | OpenRouter API key for STT and LLM features |
+| `OPENROUTER_STT_MODEL` | OpenRouter speech-to-text model (required when `STT_BACKEND=openrouter`) |
+| `OPENROUTER_LLM_MODEL` | OpenRouter chat model for dashboard AI features |
 | `KIOKU_TRANSCRIBER_API_KEY` | Transcription service API key |
 | `ZOOM_CLIENT_ID` | Zoom OAuth client ID |
 | `ZOOM_CLIENT_SECRET` | Zoom OAuth client secret |
@@ -82,10 +82,11 @@ enabled, the shared `kioku-whisper` service — both run the same Rust
 
 | Variable | Default | Description |
 |---|---|---|
-| `STT_BACKEND` | `whisper` | `whisper` (local whisper.cpp, GPU with CPU fallback) \| `chirp` (Google Chirp 3 via OpenRouter) \| `gpt4o` (OpenAI gpt-4o-mini-transcribe via OpenRouter) |
-| `BOT_WHISPER_MODEL` | `large-v3-turbo` | ggml model name for the local `whisper` backend (maps to the service's `MODEL_SIZE`) |
-| `OPENROUTER_API_KEY` | — | Required for `chirp`/`gpt4o` backends |
-| `BOT_TRANSCRIPTION_SERVICE_URL` | — | Set to `http://kioku-whisper:8000` to point local bots at the shared `kioku-whisper` instance instead of each spawning its own in-pod model. RunPod bots ignore this and always keep their in-pod service. |
+| `STT_BACKEND` | `local` | `local` (local whisper.cpp, GPU with CPU fallback) or `openrouter` (cloud STT via OpenRouter) |
+| `OPENROUTER_API_KEY` | — | Required when `STT_BACKEND=openrouter` |
+| `OPENROUTER_STT_MODEL` | — | Required when `STT_BACKEND=openrouter` |
+| `BOT_WHISPER_MODEL` | `large-v3-turbo` | ggml model name for the local backend (maps to the service's `MODEL_SIZE`) |
+| `BOT_TRANSCRIPTION_SERVICE_URL` | — | Set to `http://kioku-whisper:8000` to point local bots at the shared `kioku-whisper` instance instead of each spawning its own in-pod model. |
 
 ## Dashboard / OAuth
 
@@ -113,33 +114,11 @@ enabled, the shared `kioku-whisper` service — both run the same Rust
 |---|---|---|
 | `CLOUDFLARED_CREDENTIALS_DIR` | `~/.cloudflared` | Path to Cloudflare tunnel credentials |
 
-## RunPod
-
-| Variable | Default | Description |
-|---|---|---|
-| `RUNPOD_API_KEY` | — | Local/dev fallback for the RunPod account API key. Inside a pod that is itself RunPod-hosted, RunPod auto-injects its own pod-scoped value into this name, so prefer `RUNPOD_ACCOUNT_API_KEY` there. |
-| `RUNPOD_ACCOUNT_API_KEY` | — | Preferred RunPod account API key — always takes precedence over `RUNPOD_API_KEY` when set |
-| `RUNPOD_GPU_TYPE` | `NVIDIA GeForce RTX 3090` | GPU type for bot pods |
-| `RUNPOD_GPU_TYPES` | `NVIDIA GeForce RTX 3090,NVIDIA GeForce RTX 5090,NVIDIA RTX A5000,NVIDIA RTX A4000` | Ordered GPU fallback list for bot pods |
-| `RUNPOD_CLOUD_TYPE` | `COMMUNITY` | Cloud tier (`SECURE` or `COMMUNITY`) |
-| `RUNPOD_CONTAINER_DISK_GB` | `40` | Container disk size for bot pods |
-| `RUNPOD_POLL_INTERVAL` | `15` | Pod status poll interval (seconds) |
-| `MIN_BOT_POOL` | `0` | Idle bot pods to keep warm; `create()` claims one before cold-spawning. Only wired for RunPod deploys. |
-| `BOT_IMAGE` | `ghcr.io/kioku-org/kioku-stateless:latest` | Image for bot pods |
-| `BROWSER_IMAGE` | defaults to `BOT_IMAGE` | Browser/runtime image passed into the meeting profile |
-| `BOT_REDIS_URL` | auto-resolved from `RUNPOD_POD_ID` when set, else defaults to `REDIS_URL` | Redis URL passed to bot pods |
-| `BOT_MEETING_API_URL` | auto-resolved from `RUNPOD_POD_ID` when set, else defaults to `MEETING_API_URL` | Meeting API URL passed to bot pods |
-| `BOT_COOKIE_URL` | auto-resolved from `RUNPOD_POD_ID` when set | Cookie service URL passed to bot pods |
-| `BOT_MAX_TIME_LEFT_ALONE` | `120000` (2 min, in code) | How long a bot waits alone in a meeting before self-leaving (Google Meet/Teams only — Zoom has no alone-detection) |
-
 ## Runtime API
 
 | Variable | Default | Description |
 |---|---|---|
-| `ORCHESTRATOR_BACKEND` | `docker` | `docker` \| `kubernetes` \| `process` \| `runpod` |
-| `USE_LOCAL_RESOURCE` | `true` | If `true`, spawn bots via the Docker socket up to `LOCAL_BOT_THRESHOLD` before overflowing to RunPod |
-| `LOCAL_BOT_THRESHOLD` | `3` | Max local bots before overflow to RunPod |
-| `ALLOW_PRIVATE_CALLBACKS` | `true` (hardcoded for both `runtime-api-local` and `runtime-api-runpod`) | Allows meeting-api's own `http://localhost:8080/...` callback URL |
+| `LOCAL_BOT_THRESHOLD` | `3` | Max local bots before refusing additional bot requests |
 
 ## Build Paths
 
@@ -147,5 +126,3 @@ enabled, the shared `kioku-whisper` service — both run the same Rust
 |---|---|---|
 | `KIOKU_KIOKU_PATH` | `../../services` | Root of the services directory (for Docker build contexts) |
 | `HIVEMIND_PATH` | `../../services/crates/hivemind` | Path to hivemind source (for Docker builds) |
-| `CONTAINER_DISK_GB` | `20` | Default container disk used by `deployment/docker/scripts/runpod/deploy.sh` for the stateful pod |
-| `STATEFUL_RUNPOD_CLOUD_TYPE` | `COMMUNITY` | Cloud tier used by `deployment/docker/scripts/runpod/deploy.sh` for the long-lived stateful pod |

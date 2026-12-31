@@ -7,21 +7,22 @@ into the stateless bot image (`deployment/docker/Dockerfile.stateless`,
 built with `--features cuda`) and serving both roles from that image:
 
 - **Shared `kioku-whisper` compose service** — the bot image with
-  `WHISPER_ONLY=true`. `STT_BACKEND=whisper` for local whisper.cpp on GPU
-  (CPU fallback), or `openrouter` with `OPENROUTER_MODEL` for cloud STT.
-  `chirp` (`google/chirp-3`) and `gpt4o`
-  (`openai/gpt-4o-mini-transcribe`) remain as legacy aliases.
-- **In-pod transcriber** — the same binary started next to the bot for
-  deploys that can't reach a shared service (RunPod bots). ggml model named
-  by `MODEL_SIZE`, auto-downloaded to the pod's `/app/models` cache. Local
-  segments carry word-level timestamps (Teams speaker attribution).
+  `WHISPER_ONLY=true`. `STT_BACKEND=local` (default) runs local whisper.cpp on GPU
+  (CPU fallback); `openrouter` uses cloud STT via `OPENROUTER_API_KEY` and
+  `OPENROUTER_STT_MODEL`.
+- **In-pod transcriber** — the same binary started next to the bot when no
+  shared service is configured. Local model is selected with `MODEL_SIZE` and
+  auto-downloaded to `/app/models`.
 
 ## Run (Rust)
 
 ```bash
-# cloud, needs OPENROUTER_API_KEY
-STT_BACKEND=openrouter OPENROUTER_MODEL=x-ai/grok-stt-1.0 \
+# cloud, needs OPENROUTER_API_KEY and OPENROUTER_STT_MODEL
+STT_BACKEND=openrouter OPENROUTER_STT_MODEL=elevenlabs/scribe-v3 \
   OPENROUTER_API_KEY=sk-or-... cargo run --release
+
+# local (default), needs --features local-whisper or --features cuda
+STT_BACKEND=local MODEL_SIZE=large-v3-turbo cargo run --features local-whisper --release
 
 curl -X POST localhost:8000/v1/audio/transcriptions \
   -F file=@tests/test_audio.wav -F model=whisper-1
@@ -34,9 +35,9 @@ In the stack it deploys via the `shared-whisper` compose profile — see
 
 - Auth: `X-API-Key` or `Authorization: Bearer` against `API_TOKEN`
   (allow-all when unset).
-- Quiet audio is RMS-gained to `CHIRP_TARGET_RMS` (0.1) before upload;
+- Quiet audio is RMS-gained to `STT_TARGET_RMS` (0.1) before upload;
   cloud responses are split into sentence-shaped segments with pro-rated
-  timestamps and labeled `CHIRP_LANGUAGE_LABEL` (default `en`).
+  timestamps and labeled `STT_LANGUAGE_LABEL` (default `en`).
 - Fail-fast load management: 503 + `Retry-After` when busy
   (`MAX_ACTIVE_REQUESTS`, default 20), 60s upstream timeout
   (`OPENROUTER_TIMEOUT_S`).

@@ -154,7 +154,6 @@ COPY --from=ts-builder /app/kioku-bot/core/dist /app/kioku-bot/core/dist
 COPY --from=ts-builder /app/modules /app/modules
 
 COPY services/kioku-bot/core/entrypoint.sh /app/kioku-bot/entrypoint.sh
-COPY services/kioku-bot/core/pool-wait.js /app/kioku-bot/core/pool-wait.js
 RUN chmod +x /app/kioku-bot/entrypoint.sh
 
 # cuBLAS + cudart for whisper.cpp CUDA, from NVIDIA's apt repo (apt installs to

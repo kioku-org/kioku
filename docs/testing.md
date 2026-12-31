@@ -86,7 +86,7 @@ Tests cover:
 
 ### Embedding-Dependent Tests
 
-Some knowledge tests require a running Ollama instance. These auto-skip in CI and run on RunPod:
+Some knowledge tests require a running Ollama instance. These auto-skip in CI without an embedding service:
 
 ```bash
 # Tests check for Ollama via EMBEDDING_API_URL env var

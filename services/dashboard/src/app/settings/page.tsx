@@ -280,8 +280,8 @@ function SettingsContent() {
                 </div>
                 <h3 className="font-medium mb-1">AI Not Configured</h3>
                 <p className="text-sm text-muted-foreground max-w-sm">
-                  Set <code className="bg-muted px-1 rounded">AI_MODEL</code> and{" "}
-                  <code className="bg-muted px-1 rounded">AI_API_KEY</code> environment variables to enable AI features.
+                  Set <code className="bg-muted px-1 rounded">OPENROUTER_LLM_MODEL</code> and{" "}
+                  <code className="bg-muted px-1 rounded">OPENROUTER_API_KEY</code> environment variables to enable AI features.
                 </p>
               </div>
             )}
@@ -304,8 +304,8 @@ KIOKU_ADMIN_API_KEY=your_admin_api_key_here
 
 # AI Assistant Configuration (optional)
 # Format: provider/model
-AI_MODEL=openai/gpt-4o
-AI_API_KEY=your_ai_api_key_here`}
+OPENROUTER_LLM_MODEL=anthropic/claude-sonnet-4
+OPENROUTER_API_KEY=your_openrouter_api_key_here`}
             </pre>
           </CardContent>
         </Card>

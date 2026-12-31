@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Shared-transcriber mode:
-# run only the transcription service, no bot. Env-based because docker/runpod
-# backends pass Cmd as *arguments* to this entrypoint, not as a replacement.
-# In-pod default is local whisper; cwd /app so kiku's model cache lands in
-# /app/models.
-export STT_BACKEND="${STT_BACKEND:-whisper}"
+# Shared-transcriber mode: run only the transcription service, no bot.
+export STT_BACKEND="${STT_BACKEND:-local}"
 
-# The kiku binary links libcuda.so.1 (normally injected by the NVIDIA
-# runtime). On GPU-less hosts fall back to the shipped driver stub so the
-# binary still loads — cuInit fails and whisper.cpp runs on CPU.
+# The kiku binary links libcuda.so.1 on GPU builds. On GPU-less hosts fall back
+# to the shipped driver stub so the binary still loads and local whisper runs
+# on CPU.
 if ! ldconfig -p | grep -q libcuda.so.1; then
   export LD_LIBRARY_PATH="/opt/cuda-stubs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi

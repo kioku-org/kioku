@@ -76,7 +76,7 @@ The complete documentation is available at **[docs.kioku.chat](https://docs.kiok
 * **[Architecture](https://docs.kioku.chat/architecture)** — Learn how Hivemind, Kioku, and the CLI fit together
 * **[API Reference](https://docs.kioku.chat/api/authentication)** — Explore the REST API and authentication flow
 * **[MCP Integration](https://docs.kioku.chat/mcp/overview)** — Connect Claude, Cursor, and other MCP clients
-* **[Deployment](https://docs.kioku.chat/deployment/docker)** — Deploy with Docker Compose or RunPod
+* **[Deployment](https://docs.kioku.chat/deployment/docker)** — Deploy with Docker Compose
 
 ## Contributing
 

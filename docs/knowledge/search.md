@@ -25,7 +25,7 @@ curl -X POST http://localhost:9100/knowledge/search \
 [
     {
         "chunk": {
-            "text": "We decided to use RunPod for GPU pods and keep the stateful services on CPU.",
+            "text": "We decided to use GCE for GPU pods and keep the stateful services on CPU.",
             "chunk_type": "transcript",
             "score": 0.92,
             "speaker": "Alice",
@@ -45,7 +45,7 @@ curl -X POST http://localhost:9100/knowledge/search \
 
 ```bash
 kioku search "deployment strategy"
-# 1. [score 0.92]  We decided to use RunPod for GPU pods...
+# 1. [score 0.92]  We decided to use GCE for GPU pods...
 # 2. [score 0.85]  The stateful pod runs on CPU...
 ```
 

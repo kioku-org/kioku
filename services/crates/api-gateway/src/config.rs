@@ -7,13 +7,8 @@ pub struct Config {
     pub mcp_url: String,
     pub calendar_service_url: Option<String>,
     pub agent_api_url: Option<String>,
-    /// Two runtime-api instances meeting-api load-balances bot spawns across (local Docker vs
-    /// RunPod). Which one a given container is on is resolved per-session from Redis (the
-    /// `runtime_backend` field meeting-api stores alongside `container_name`), not a single
-    /// static URL — this used to go through a standalone `router` proxy that didn't actually
-    /// do that resolution for real traffic, just a static env-var switch.
+    /// Runtime API instance used for bot container lifecycle.
     pub local_backend_url: String,
-    pub runpod_backend_url: String,
 
     pub public_base_url: Option<String>,
     pub transcript_share_ttl_seconds: i64,
@@ -79,8 +74,6 @@ impl Config {
             agent_api_url: env::var("AGENT_API_URL").ok(),
             local_backend_url: env::var("LOCAL_BACKEND_URL")
                 .unwrap_or_else(|_| "http://localhost:8091".to_string()),
-            runpod_backend_url: env::var("RUNPOD_BACKEND_URL")
-                .unwrap_or_else(|_| "http://localhost:8092".to_string()),
 
             public_base_url: env::var("PUBLIC_BASE_URL").ok(),
             transcript_share_ttl_seconds: env_i64("TRANSCRIPT_SHARE_TTL_SECONDS", 900),
@@ -101,13 +94,9 @@ impl Config {
         })
     }
 
-    /// Resolve "local" | "runpod" (or anything else, defaulting to local) to a backend URL.
-    pub fn runtime_backend_url(&self, backend: Option<&str>) -> &str {
-        if backend == Some("runpod") {
-            &self.runpod_backend_url
-        } else {
-            &self.local_backend_url
-        }
+    /// Return the configured runtime backend URL.
+    pub fn runtime_backend_url(&self, _backend: Option<&str>) -> &str {
+        &self.local_backend_url
     }
 }
 

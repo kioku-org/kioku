@@ -256,7 +256,7 @@ meeting join** — see Open Items below.
 
 ### CLI (feat/hivemind, issue #48)
 
-**Binary:** `services/cli/` workspace with crates `cc-cli`, `cc-auth`, `cc-kioku`, `cc-upgrade`
+**Binary** `kioku` is built from the unified `kioku-cli` package in `services/crates/cli/`.
 
 **16 visible commands** (as of `cli/v0.1.2-dev.2`, current latest — see `## GitHub Issue State` #56/#58/#59 for what changed):
 

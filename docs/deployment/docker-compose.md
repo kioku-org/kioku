@@ -20,7 +20,6 @@ graph TD
         AG[agent-api :8100 — internal]
         CK[cookie :8099 — internal]
         RAL[runtime-api-local :8091 — internal]
-        RAR[runtime-api-runpod :8092 — internal, only if RUNPOD_API_KEY set]
         DB[(PostgreSQL :5432)]
         RD[(Redis :6379)]
         MN[(MinIO :9000)]
@@ -35,14 +34,14 @@ graph TD
         WH[embedded transcription :8000 — kiku/whisper.cpp, or cloud STT]
     end
 
-    kioku-stateful -->|Docker socket or RunPod REST API| bots
+    kioku-stateful -->|Docker socket| bots
     bots -->|Redis stream transcription| RD
     bots -->|callback| MA
 ```
 
 All ~19 processes run under a single supervisord instance inside one `kioku-stateful`
 container — not as separate containers. The bot image is spawned on demand (via the Docker
-socket locally, or the RunPod REST API) and removed after the meeting ends.
+socket) and removed after the meeting ends.
 
 <Note>
   There is no standalone `router` service on port 8090. Local-vs-RunPod backend selection
@@ -113,8 +112,6 @@ See `.env.example` for the full reference, and [Environment Variables](/deployme
 | `DOCKER_GID` | Docker group GID (for socket access), auto-detected by `setup.sh` |
 | `KIOKU_BOT_IMAGE` / `BOT_IMAGE` | Bot image, default `ghcr.io/kioku-org/kioku-stateless:latest` |
 | `USE_LOCAL_RESOURCE` | `true` to spawn bots via the Docker socket (default) |
-| `LOCAL_BOT_THRESHOLD` | Max local bots before overflow to RunPod |
-| `RUNPOD_API_KEY` | Required if overflowing to RunPod |
 
 <Warning>
   `docker-compose.stateful.yml` still sets `KIOKU_PUBLIC_API_URL` with a fallback of

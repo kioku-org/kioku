@@ -20,7 +20,7 @@ Returns ranked results from documents, meeting transcripts, and ingested session
 [
     {
         "chunk": {
-            "text": "We decided to use RunPod for GPU pods...",
+            "text": "We decided to use GCE for GPU pods...",
             "chunk_type": "transcript",
             "speaker": "Alice",
             "meeting_id": "m-42"

@@ -49,7 +49,7 @@ Transcripts are per-speaker, not just per-segment. Each chunk stores:
 ```json
 {
   "speaker": "Alice",
-  "text": "We should use RunPod for GPU overflow.",
+  "text": "We should use GCE for GPU overflow.",
   "start_time": 42.1,
   "end_time": 47.3
 }

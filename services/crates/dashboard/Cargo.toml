@@ -1,0 +1,24 @@
+[package]
+name = "kioku-dashboard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit"] }
+egui = "0.33.3"
+ehttp = { version = "0.6", features = ["multipart"] }
+serde.workspace = true
+serde_json.workspace = true
+urlencoding.workspace = true
+chrono.workspace = true
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+web-time = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.126"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Window", "Location", "HtmlCanvasElement", "Document"] }

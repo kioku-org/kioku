@@ -1,4 +1,15 @@
-# Build from the repository root. The dashboard uses services/dashboard/Dockerfile.
+# Build from the repository root. The gateway also serves the egui dashboard.
+FROM rust:1.95.0-bookworm AS dashboard-toolchain
+RUN rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --locked --version 0.2.126
+
+FROM dashboard-toolchain AS dashboard-web
+WORKDIR /build
+COPY services/Cargo.toml services/Cargo.lock ./
+COPY services/crates crates
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=kioku-web,target=/build/target,sharing=locked \
+    bash crates/dashboard/build-web.sh /out
+
 FROM rust:1.95.0-bookworm AS workspace
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1-dev libssl-dev pkg-config && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
@@ -15,6 +26,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM debian:bookworm-slim AS gateway
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 libssl3 ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=gateway-build /out/kioku-server /usr/local/bin/
+COPY --from=dashboard-web /out/ /opt/kioku/dashboard/
+ENV KIOKU_DASHBOARD_DIR=/opt/kioku/dashboard
 USER 65532
 ENV ADMIN_API_URL=http://127.0.0.1:8001 MEETING_API_URL=http://127.0.0.1:8081 \
     TRANSCRIPTION_COLLECTOR_URL=http://127.0.0.1:8081 MCP_URL=http://127.0.0.1:18888 \

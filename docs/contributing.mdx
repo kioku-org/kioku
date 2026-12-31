@@ -20,15 +20,15 @@ kioku/
 │   │   ├── hivemind/            # Knowledge and retrieval
 │   │   ├── mcp/                 # MCP tools
 │   │   ├── transcription/       # Speech recognition
+│   │   ├── dashboard/           # egui and eframe client for browser and desktop
 │   │   └── cli/                 # kioku executable, HTTP client, auth and updates
 │   ├── kioku-bot/                  # Meeting-joining browser bot (TypeScript, Playwright)
-│   ├── dashboard/                 # Next.js web dashboard
+│   ├── dashboard/                 # Next.js dashboard during migration
 │   └── modules/                   # Shared bot-pipeline modules (gmeet, recorder, recording, ...)
 ├── deployment/
 │   └── docker/
 │       ├── Dockerfile.stateful     # Always-on monolith image (all services above)
 │       ├── Dockerfile.stateless    # Ephemeral per-meeting bot pod image
-│       └── scripts/runpod/         # deploy.sh / destroy.sh — see "RunPod Deployment" below
 └── docs/                       # This documentation
 ```
 
@@ -53,6 +53,14 @@ cargo run --locked -p kioku-cli -- --help
 Run `cargo test --locked --workspace --profile ci` to check all workspace packages. The Hivemind live suite has its own manifest at `crates/hivemind/tests/Cargo.toml`. See [Testing](/testing) for service prerequisites.
 
 For a local build with timing data, run `cargo build --locked --timings -p kioku-api-gateway`. Keep your target directory and compiler flags stable between edits to reuse artifacts. Build Docker images from the repository root so Cargo can resolve every member.
+
+### Rust dashboard
+
+Run `cargo run --locked -p kioku-dashboard` from `services/` for the native app.
+It uses `KIOKU_API_URL`, which defaults to `http://127.0.0.1:8056`.
+The web build runs on the Rust gateway at `/dashboard/`. See
+[`services/crates/dashboard/README.md`](https://github.com/kioku-org/kioku/tree/refactor/rust/services/crates/dashboard)
+for setup and migration status.
 
 ### CLI Releases
 
@@ -122,13 +130,13 @@ that's where.
 2. Make changes, commit with descriptive messages
 3. Use `Co-Authored-By: Kioku <noreply@kioku.chat>` for AI-assisted commits
 4. Open a PR to `master`
-5. Ensure CI passes (Docker build + RunPod integration test)
+5. Ensure CI passes (Docker build + service tests)
 
 ## CI/CD
 
 | Workflow | Trigger | Description |
 |---|---|---|
-| `ci.yml` | Push to `main`/`master`, or a published release | `build-stateful` + `build-stateless` push images to `ghcr.io/kioku-org/kioku-stateful` and `kioku-stateless`; `test` runs a live RunPod smoke test (needs a real `RUNPOD_API_KEY` secret in this repo's Actions settings — currently unset, so this job is expected to fail on every run; the image build jobs still succeed independently) |
+| `ci.yml` | Push to `main`/`master`, or a published release | `build-stateful` + `build-stateless` push images to `ghcr.io/kioku-org/kioku-stateful` and `kioku-stateless`; `test` runs the deployment smoke test |
 | `service-tests.yml` | Push to `main`/`master`, path-filtered per service | Per-service lint/build/unit jobs (`hivemind-lint`, `hivemind-build`, `cli-lint`, `cli-unit`, `dashboard-unit`, `dashboard-build`, `mcp-unit`, `mcp-lint`) plus an `integration` job |
 
 To manually trigger a CI run (e.g. to rebuild images without a new commit):
@@ -136,78 +144,3 @@ To manually trigger a CI run (e.g. to rebuild images without a new commit):
 ```bash
 gh workflow run ci.yml -f skip_tests=false
 ```
-
-## RunPod Deployment
-
-`deployment/docker/scripts/runpod/deploy.sh` stands up a live `kioku-stateful` pod
-directly on RunPod via `runpodctl` — the same images `ci.yml` builds, not a separate
-deploy path. Useful for e2e-testing a change against real infrastructure before it
-reaches whatever's running in production.
-
-### One-time setup
-
-```bash
-cd deployment/docker/scripts/runpod
-cp .env.example .env
-```
-
-Fill in `.env`:
-- `RUNPOD_API_KEY` — from your RunPod account (or read it out of `runpodctl`'s own
-  config at `~/.runpod/config.toml` if you're already authenticated there)
-- `HIVEMIND_JWT_SECRET`, `HIVEMIND_ENCRYPTION_SECRET`, `KIOKU_ADMIN_API_TOKEN` — any
-  random values for a throwaway test pod (`openssl rand -hex 32`); these don't need
-  to match production
-
-### Deploying
-
-```bash
-./deploy.sh
-```
-
-By default this deploys **CPU-only** (`STATEFUL_COMPUTE_TYPE` unset → `CPU`,
-~$0.06/hr) — sufficient for everything except the embedding model hivemind's ollama
-runs. `nomic-embed-text-v2-moe` is a mixture-of-experts model and is pathologically
-slow on CPU (confirmed live: a single tiny embed call took 3+ minutes; real document
-uploads and search queries never completed within any normal timeout). If you're
-testing document ingestion or knowledge search, deploy on GPU instead:
-
-```bash
-STATEFUL_COMPUTE_TYPE=GPU ./deploy.sh
-```
-
-This requests the first GPU type listed in `RUNPOD_GPU_TYPES` (override with
-`STATEFUL_GPU_TYPE`), ~$0.22/hr on an RTX 3090. On GPU the same embed call drops to
-~20 seconds and document/search flows work end-to-end.
-
-Other relevant `.env` knobs:
-- `MIN_BOT_POOL` — how many stateless bot pods to keep pre-spawned and idle so a
-  real meeting request claims one instantly instead of cold-spawning (default `0`
-  = disabled; each idle slot costs its own GPU-pod $/hr while unclaimed — leave this
-  at `0` unless you're specifically testing meeting-join latency)
-- `STATEFUL_RUNPOD_CLOUD_TYPE` — `COMMUNITY` (default, cheaper, less availability
-  guarantee) or `SECURE`
-
-### Checking on it
-
-```bash
-runpodctl pod list              # running pods + $/hr
-ssh -i ~/.runpod/ssh/runpodctl-ssh-key root@<ip> -p <port>   # from `runpodctl pod get <id>`
-```
-
-Inside the pod, `supervisorctl` doesn't work (no RPC socket configured in the
-generated `/etc/supervisor/conf.d/kioku.conf`) — check individual service health
-directly instead, e.g. `curl localhost:9100/health` for hivemind, or tail
-`/var/log/<service>.log` / `.err`.
-
-### Tearing down
-
-RunPod bills per pod-second — destroy pods you're not actively using:
-
-```bash
-./destroy.sh <pod-id>          # prompts for confirmation
-```
-
-A stateful pod's own bot-pool reaper only runs while that pod is alive — destroying
-the stateful pod before its pool bots orphans them (they keep billing with nothing
-managing them anymore). Check `runpodctl pod list` after and destroy any leftover
-`pool-*` pods too.

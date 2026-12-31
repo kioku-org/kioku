@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HTTP-only smoke test — runs against remote URLs (RunPod or any deployment).
+# HTTP-only smoke test — runs against remote URLs (any deployment).
 # Usage: ci-smoke-test.sh <hivemind_url> <kioku_url> <kioku_admin_token>
 set -euo pipefail
 

@@ -41,7 +41,7 @@ background, so the response returns before the transcript is searchable.
         },
         {
             "speaker": "Bob",
-            "text": "I think RunPod is the way to go.",
+            "text": "I think GCE is the way to go.",
             "start_time": 5,
             "end_time": 12
         }

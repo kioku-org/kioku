@@ -36,7 +36,6 @@ graph TD
             AG["agent-api :8100 (Python)"]
             CK["cookie :8099 (Python)"]
             RAL["runtime-api-local :8091 (Docker backend)"]
-            RAR["runtime-api-runpod :8092 (RunPod backend, only if RUNPOD_API_KEY set)"]
         end
         INFRA["Infra: postgres · redis · pgvector · minio · ollama · sshd (:2222)"]
         CF["Optional: cloudflared (only if a tunnel config is mounted)"]
@@ -48,7 +47,7 @@ graph TD
         TX["transcription :8000 (kiku, embedded)"]
     end
 
-    stateful -->|spawns via Docker socket or RunPod REST API| stateless
+    stateful -->|spawns via Docker socket| stateless
 ```
 
 `api-gateway` is not a thin reverse proxy — it validates API keys against admin-api,
@@ -68,7 +67,7 @@ the standalone `mcp` service (`kioku-mcp`, a Rust binary), which now hosts every
 
 1. `kioku meet <link>` (or `POST /kioku/bots` on Hivemind, which proxies to Kioku
    meeting-api) requests a bot
-2. runtime-api spawns a `kioku-stateless` pod (Docker container locally, or a RunPod pod)
+2. runtime-api spawns a `kioku-stateless` pod (Docker container)
 3. The bot joins the meeting (Google Meet, Zoom, or MS Teams), captures audio
 4. The pod's embedded transcription service (kiku/whisper.cpp, or cloud STT via
    OpenRouter) transcribes in real time → segments stream to Redis

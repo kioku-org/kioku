@@ -279,10 +279,11 @@ async fn edit(
     State(a): State<App>,
     h: HeaderMap,
     Path(key): Path<Key>,
+    Query(q): Query<Filter>,
     Json(mut changes): Json<Value>,
 ) -> Reply {
     let uid = owner(&h)?;
-    let m = find(&a, uid, &key, None).await?;
+    let m = find(&a, uid, &key, q.meeting_id).await?;
     changes.as_object_mut().ok_or_else(bad)?.retain(|k, _| {
         matches!(
             k.as_str(),
@@ -292,9 +293,14 @@ async fn edit(
     let row=sqlx::query_scalar("UPDATE kioku.meetings AS m SET data=data||$1, updated_at=now() WHERE id=$2 AND user_id=$3 AND platform_specific_id=$4 RETURNING to_jsonb(m)").bind(changes).bind(mid(&m)).bind(uid).bind(key.1).fetch_optional(&a.pool).await.map_err(db)?.ok_or_else(missing)?;
     Ok(Json(present(row)))
 }
-async fn erase(State(a): State<App>, h: HeaderMap, Path(key): Path<Key>) -> Reply {
+async fn erase(
+    State(a): State<App>,
+    h: HeaderMap,
+    Path(key): Path<Key>,
+    Query(q): Query<Filter>,
+) -> Reply {
     let uid = owner(&h)?;
-    let id = mid(&find(&a, uid, &key, None).await?);
+    let id = mid(&find(&a, uid, &key, q.meeting_id).await?);
     let mut tx = a.pool.begin().await.map_err(db)?;
     if sqlx::query("UPDATE kioku.meetings SET data='{}',platform_specific_id=NULL,updated_at=now() WHERE id=$1 AND user_id=$2 AND status IN ('completed','failed') AND NOT EXISTS(SELECT FROM kioku.bot_jobs WHERE meeting_id=$1 AND state<>'done')").bind(id).bind(uid).execute(&mut *tx).await.map_err(db)?.rows_affected()==0{return Err(error(StatusCode::CONFLICT,"Wait for bot cleanup before deleting"))}
     for sql in [
@@ -322,8 +328,13 @@ async fn erase(State(a): State<App>, h: HeaderMap, Path(key): Path<Key>) -> Repl
         json!({"message":"Meeting anonymized","meeting_id":id}),
     ))
 }
-async fn stop(State(a): State<App>, h: HeaderMap, Path(key): Path<Key>) -> Reply {
-    let m = find(&a, owner(&h)?, &key, None).await?;
+async fn stop(
+    State(a): State<App>,
+    h: HeaderMap,
+    Path(key): Path<Key>,
+    Query(q): Query<Filter>,
+) -> Reply {
+    let m = find(&a, owner(&h)?, &key, q.meeting_id).await?;
     let id = mid(&m);
     let mut tx = a.pool.begin().await.map_err(db)?;
     sqlx::query("UPDATE kioku.bot_jobs SET state='stopping',due_at=greatest(now(),CASE WHEN lease IS NOT NULL THEN due_at ELSE now() END) WHERE meeting_id=$1 AND state NOT IN ('stopping','done')").bind(id).execute(&mut *tx).await.map_err(db)?;
@@ -348,8 +359,13 @@ async fn publish(a: &App, id: i32, mut payload: Value) -> Reply {
     }
     Ok(Json(json!({"message":"Command sent","meeting_id":id})))
 }
-async fn chat(State(a): State<App>, h: HeaderMap, Path(key): Path<Key>) -> Reply {
-    let m = find(&a, owner(&h)?, &key, None).await?;
+async fn chat(
+    State(a): State<App>,
+    h: HeaderMap,
+    Path(key): Path<Key>,
+    Query(q): Query<Filter>,
+) -> Reply {
+    let m = find(&a, owner(&h)?, &key, q.meeting_id).await?;
     let id = mid(&m);
     let items: Vec<String> = a
         .redis
@@ -378,9 +394,10 @@ async fn command(
     h: HeaderMap,
     Path(key): Path<Key>,
     uri: axum::http::Uri,
+    Query(q): Query<Filter>,
     Json(body): Json<Value>,
 ) -> Reply {
-    let m = find(&a, owner(&h)?, &key, None).await?;
+    let m = find(&a, owner(&h)?, &key, q.meeting_id).await?;
     if m["status"] != "active" {
         return Err(error(StatusCode::CONFLICT, "Meeting is not active"));
     }

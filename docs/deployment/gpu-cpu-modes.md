@@ -82,17 +82,9 @@ USE_LOCAL_RESOURCE=true
 LOCAL_BOT_THRESHOLD=1         # one bot at a time on local CPU whisper.cpp
 BOT_WHISPER_MODEL=medium      # faster on CPU
 # or skip local CPU transcription entirely:
-# STT_BACKEND=chirp; OPENROUTER_API_KEY=sk-or-...
+# STT_BACKEND=openrouter; OPENROUTER_API_KEY=sk-or-...; OPENROUTER_STT_MODEL=elevenlabs/scribe-v3
 ```
 
-### GPU machine + RunPod overflow
-
-```bash
-USE_LOCAL_RESOURCE=true
-LOCAL_BOT_THRESHOLD=4         # first 4 bots use local GPU
-RUNPOD_API_KEY=your_key       # 5th+ overflow to RunPod
-BOT_WHISPER_MODEL=large-v3-turbo
-```
 
 ## Model Cache
 

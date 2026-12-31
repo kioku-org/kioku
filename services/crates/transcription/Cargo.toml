@@ -14,6 +14,7 @@ hound = "3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+
 [features]
 local-whisper = ["kiku/local-whisper"]
 cuda = ["local-whisper", "kiku/cuda"]

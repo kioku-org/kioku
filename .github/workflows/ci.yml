@@ -12,12 +12,6 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      skip_tests:
-        description: 'Skip RunPod integration tests'
-        required: false
-        type: boolean
-        default: false
 
 jobs:
   branding:

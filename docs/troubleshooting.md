@@ -37,7 +37,7 @@ runtime-api rejects bot requests whose callback URL points to localhost. `entryp
 ## Transcription is silent / empty transcript
 
 1. Verify the transcription service loaded: check bot container logs for the kiku/whisper.cpp startup line
-2. If using `STT_BACKEND=chirp`/`gpt4o` (cloud STT), verify `OPENROUTER_API_KEY` is set and valid
+2. If using `STT_BACKEND=openrouter` (cloud STT), verify `OPENROUTER_API_KEY` and `OPENROUTER_STT_MODEL` are set and valid
 3. Verify audio is being captured: bot logs show `audio frames received`
 4. If using CPU: transcription may lag behind real time; the transcript appears after the meeting ends
 

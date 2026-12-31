@@ -14,8 +14,17 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --locked --release -p kioku-server -p kioku-worker -p kioku-mcp -p kioku-hivemind && \
     mkdir /out && cp target/release/kioku-server target/release/kioku-worker target/release/kioku-mcp target/release/kioku-hivemind /out/
 
-# ─── Stage 2: Build dashboard (Next.js standalone) ────────────────────────────
-FROM node:20-alpine AS dashboard-builder
+FROM rust:1.95.0-bookworm AS dashboard-web
+RUN rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --locked --version 0.2.126
+WORKDIR /build
+COPY services/Cargo.toml services/Cargo.lock ./
+COPY services/crates crates
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=kioku-web,target=/build/target,sharing=locked \
+    bash crates/dashboard/build-web.sh /out
+
+# Keep the previous dashboard on port 3001 during migration.
+FROM node:20-bookworm-slim AS dashboard-builder
 WORKDIR /app
 
 COPY services/dashboard/package.json services/dashboard/package-lock.json ./
@@ -82,6 +91,8 @@ RUN curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/downloa
     && chmod +x /usr/local/bin/cloudflared
 
 COPY --from=workspace /out/ /usr/local/bin/
+COPY --from=dashboard-web /out/ /opt/kioku/dashboard/
+ENV KIOKU_DASHBOARD_DIR=/opt/kioku/dashboard
 
 # Dashboard standalone bundle
 COPY --from=dashboard-builder /app/public               /opt/dashboard/public

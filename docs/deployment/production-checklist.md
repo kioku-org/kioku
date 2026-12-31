@@ -17,7 +17,6 @@ description: "Steps to harden a Kioku deployment before going to production."
 
 - [ ] Only expose ports 9100, 8056, 3001, 18888 (or none if using Cloudflare Tunnel)
 - [ ] PostgreSQL (5432), pgvector (6334 HTTP / 6335 gRPC), MinIO (9000), Ollama (11434) stay internal
-- [ ] If using RunPod overflow: expose Redis (6379) and meeting-api (8080) with password auth
 - [ ] Set `CORS_ORIGINS` to your actual domain instead of `*`
 - [ ] Set `NEXTAUTH_URL` and `KIOKU_PUBLIC_URL` to your actual public URLs
 
@@ -42,7 +41,7 @@ description: "Steps to harden a Kioku deployment before going to production."
 ## GPU
 
 - [ ] `nvidia-container-toolkit` installed and verified (`docker run --gpus all nvidia/cuda:12.0-base nvidia-smi`)
-- [ ] Local whisper model pre-warmed before first meeting (start a test bot) — skip if using `STT_BACKEND=chirp`/`gpt4o` cloud transcription
+- [ ] Local whisper model pre-warmed before first meeting (start a test bot) — skip if using `STT_BACKEND=openrouter` cloud transcription
 - [ ] `BOT_WHISPER_MODEL` sized to available VRAM (see [GPU vs CPU Modes](/deployment/gpu-cpu-modes))
 
 ## Monitoring

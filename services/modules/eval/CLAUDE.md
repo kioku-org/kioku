@@ -54,11 +54,11 @@ e.g. "4 speakers, short turns, heavy overlap" → 4 tokens · `LEN_MED=5 LEN_MAX
 3. **Eyeball** — watch the live transcript in the extension while it runs: are
    speakers separated, named, complete? Note obvious failures (mis-attribution,
    dropped turns, leakage).
-4. **Judge** — `./bin/eval.sh judge`. Reports the three metrics vs ground truth.
+4. Compare the captured transcript with the timeline in `truth.jsonl`.
    Read `truth.jsonl` (who spoke when) alongside the transcript to reason about
    WHERE it failed (e.g. leakage spikes under high overlap).
 
-## The three metrics (`judge`)
+## The three metrics
 1. **COMPLETENESS** — was each truth turn transcribed at all (any label)? (dropped audio)
 2. **LEAKAGE** — a segment's content self-IDs speaker A while it is labeled B (the
    definitive content-based correctness check under fuzzy overlap timing).

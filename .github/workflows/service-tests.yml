@@ -19,6 +19,30 @@ on:
       - '.github/workflows/service-tests.yml'
 
 jobs:
+  dashboard-rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services
+      - run: cargo fmt -p kioku-dashboard --check
+      - run: cargo clippy --locked --profile ci -p kioku-dashboard --all-targets -- -D warnings
+      - run: cargo test --locked --profile ci -p kioku-dashboard
+      - run: cargo install wasm-bindgen-cli --locked --version 0.2.126
+      - run: bash crates/dashboard/build-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kioku-dashboard-web
+          path: services/target/dashboard-site/
+
   rust-services:
     runs-on: ubuntu-latest
     defaults:

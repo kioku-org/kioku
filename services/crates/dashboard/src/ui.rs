@@ -1,0 +1,374 @@
+use crate::{api::Task, app::*};
+use egui::{
+    vec2, Align, Button, Color32 as C, Context, Frame, Layout, RichText as R, Stroke, TextEdit, Ui,
+};
+use serde_json::{json, Value};
+
+mod meetings;
+mod workspace;
+const INK: C = C::from_rgb(34, 38, 48);
+const MUTED: C = C::from_rgb(92, 100, 115);
+const RED: C = C::from_rgb(185, 57, 39);
+const PAPER: C = C::from_rgb(248, 248, 245);
+const LINE: C = C::from_rgb(223, 226, 224);
+const PALE: C = C::from_rgb(249, 230, 221);
+const TEAL: C = C::from_rgb(20, 109, 88);
+
+pub fn style(ctx: &Context) {
+    ctx.set_theme(egui::Theme::Light);
+    ctx.all_styles_mut(|s| {
+        s.visuals = egui::Visuals::light();
+        s.visuals.widgets.noninteractive.fg_stroke.color = INK;
+        s.visuals.widgets.inactive.fg_stroke.color = INK;
+        s.visuals.text_edit_bg_color = Some(C::from_rgb(245, 246, 245));
+        s.spacing.item_spacing = vec2(10., 10.);
+        s.spacing.button_padding = vec2(12., 9.);
+        s.spacing.interact_size.y = 34.;
+        s.visuals.panel_fill = PAPER;
+        s.visuals.extreme_bg_color = C::WHITE;
+        s.visuals.selection.bg_fill = PALE;
+        s.visuals.selection.stroke = Stroke::new(1., INK);
+        s.visuals.widgets.inactive.weak_bg_fill = C::WHITE;
+        s.visuals.widgets.inactive.bg_stroke = Stroke::new(1., LINE);
+        s.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1., LINE);
+        s.visuals.widgets.hovered.weak_bg_fill = PALE;
+        for (kind, size) in [
+            (egui::TextStyle::Body, 15.),
+            (egui::TextStyle::Button, 14.),
+            (egui::TextStyle::Heading, 25.),
+        ] {
+            s.text_styles.insert(kind, egui::FontId::proportional(size));
+        }
+    });
+}
+
+fn brand(ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(vec2(34., 34.), egui::Sense::hover());
+        for (i, h) in [10., 20., 30., 17., 9.].into_iter().enumerate() {
+            let c = rect.center() + vec2((i as f32 - 2.) * 6., 0.);
+            ui.painter().line_segment(
+                [c - vec2(0., h / 2.), c + vec2(0., h / 2.)],
+                Stroke::new(4., RED),
+            );
+        }
+        ui.label(R::new("Kioku").size(26.).strong().color(INK));
+    });
+}
+fn card(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
+    Frame::new()
+        .fill(C::WHITE)
+        .stroke(Stroke::new(1., LINE))
+        .corner_radius(13)
+        .inner_margin(18)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            contents(ui)
+        });
+}
+fn sub(ui: &mut Ui, value: impl Into<String>) {
+    ui.label(R::new(value).color(MUTED).size(14.));
+}
+fn title(ui: &mut Ui, value: &str) {
+    ui.label(R::new(value).color(INK).size(19.).strong());
+}
+fn primary(ui: &mut Ui, label: &str, enabled: bool) -> bool {
+    ui.add_enabled(
+        enabled,
+        Button::new(R::new(label).strong().color(C::WHITE))
+            .fill(RED)
+            .corner_radius(8),
+    )
+    .clicked()
+}
+fn field(ui: &mut Ui, value: &mut String, hint: &str, secret: bool) -> bool {
+    let response = ui.add(
+        TextEdit::singleline(value)
+            .hint_text(hint)
+            .password(secret)
+            .desired_width(f32::INFINITY)
+            .margin(10),
+    );
+    response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
+}
+fn confirm(ui: &mut Ui, confirm: &mut String, key: String, caption: &str, id: bool) -> bool {
+    if *confirm == key {
+        let yes = primary(ui, if id { "Konfirmasi" } else { "Confirm" }, true);
+        if ui.button(if id { "Batal" } else { "Cancel" }).clicked() {
+            confirm.clear()
+        }
+        yes
+    } else {
+        if ui.button(R::new(caption).color(RED)).clicked() {
+            *confirm = key
+        }
+        false
+    }
+}
+
+// A sunset over layered ridges. Drawn directly in egui so it scales with the canvas.
+fn landscape(ui: &mut Ui) {
+    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 100.), egui::Sense::hover());
+    let p = ui.painter_at(area);
+    let w = area.width();
+    let at = |x: f32, y: f32| area.min + vec2(x * w, y);
+    p.rect_filled(area, 10, C::from_rgb(251, 236, 217));
+    p.circle_filled(at(0.69, 47.), 32., C::from_rgb(223, 89, 57));
+    for (n, c) in [
+        C::from_rgb(224, 171, 126),
+        C::from_rgb(138, 152, 143),
+        C::from_rgb(48, 79, 76),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let n = n as f32;
+        let mut mesh = egui::Mesh::default();
+        for i in 0..=120 {
+            let x = i as f32 / 120.;
+            let y = 55. + n * 14. + (x * 6. + n * 2.7).cos() * 10. + (x * 17. + n * 1.8).sin() * 4.;
+            mesh.colored_vertex(at(x, y), c);
+            mesh.colored_vertex(at(x, 100.), c);
+            let j = i * 2;
+            if i > 0 {
+                mesh.add_triangle(j - 2, j - 1, j);
+                mesh.add_triangle(j, j - 1, j + 1);
+            }
+        }
+        p.add(mesh);
+    }
+}
+impl Dashboard {
+    fn language_switch(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.id_lang, false, "English");
+            ui.selectable_value(&mut self.id_lang, true, "Indonesia");
+        });
+    }
+    fn feedback(&self, ui: &mut Ui) {
+        if self.busy() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                sub(ui, self.t("Working…", "Memproses…"));
+            });
+        }
+        if !self.error.is_empty() {
+            ui.colored_label(RED, &self.error);
+        }
+        if !self.notice.is_empty() {
+            ui.colored_label(TEAL, &self.notice);
+        }
+    }
+    fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
+        ui.add_space(((ui.available_height() - 610.) * 0.36).max(4.));
+        let width = ui.available_width().min(430.);
+        ui.vertical_centered(|ui| {
+            ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Min), |ui| {
+                ui.set_width(width);
+                ui.horizontal(|ui| {
+                    brand(ui);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button(if self.id_lang { "EN" } else { "ID" }).clicked() {
+                            self.id_lang = !self.id_lang;
+                        }
+                    });
+                });
+                card(ui, |ui| {
+                    landscape(ui);
+                    ui.add_space(5.);
+                    ui.heading(self.t("Your meeting library", "Pustaka rapat Anda"));
+                    ui.horizontal_wrapped(|ui| {
+                        for (mode, en, id) in [
+                            (Login::Email, "Sign in", "Masuk"),
+                            (Login::Register, "Register", "Daftar"),
+                            (Login::Key, "API key", "Kunci API"),
+                        ] {
+                            if ui
+                                .selectable_label(self.login == mode, self.t(en, id))
+                                .clicked()
+                            {
+                                self.login = mode;
+                                self.password.clear();
+                                self.key.clear();
+                                self.error.clear();
+                            }
+                        }
+                    });
+                    let (enter, ready) = if self.login == Login::Key {
+                        ui.horizontal_wrapped(|ui| {
+                            let meeting = self.t("Meeting key", "Kunci rapat");
+                            let workspace = self.t("Workspace key", "Kunci ruang kerja");
+                            ui.selectable_value(&mut self.workspace_key, false, meeting);
+                            ui.selectable_value(&mut self.workspace_key, true, workspace);
+                        });
+                        (
+                            field(ui, &mut self.key, "••••••••", true),
+                            !self.key.trim().is_empty(),
+                        )
+                    } else {
+                        if self.login == Login::Register {
+                            sub(ui, self.t("Full name", "Nama lengkap"));
+                            field(ui, &mut self.name, "", false);
+                        }
+                        sub(ui, "Email");
+                        field(ui, &mut self.email, "you@example.com", false);
+                        sub(ui, self.t("Password", "Kata sandi"));
+                        (
+                            field(ui, &mut self.password, "••••••••", true),
+                            self.email.contains('@')
+                                && !self.password.is_empty()
+                                && (self.login != Login::Register || !self.name.trim().is_empty()),
+                        )
+                    };
+                    let go = self.t("Continue", "Lanjut");
+                    if (primary(ui, go, ready && !self.busy()) || enter) && ready && !self.busy() {
+                        self.submit_login(ctx)
+                    }
+                    self.feedback(ui);
+                });
+                sub(ui, &self.api.origin);
+            });
+        });
+    }
+    fn caption(&self, p: Page) -> &'static str {
+        match p {
+            Page::Meetings => self.t("Meetings", "Rapat"),
+            Page::Detail => self.t("Meeting details", "Detail rapat"),
+            Page::Join => self.t("Join meeting", "Gabung rapat"),
+            Page::Knowledge => self.t("Knowledge", "Pengetahuan"),
+            Page::Workspace => self.t("Workspace", "Ruang kerja"),
+            Page::Settings => self.t("Account", "Akun"),
+            Page::Webhook => "Webhook",
+            Page::Admin => "Admin",
+            Page::Tools => "API & MCP",
+        }
+    }
+    fn nav(&mut self, ctx: &Context, ui: &mut Ui, compact: bool) {
+        for page in [
+            Page::Meetings,
+            Page::Join,
+            Page::Knowledge,
+            Page::Workspace,
+            Page::Webhook,
+            Page::Tools,
+            Page::Settings,
+            Page::Admin,
+        ] {
+            if self.api.session.is_empty() && matches!(page, Page::Knowledge | Page::Workspace) {
+                continue;
+            }
+            if self.api.meeting.is_empty() && matches!(page, Page::Join | Page::Webhook) {
+                continue;
+            }
+            let selected =
+                page == self.page || (page == Page::Meetings && self.page == Page::Detail);
+            let button = Button::new(
+                R::new(self.caption(page))
+                    .color(if selected { RED } else { INK })
+                    .strong(),
+            )
+            .fill(if selected { PALE } else { C::TRANSPARENT })
+            .stroke(Stroke::NONE)
+            .corner_radius(8)
+            .min_size(vec2(if compact { 0. } else { ui.available_width() }, 38.));
+            if ui.add_enabled(!self.busy(), button).clicked() {
+                self.open(ctx, page);
+                if compact {
+                    ui.close();
+                }
+            }
+        }
+    }
+    fn content(&mut self, ctx: &Context, ui: &mut Ui) {
+        ui.set_width(ui.available_width().min(1050.));
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                R::new(self.caption(self.page))
+                    .size(27.)
+                    .strong()
+                    .color(INK),
+            );
+            if self.page == Page::Meetings && !self.api.meeting.is_empty() {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if primary(ui, self.t("+ Join meeting", "+ Gabung rapat"), !self.busy()) {
+                        self.open(ctx, Page::Join)
+                    }
+                });
+            }
+        });
+        self.feedback(ui);
+        ui.add_space(6.);
+        match self.page {
+            Page::Meetings => self.meeting_list(ctx, ui),
+            Page::Detail => self.meeting_detail(ctx, ui),
+            Page::Join => self.join(ctx, ui),
+            Page::Knowledge => self.knowledge(ctx, ui),
+            Page::Workspace => self.workspace(ctx, ui),
+            Page::Settings => self.settings(ctx, ui),
+            Page::Admin => self.admin(ctx, ui),
+            Page::Webhook => self.webhook(ctx, ui),
+            Page::Tools => self.tools(ui),
+        }
+    }
+}
+impl eframe::App for Dashboard {
+    fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        self.render(ctx);
+    }
+}
+impl Dashboard {
+    pub(crate) fn render(&mut self, ctx: &Context) {
+        self.poll(ctx);
+        let signed = !self.profile.is_null();
+        let compact = ctx.content_rect().width() < 760.;
+        if signed && !compact {
+            egui::SidePanel::left("sidebar")
+                .exact_width(218.)
+                .resizable(false)
+                .frame(Frame::new().fill(C::WHITE).inner_margin(18))
+                .show(ctx, |ui| {
+                    brand(ui);
+                    ui.add_space(14.);
+                    sub(ui, text(&self.profile, "workspace_name"));
+                    ui.separator();
+                    self.nav(ctx, ui, false);
+                    ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                        if ui.button(self.t("Sign out", "Keluar")).clicked() {
+                            self.sign_out(ctx)
+                        }
+                        sub(ui, text(&self.profile, "email"));
+                    });
+                });
+        } else if signed {
+            egui::TopBottomPanel::top("mobile").show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    brand(ui);
+                    ui.menu_button("Menu", |ui| self.nav(ctx, ui, true));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.button(self.t("Sign out", "Keluar")).clicked() {
+                            self.sign_out(ctx)
+                        }
+                    });
+                });
+            });
+        }
+        egui::CentralPanel::default()
+            .frame(
+                Frame::new()
+                    .fill(PAPER)
+                    .inner_margin(if compact { 14 } else { 32 }),
+            )
+            .show(ctx, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt(self.page)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if self.profile.is_null() {
+                            self.login_ui(ctx, ui)
+                        } else {
+                            self.content(ctx, ui)
+                        }
+                    });
+            });
+    }
+}

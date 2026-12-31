@@ -52,21 +52,26 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let backend = env_or("STT_BACKEND", "chirp").to_lowercase();
-    let model = match backend.as_str() {
-        "openrouter" => env_or("OPENROUTER_MODEL", "x-ai/grok-stt-1.0"),
-        "chirp" => env_or("CHIRP_MODEL", "google/chirp-3"),
-        "gpt4o" => env_or("GPT4O_MODEL", "openai/gpt-4o-mini-transcribe"),
-        // local whisper.cpp: ggml model name or path (needs --features local-whisper)
-        _ => env_or("MODEL_SIZE", "large-v3-turbo"),
+    let backend = env_or("STT_BACKEND", "local").to_lowercase();
+    let (cloud, model, api_key) = match backend.as_str() {
+        "openrouter" => {
+            let api_key = std::env::var("OPENROUTER_API_KEY")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+                .ok_or_else(|| anyhow::anyhow!("OPENROUTER_API_KEY is required"))?;
+            let model = std::env::var("OPENROUTER_STT_MODEL")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+                .ok_or_else(|| anyhow::anyhow!("OPENROUTER_STT_MODEL is required"))?;
+            (true, model, Some(api_key))
+        }
+        "local" => (false, env_or("MODEL_SIZE", "large-v3-turbo"), None),
+        other => anyhow::bail!("unsupported STT_BACKEND '{other}': expected local or openrouter"),
     };
-    let cloud = matches!(backend.as_str(), "openrouter" | "chirp" | "gpt4o");
     let cfg = Config {
         use_local: !cloud,
         openrouter_url: env_or("OPENROUTER_URL", "https://openrouter.ai/api/v1"),
-        openrouter_api_key: std::env::var("OPENROUTER_API_KEY")
-            .ok()
-            .filter(|v| !v.trim().is_empty()),
+        openrouter_api_key: api_key,
         model: model.clone(),
     };
     let worker_id = env_or("WORKER_ID", "1");
@@ -93,8 +98,8 @@ async fn main() -> anyhow::Result<()> {
         worker_id,
         backend,
         model,
-        target_rms: env_or("CHIRP_TARGET_RMS", "0.1").parse()?,
-        language_label: env_or("CHIRP_LANGUAGE_LABEL", "en"),
+        target_rms: env_or("STT_TARGET_RMS", "0.1").parse()?,
+        language_label: env_or("STT_LANGUAGE_LABEL", "en"),
         timeout_s: env_or("OPENROUTER_TIMEOUT_S", "60").parse()?,
     });
 
@@ -303,7 +308,6 @@ async fn transcribe(
         // Cloud providers return no timestamps — synthesize confirmable segments.
         split_segments(&text, duration)
     } else {
-        // Local whisper: real per-segment timestamps + word timing pass through.
         transcript
             .segments
             .iter()

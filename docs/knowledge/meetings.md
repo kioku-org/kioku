@@ -18,7 +18,7 @@ curl -X POST http://localhost:9100/meetings \
     "participants": ["Alice", "Bob", "Charlie"],
     "transcript": [
       {"speaker": "Alice", "text": "Lets review the deployment plan.", "start_time": 0, "end_time": 5},
-      {"speaker": "Bob", "text": "RunPod is working well for GPU pods.", "start_time": 5, "end_time": 10}
+      {"speaker": "Bob", "text": "GCE is working well for GPU pods.", "start_time": 5, "end_time": 10}
     ]
   }'
 ```
@@ -54,6 +54,6 @@ kioku meet
 Meeting transcripts are searchable alongside documents:
 
 ```bash
-kioku search "what did we decide about RunPod"
-# 1. [score 0.92]  We decided to use RunPod for GPU pods...
+kioku search "what did we decide about GCE"
+# 1. [score 0.92]  We decided to use GCE for GPU pods...
 ```

@@ -107,6 +107,17 @@ async fn dispatch() {
             usize::from(uid == 1)
         );
     }
+    // A stale dashboard tab must never act on the newest meeting with the same URL.
+    for (method, path) in [
+        ("PATCH", "/meetings/google_meet/abc-defg-hij"),
+        ("DELETE", "/meetings/google_meet/abc-defg-hij"),
+        ("DELETE", "/bots/google_meet/abc-defg-hij"),
+        ("GET", "/bots/google_meet/abc-defg-hij/chat"),
+        ("POST", "/bots/google_meet/abc-defg-hij/chat"),
+    ] {
+        let response = api(&app, 1, method, &format!("{path}?meeting_id=0"), json!({})).await;
+        assert_eq!(response.0, 404);
+    }
     for _ in 0..2 {
         assert_eq!(
             api(

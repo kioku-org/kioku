@@ -59,7 +59,7 @@ works against both the knowledge and meeting toolsets — see [MCP overview](/mc
 
 ## Bot Lifecycle
 
-1. **Spawn** — runtime-api creates a bot pod (Docker container locally, or a RunPod pod)
+1. **Spawn** — runtime-api creates a bot pod (Docker container)
 2. **Join** — bot launches Playwright, navigates to the meeting URL
 3. **Transcribe** — audio captured → embedded transcription service (kiku/whisper.cpp, or cloud STT via OpenRouter) → Redis stream → meeting-api
 4. **Alone-detection** — Google Meet and MS Teams auto-leave after a configurable timeout
