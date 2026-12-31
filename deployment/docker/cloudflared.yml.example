@@ -7,7 +7,7 @@ ingress:
   - hostname: meetings.example.com
     service: http://kioku-api-gateway:8000
   - hostname: dashboard.example.com
-    service: http://kioku-dashboard:3001
+    service: http://localhost:8056
   - hostname: mcp.example.com
     service: http://kioku-mcp:18888
   - service: http_status:404

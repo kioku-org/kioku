@@ -3,10 +3,7 @@
 The gateway image serves the egui/eframe client at `/dashboard/` using
 `KIOKU_DASHBOARD_DIR=/opt/kioku/dashboard`. The browser fetches API requests
 from the same origin. Route this path to the gateway, including all nested
-assets. The separate Next.js image remains available for the flows listed in
-[the migration notes](../../services/crates/dashboard/README.md).
-
-The gateway needs PostgreSQL, Redis and Hivemind configuration. Supply
+assets. The gateway needs PostgreSQL, Redis and Hivemind configuration. Supply
 `KIOKU_ADMIN_API_TOKEN` and `KIOKU_ADMIN_TOKEN` from the same secret for the
 internal account link. Keep the in-process meeting, admin and MCP URLs on
 loopback as configured in the Dockerfile. A deployment that still overrides

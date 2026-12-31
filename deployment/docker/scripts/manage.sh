@@ -64,7 +64,7 @@ cmd_start_stateless() {
     info "Platform is starting. Services will be available at:"
     info "  Hivemind API:   http://localhost:9100"
     info "  Kioku API:       http://localhost:8056"
-    info "  Dashboard:      http://localhost:3001"
+    info "  Dashboard:      http://localhost:${KIOKU_API_PORT:-8056}/dashboard/"
     info ""
     info "Check health: ./scripts/healthcheck.sh"
 }

@@ -139,15 +139,6 @@ autorestart=true
 stdout_logfile=/var/log/mcp.log
 stderr_logfile=/var/log/mcp.err
 
-[program:dashboard]
-command=node server.js
-directory=/opt/dashboard
-environment=NODE_ENV="production",PORT="3001",HOSTNAME="0.0.0.0",KIOKU_API_URL="http://localhost:8056",KIOKU_PUBLIC_API_URL="${KIOKU_PUBLIC_API_URL:-}",KIOKU_ADMIN_API_KEY="${KIOKU_ADMIN_API_TOKEN:-}",KIOKU_ADMIN_API_URL="http://127.0.0.1:8001",KIOKU_ALLOW_DIRECT_LOGIN="${KIOKU_ALLOW_DIRECT_LOGIN:-true}",NEXTAUTH_URL="${NEXTAUTH_URL:-https://dashboard.kioku.chat}",NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-}",GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}",GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-}",AZURE_AD_CLIENT_ID="${AZURE_AD_CLIENT_ID:-}",AZURE_AD_CLIENT_SECRET="${AZURE_AD_CLIENT_SECRET:-}",AZURE_AD_TENANT_ID="${AZURE_AD_TENANT_ID:-}",SMTP_HOST="${SMTP_HOST:-}",SMTP_USER="${SMTP_USER:-}",SMTP_PASS="${SMTP_PASS:-}",NEXT_PUBLIC_DOCS_URL="${NEXT_PUBLIC_DOCS_URL:-https://docs.kioku.chat}",OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-}",OPENROUTER_LLM_MODEL="${OPENROUTER_LLM_MODEL:-}"
-autostart=true
-autorestart=true
-stdout_logfile=/var/log/dashboard.log
-stderr_logfile=/var/log/dashboard.err
-
 SUPERVISOR
 
 # ── Optional: Cloudflare Tunnel ───────────────────────────────────────────────

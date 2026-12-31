@@ -66,7 +66,7 @@ echo "HTTP Endpoints:"
 check_http "http://localhost:9100/health"      "Hivemind API"
 check_http "http://localhost:8056"             "Kioku API Gateway"
 check_http "http://localhost:18888/health"     "Kioku MCP"
-check_http "http://localhost:3001/api/health"  "Dashboard"
+check_http "http://localhost:8056/dashboard/"  "Dashboard"
 
 echo ""
 echo "═══════════════════════════════════════════"

@@ -24,31 +24,6 @@ RUN --mount=type=cache,id=kioku-web-registry,target=/usr/local/cargo/registry,sh
     --mount=type=cache,id=kioku-web,target=/build/target,sharing=locked \
     bash crates/dashboard/build-web.sh /out
 
-# Keep the previous dashboard on port 3001 during migration.
-FROM node:20-bookworm-slim AS dashboard-builder
-WORKDIR /app
-
-COPY services/dashboard/package.json services/dashboard/package-lock.json ./
-RUN npm ci --ignore-scripts
-
-COPY services/dashboard/src        ./src
-COPY services/dashboard/public     ./public
-COPY services/dashboard/scripts    ./scripts
-COPY services/dashboard/next.config.ts \
-     services/dashboard/tsconfig.json \
-     services/dashboard/postcss.config.mjs \
-     services/dashboard/eslint.config.mjs \
-     services/dashboard/components.json ./
-
-# Server-side rewrites point at the api-gateway inside the same container.
-ARG KIOKU_API_URL=http://localhost:8056
-ENV KIOKU_API_URL=$KIOKU_API_URL
-
-ARG NEXT_PUBLIC_KIOKU_OSS_VERSION=0.1.0
-ENV NEXT_PUBLIC_KIOKU_OSS_VERSION=$NEXT_PUBLIC_KIOKU_OSS_VERSION
-
-RUN npm run build
-
 # ─── Stage 3: Runtime ─────────────────────────────────────────────────────────
 FROM nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
 
@@ -63,8 +38,6 @@ RUN apt-get update \
         openssh-server redis-server supervisor sudo procps \
         libicu70 libxml2 libfontconfig1 libssl3 \
         tesseract-ocr poppler-utils \
-    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
         | gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg \
@@ -88,15 +61,10 @@ COPY --from=workspace /out/ /usr/local/bin/
 COPY --from=dashboard-web /out/ /opt/kioku/dashboard/
 ENV KIOKU_DASHBOARD_DIR=/opt/kioku/dashboard
 
-# Dashboard standalone bundle
-COPY --from=dashboard-builder /app/public               /opt/dashboard/public
-COPY --from=dashboard-builder /app/.next/standalone/    /opt/dashboard/
-COPY --from=dashboard-builder /app/.next/static         /opt/dashboard/.next/static
-
 # Entrypoint
 COPY deployment/docker/entrypoint-stateful-runtime.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 22 3001 5432 6379 8056 9000 9001 9100 11434 18889
+EXPOSE 22 5432 6379 8056 9100 18889
 
 ENTRYPOINT ["/entrypoint.sh"]
