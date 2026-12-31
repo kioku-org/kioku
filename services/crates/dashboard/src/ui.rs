@@ -42,26 +42,27 @@ pub fn style(ctx: &Context) {
     });
 }
 
-fn paint_raven(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
-    let bird = [
-        ".....####....",
-        "....######...",
-        "...###@####..",
-        "..########.#.",
-        ".############",
-        "###########..",
-        "+##########..",
-        "++#########..",
-        "+++#####.....",
-        "..##.#.#.....",
-        "..#....#.....",
+fn paint_logo(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
+    let fish = [
+        "......####....",
+        "....########..",
+        "..###########.",
+        "###.#######@#.",
+        "#+.##########.",
+        "###.#########.",
+        "..###########.",
+        "...########...",
+        "....######....",
+        ".....####.....",
     ];
-    let origin = rect.center() - vec2(12.0 * cell / 2.0, 11.0 * cell / 2.0);
-    for (y, row) in bird.iter().enumerate() {
+    let gold = C::from_rgb(255, 126, 26);
+    let light = C::from_rgb(255, 193, 94);
+    let origin = rect.center() - vec2(14.0 * cell / 2.0, 10.0 * cell / 2.0);
+    for (y, row) in fish.iter().enumerate() {
         for (x, ch) in row.chars().enumerate() {
             let color = match ch {
-                '#' => INK,
-                '+' => TEAL,
+                '#' => gold,
+                '+' => light,
                 '@' => BG,
                 _ => continue,
             };
@@ -73,7 +74,7 @@ fn paint_raven(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
 fn brand(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(34., 34.), egui::Sense::hover());
-        paint_raven(ui.painter(), rect, 3.0);
+        paint_logo(ui.painter(), rect, 2.5);
         ui.label(R::new("Kioku").size(26.).strong().color(INK));
     });
 }
@@ -487,7 +488,7 @@ impl Dashboard {
                             Stroke::new(1., LINE),
                             egui::StrokeKind::Inside,
                         );
-                        paint_raven(ui.painter(), avatar, 2.0);
+                        paint_logo(ui.painter(), avatar, 2.0);
                         ui.add_space(4.);
                         ui.vertical(|ui| {
                             ui.label(R::new(text(&self.profile, "workspace_name")).size(13.).strong().color(INK));
