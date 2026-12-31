@@ -338,7 +338,15 @@ impl Dashboard {
         }
     }
     fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
-        ui.add_space(((ui.available_height() - 560.) * 0.34).max(18.));
+        let content_height = if !self.login_started {
+            440.
+        } else if self.login == Login::Register {
+            430.
+        } else {
+            370.
+        };
+        let top = ((ui.available_height() - content_height) * 0.5).max(12.);
+        ui.add_space(top);
         let width = ui.available_width().min(430.);
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
