@@ -44,20 +44,17 @@ pub fn style(ctx: &Context) {
 
 fn paint_logo(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
     let fish = [
-        "......####....",
-        "....########..",
-        "..###########.",
-        "###.#######@#.",
-        "#+.##########.",
-        "###.#########.",
-        "..###########.",
-        "...########...",
-        "....######....",
-        ".....####.....",
+        "......####...",
+        "#...########.",
+        "##.#####++###",
+        "###.#######@#",
+        "##.####++++##",
+        "#...###+++##.",
+        ".....######..",
     ];
     let gold = C::from_rgb(255, 140, 0);
     let light = C::from_rgb(255, 184, 77);
-    let origin = rect.center() - vec2(14.0 * cell / 2.0, 10.0 * cell / 2.0);
+    let origin = rect.center() - vec2(13.0 * cell / 2.0, 7.0 * cell / 2.0);
     for (y, row) in fish.iter().enumerate() {
         for (x, ch) in row.chars().enumerate() {
             let color = match ch {
