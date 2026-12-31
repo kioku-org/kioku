@@ -16,6 +16,7 @@ const LINE: C = C::from_rgb(51, 51, 51);
 const PALE: C = C::from_rgb(17, 34, 64);
 const TEAL: C = C::from_rgb(0, 77, 204);
 const ON_ACCENT: C = C::from_rgb(255, 255, 255);
+const GOLD: C = C::from_rgb(255, 140, 0);
 
 pub fn style(ctx: &Context) {
     let theme = PixelTheme::mono_dark();
@@ -294,9 +295,9 @@ impl Dashboard {
                         ui.add_space(10.);
                     }
                     let label = "Continue with email";
-                    let button = Button::new(R::new(label).size(14.).strong().color(ON_ACCENT))
-                        .fill(TEAL)
-                        .stroke(Stroke::new(1., TEAL))
+                    let button = Button::new(R::new(label).size(14.).strong().color(BG))
+                        .fill(GOLD)
+                        .stroke(Stroke::new(1., GOLD))
                         .corner_radius(0)
                         .min_size(vec2(width, 44.));
                     if ui.add(button).clicked() {
@@ -357,9 +358,9 @@ impl Dashboard {
                 } else {
                     "Continue"
                 };
-                let button = Button::new(R::new(label).size(14.).strong().color(ON_ACCENT))
-                    .fill(TEAL)
-                    .stroke(Stroke::new(1., TEAL))
+                let button = Button::new(R::new(label).size(14.).strong().color(BG))
+                    .fill(GOLD)
+                    .stroke(Stroke::new(1., GOLD))
                     .corner_radius(0)
                     .min_size(vec2(width, 44.));
                 if (ui.add_enabled(ready, button).clicked() || enter_email || enter_password)
