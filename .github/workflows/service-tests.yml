@@ -189,7 +189,7 @@ jobs:
   # ── Integration: hivemind + dashboard + mcp + cli ─────────────────────────
   integration:
     runs-on: ubuntu-latest
-    needs: [hivemind-build, dashboard-unit, mcp-unit, cli-unit]
+    needs: [hivemind-build, mcp-unit, cli-unit]
     services:
       postgres:
         image: pgvector/pgvector:pg16
