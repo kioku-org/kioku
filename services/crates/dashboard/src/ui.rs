@@ -157,6 +157,92 @@ fn nav_icon(ui: &Ui, rect: egui::Rect, page: Page, color: C) {
         }
     }
 }
+fn paint_oauth_icon(painter: &egui::Painter, rect: egui::Rect, provider: &str) {
+    let (pattern, color): (&[&str], C) = if provider == "Google" {
+        (
+            &[
+                "..#####..",
+                ".#.....#.",
+                "#........",
+                "#...####.",
+                "#...#....",
+                "#...#....",
+                ".#...#.#.",
+                "..###.#..",
+            ],
+            C::from_rgb(66, 133, 244),
+        )
+    } else {
+        (
+            &[
+                "...####...",
+                "..######..",
+                ".########.",
+                "##.####.##",
+                "##.####.##",
+                "##########",
+                ".########.",
+                "..##..##..",
+                ".#.#..#.#.",
+            ],
+            INK,
+        )
+    };
+    let cell = (rect.width() / 10.0).floor().max(1.0);
+    let origin = rect.center()
+        - vec2(
+            pattern[0].chars().count() as f32 * cell / 2.0,
+            pattern.len() as f32 * cell / 2.0,
+        );
+    for (y, row) in pattern.iter().enumerate() {
+        for (x, ch) in row.chars().enumerate() {
+            if ch == '#' {
+                let min = origin + vec2(x as f32 * cell, y as f32 * cell);
+                painter.rect_filled(
+                    egui::Rect::from_min_size(min, vec2(cell, cell)),
+                    0.0,
+                    color,
+                );
+            }
+        }
+    }
+}
+fn oauth_button(ui: &mut Ui, width: f32, label: &str, provider: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 44.), egui::Sense::click());
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let hover_t = ease_out_cubic(ui.ctx().animate_bool_with_time(
+        response.id.with("hover"),
+        response.hovered(),
+        0.14,
+    ));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        painter.rect_filled(
+            rect,
+            0.0,
+            mix_color(PAPER, C::from_rgb(38, 38, 38), hover_t),
+        );
+        painter.rect_stroke(
+            rect,
+            0.0,
+            Stroke::new(1., LINE),
+            egui::StrokeKind::Inside,
+        );
+        let icon_rect = egui::Rect::from_center_size(
+            egui::pos2(rect.left() + 24., rect.center().y),
+            vec2(16., 16.),
+        );
+        paint_oauth_icon(painter, icon_rect, provider);
+        painter.text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            label,
+            egui::FontId::monospace(14.),
+            INK,
+        );
+    }
+    response
+}
 fn card(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
     let theme = PixelTheme::mono_dark();
     pixel_panel(ui, &theme, |ui| {
@@ -279,14 +365,7 @@ impl Dashboard {
                         ("Continue with Google", "Google"),
                         ("Continue with GitHub", "GitHub"),
                     ] {
-                        let button =
-                            Button::new(R::new(label).size(14.).strong().color(INK))
-                                .fill(PAPER)
-                                .stroke(Stroke::new(1., LINE))
-                                .corner_radius(0)
-                                .min_size(vec2(width, 44.));
-                        if ui
-                            .add(button)
+                        if oauth_button(ui, width, label, provider)
                             .on_hover_text("OAuth provider is not configured yet")
                             .clicked()
                         {
