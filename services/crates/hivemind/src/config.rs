@@ -38,13 +38,15 @@ pub struct Settings {
     #[serde(default = "default_port")]
     pub port: u16,
 
-    // ─── Embeddings (Ollama) ──────────────────────────────
+    // ─── Embeddings (OpenAI-compatible, default: Cohere Embed v4 via OpenRouter) ───
     #[serde(default = "default_embedding_api_url")]
     pub embedding_api_url: String,
     #[serde(default)]
     pub embedding_api_key: String,
     #[serde(default = "default_embedding_model")]
     pub embedding_model: String,
+    #[serde(default = "default_embedding_zdr")]
+    pub embedding_zdr: bool,
 
     #[serde(default = "default_embedding_version")]
     pub embedding_version: String,
@@ -91,10 +93,13 @@ fn default_port() -> u16 {
     9100
 }
 fn default_embedding_api_url() -> String {
-    "http://localhost:11434".into()
+    "https://openrouter.ai/api/v1".into()
 }
 fn default_embedding_model() -> String {
-    "nomic-embed-text-v2-moe".into()
+    "cohere/embed-v4".into()
+}
+fn default_embedding_zdr() -> bool {
+    true
 }
 fn default_embedding_version() -> String {
     "v1".into()
@@ -136,6 +141,7 @@ impl Default for Settings {
             embedding_api_url: default_embedding_api_url(),
             embedding_api_key: String::new(),
             embedding_model: default_embedding_model(),
+            embedding_zdr: default_embedding_zdr(),
 
             embedding_version: default_embedding_version(),
         }
@@ -181,6 +187,11 @@ pub fn load() -> Settings {
     ] {
         if let Ok(configured) = std::env::var(canonical).or_else(|_| std::env::var(legacy)) {
             *value = configured;
+        }
+    }
+    if settings.embedding_api_key.trim().is_empty() {
+        if let Ok(key) = std::env::var("OPENROUTER_API_KEY") {
+            settings.embedding_api_key = key;
         }
     }
     settings

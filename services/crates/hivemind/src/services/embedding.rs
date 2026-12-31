@@ -11,21 +11,28 @@ pub struct HivemindEmbedder {
     key: String,
     pub model: String,
     pub version: String,
+    zdr: bool,
     requests: Semaphore,
 }
 
 #[derive(Deserialize)]
-struct Response {
-    embeddings: Vec<Vec<f32>>,
+struct ApiResponse {
+    data: Vec<EmbeddingItem>,
+}
+
+#[derive(Deserialize)]
+struct EmbeddingItem {
+    index: usize,
+    embedding: Vec<f32>,
 }
 
 impl HivemindEmbedder {
     pub fn new(settings: &Settings) -> anyhow::Result<Self> {
         let base = settings.embedding_api_url.trim_end_matches('/');
         let endpoint = if base.contains("://") {
-            Url::parse(&format!("{base}/api/embed"))?
+            Url::parse(&format!("{base}/embeddings"))?
         } else {
-            Url::parse(&format!("http://{base}/api/embed"))?
+            Url::parse(&format!("http://{base}/embeddings"))?
         };
         ensure!(
             matches!(endpoint.scheme(), "http" | "https"),
@@ -41,6 +48,7 @@ impl HivemindEmbedder {
             key: settings.embedding_api_key.clone(),
             model: settings.embedding_model.clone(),
             version: settings.embedding_version.clone(),
+            zdr: settings.embedding_zdr,
             requests: Semaphore::new(4),
         })
     }
@@ -54,10 +62,11 @@ impl HivemindEmbedder {
             .requests
             .try_acquire()
             .context("embedding queue full")?;
-        let mut request = self
-            .client
-            .post(self.endpoint.clone())
-            .json(&serde_json::json!({"model": self.model, "input": texts, "truncate": false}));
+        let mut body = serde_json::json!({"model": self.model, "input": texts});
+        if self.zdr {
+            body["provider"] = serde_json::json!({"zdr": true});
+        }
+        let mut request = self.client.post(self.endpoint.clone()).json(&body);
         if !self.key.is_empty() {
             request = request.bearer_auth(&self.key);
         }
@@ -66,17 +75,24 @@ impl HivemindEmbedder {
             .await
             .and_then(|r| r.error_for_status())
             .map_err(reqwest::Error::without_url)?
-            .json::<Response>()
+            .json::<ApiResponse>()
             .await
             .map_err(reqwest::Error::without_url)?;
         ensure!(
-            !texts.is_empty() && response.embeddings.len() == texts.len(),
+            !texts.is_empty() && response.data.len() == texts.len(),
             "unexpected embedding count"
         );
-        for vector in &response.embeddings {
+        let mut items = response.data;
+        items.sort_by_key(|item| item.index);
+        ensure!(
+            items.iter().enumerate().all(|(i, item)| item.index == i),
+            "unexpected embedding indices"
+        );
+        let embeddings: Vec<Vec<f32>> = items.into_iter().map(|item| item.embedding).collect();
+        for vector in &embeddings {
             validate(vector, expected)?;
         }
-        Ok(response.embeddings)
+        Ok(embeddings)
     }
 }
 

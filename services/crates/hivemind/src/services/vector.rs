@@ -34,7 +34,7 @@ impl HivemindVectorStore {
     }
 
     // Lazy initialization keeps sign-in and SQL-only endpoints available
-    // during an Ollama outage. Never guess a default vector length.
+    // during an embedding-provider outage. Never guess a default vector length.
     async fn model(&self) -> anyhow::Result<&Model> {
         self.model.get_or_try_init(|| async {
             let probe = self.embedder.embed(&["dimension probe"], None).await?;

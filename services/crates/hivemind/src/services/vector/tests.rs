@@ -4,24 +4,26 @@ use axum::{http::HeaderMap, routing::post, Json, Router};
 use serde_json::{json, Value};
 use sqlx::{postgres::PgPoolOptions, Executor};
 
-async fn fake_ollama(headers: HeaderMap, Json(body): Json<Value>) -> Json<Value> {
+async fn fake_embeddings(headers: HeaderMap, Json(body): Json<Value>) -> Json<Value> {
     assert_eq!(headers["authorization"], "Bearer test-only");
-    assert_eq!(body["truncate"], false);
+    assert_eq!(body["provider"]["zdr"], true);
     let inputs = body["input"].as_array().unwrap();
-    let embeddings: Vec<_> = inputs
+    let data: Vec<_> = inputs
         .iter()
-        .map(|input| {
+        .enumerate()
+        .map(|(index, input)| {
             let input = input.as_str().unwrap();
-            if input == "wrong dimension" {
+            let embedding = if input == "wrong dimension" {
                 json!([1])
             } else if input.contains("anggaran") || input.contains("budget") {
                 json!([1, 0, 0])
             } else {
                 json!([0, 1, 0])
-            }
+            };
+            json!({"object": "embedding", "index": index, "embedding": embedding})
         })
         .collect();
-    Json(json!({ "embeddings": embeddings }))
+    Json(json!({ "object": "list", "data": data }))
 }
 
 async fn drain(store: &HivemindVectorStore) -> anyhow::Result<()> {
@@ -125,14 +127,14 @@ async fn upgrade_and_search() -> anyhow::Result<()> {
     assert_eq!(existing.title, "a");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
     let mut settings = Settings {
-        embedding_api_url: format!("http://{}", listener.local_addr()?),
+        embedding_api_url: format!("http://{}/v1", listener.local_addr()?),
         embedding_api_key: "test-only".into(),
         ..Settings::default()
     };
     let fake = tokio::spawn(async move {
         axum::serve(
             listener,
-            Router::new().route("/api/embed", post(fake_ollama)),
+            Router::new().route("/v1/embeddings", post(fake_embeddings)),
         )
         .await
         .unwrap();

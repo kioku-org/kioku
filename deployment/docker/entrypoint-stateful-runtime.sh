@@ -19,7 +19,7 @@ REDIS_LOCAL_URL="redis://:${REDIS_PASSWORD}@localhost:6379/0"
 
 # ─── Prepare directories ──────────────────────────────────────────────────────
 mkdir -p \
-    /data/postgresql /data/redis /data/ollama/models \
+    /data/postgresql /data/redis \
     /data/recordings \
     /run/sshd /var/run/postgresql /root/.ssh /var/log/containers
 chmod 700 /root/.ssh
@@ -72,41 +72,6 @@ grep -q '^appendonly ' /etc/redis/redis.conf 2>/dev/null \
     || echo 'appendonly yes' >> /etc/redis/redis.conf
 
 # ─── One-shot helper scripts ──────────────────────────────────────────────────
-cat > /usr/local/bin/kioku-pull-models.sh <<'PULLSCRIPT'
-#!/usr/bin/env bash
-set -euo pipefail
-echo "[KIOKU] Waiting for Ollama before pulling embedding model..."
-for _ in $(seq 1 60); do
-    if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
-        ollama pull nomic-embed-text-v2-moe
-        exit 0
-    fi
-    sleep 5
-done
-echo "[KIOKU] Ollama did not become ready in time"
-exit 1
-PULLSCRIPT
-chmod +x /usr/local/bin/kioku-pull-models.sh
-
-# hivemind probes the embedding model lazily on the first vector request, so
-# block its startup on the model being present to avoid an initial dimension
-# race while kioku-pull-models.sh is still downloading it.
-cat > /usr/local/bin/kioku-wait-for-embedding-model.sh <<'WAITSCRIPT'
-#!/usr/bin/env bash
-set -euo pipefail
-echo "[KIOKU] Waiting for embedding model before starting hivemind..."
-for _ in $(seq 1 60); do
-    if curl -fsS http://127.0.0.1:11434/api/tags 2>/dev/null | grep -q 'nomic-embed-text-v2-moe'; then
-        echo "[KIOKU] Embedding model present, starting hivemind."
-        exit 0
-    fi
-    sleep 5
-done
-echo "[KIOKU] Embedding model still not present after 5 minutes — starting hivemind anyway."
-exit 0
-WAITSCRIPT
-chmod +x /usr/local/bin/kioku-wait-for-embedding-model.sh
-
 # ─── Supervisord config ───────────────────────────────────────────────────────
 cat > /etc/supervisor/conf.d/kioku.conf <<SUPERVISOR
 [supervisord]
@@ -130,14 +95,6 @@ autorestart=true
 stdout_logfile=/var/log/redis.log
 stderr_logfile=/var/log/redis.err
 
-[program:ollama]
-command=/usr/local/bin/ollama serve
-environment=OLLAMA_HOST="0.0.0.0:11434",OLLAMA_MODELS="/data/ollama/models"
-autostart=true
-autorestart=true
-stdout_logfile=/var/log/ollama.log
-stderr_logfile=/var/log/ollama.err
-
 [program:sshd]
 command=/usr/sbin/sshd -D -e
 autostart=true
@@ -147,19 +104,11 @@ stderr_logfile=/var/log/sshd.err
 
 # ── One-shot init jobs ────────────────────────────────────────────────────────
 
-[program:ollama-pull]
-command=/usr/local/bin/kioku-pull-models.sh
-autostart=true
-autorestart=false
-startsecs=0
-stdout_logfile=/var/log/ollama-pull.log
-stderr_logfile=/var/log/ollama-pull.err
-
 # ── Kioku backends ─────────────────────────────────────────────────────────────
 
 [program:kioku-server]
 command=/usr/local/bin/kioku-server
-environment=DB_HOST="127.0.0.1",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_MAX_CONNECTIONS="10",DB_SCHEMA="hivemind",JWT_SECRET="${HIVEMIND_JWT_SECRET}",JWT_TTL_SECONDS="2592000",ENCRYPTION_SECRET="${HIVEMIND_ENCRYPTION_SECRET}",INTERNAL_SECRET="${INTERNAL_API_SECRET:-}",KIOKU_API_URL="http://127.0.0.1:8056",KIOKU_ADMIN_API_URL="http://127.0.0.1:8001",KIOKU_ADMIN_TOKEN="${KIOKU_ADMIN_API_TOKEN}",HOST="0.0.0.0",PORT="8056",EMBEDDING_API_URL="http://127.0.0.1:11434",EMBEDDING_MODEL="nomic-embed-text-v2-moe",ADMIN_API_URL="http://127.0.0.1:8001",MEETING_API_URL="http://127.0.0.1:8081",TRANSCRIPTION_COLLECTOR_URL="http://127.0.0.1:8081",MCP_URL="http://127.0.0.1:18888",HIVEMIND_API_URL="http://127.0.0.1:9100",REDIS_URL="${REDIS_LOCAL_URL}",PUBLIC_BASE_URL="${KIOKU_PUBLIC_URL:-http://localhost:8056}",CORS_ORIGINS="${CORS_ORIGINS:-*}",RUST_LOG="${LOG_LEVEL:-info}"
+environment=DB_HOST="127.0.0.1",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_MAX_CONNECTIONS="10",DB_SCHEMA="hivemind",JWT_SECRET="${HIVEMIND_JWT_SECRET}",JWT_TTL_SECONDS="2592000",ENCRYPTION_SECRET="${HIVEMIND_ENCRYPTION_SECRET}",INTERNAL_SECRET="${INTERNAL_API_SECRET:-}",KIOKU_API_URL="http://127.0.0.1:8056",KIOKU_ADMIN_API_URL="http://127.0.0.1:8001",KIOKU_ADMIN_TOKEN="${KIOKU_ADMIN_API_TOKEN}",HOST="0.0.0.0",PORT="8056",EMBEDDING_API_URL="${EMBEDDING_API_URL:-https://openrouter.ai/api/v1}",EMBEDDING_API_KEY="${EMBEDDING_API_KEY:-${OPENROUTER_API_KEY:-}}",EMBEDDING_MODEL="${EMBEDDING_MODEL:-cohere/embed-v4}",EMBEDDING_ZDR="${EMBEDDING_ZDR:-true}",EMBEDDING_VERSION="${EMBEDDING_VERSION:-v1}",ADMIN_API_URL="http://127.0.0.1:8001",MEETING_API_URL="http://127.0.0.1:8081",TRANSCRIPTION_COLLECTOR_URL="http://127.0.0.1:8081",MCP_URL="http://127.0.0.1:18888",HIVEMIND_API_URL="http://127.0.0.1:9100",REDIS_URL="${REDIS_LOCAL_URL}",PUBLIC_BASE_URL="${KIOKU_PUBLIC_URL:-http://localhost:8056}",CORS_ORIGINS="${CORS_ORIGINS:-*}",RUST_LOG="${LOG_LEVEL:-info}"
 startretries=12
 autorestart=true
 stdout_logfile=/var/log/kioku-server.log
@@ -174,8 +123,8 @@ stdout_logfile=/var/log/kioku-worker.log
 stderr_logfile=/var/log/kioku-worker.err
 
 [program:hivemind]
-command=/bin/bash -c '/usr/local/bin/kioku-wait-for-embedding-model.sh; exec /usr/local/bin/kioku-hivemind'
-environment=DB_HOST="localhost",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_MAX_CONNECTIONS="10",DB_SCHEMA="hivemind",JWT_SECRET="${HIVEMIND_JWT_SECRET}",JWT_TTL_SECONDS="2592000",ENCRYPTION_SECRET="${HIVEMIND_ENCRYPTION_SECRET}",INTERNAL_SECRET="${INTERNAL_API_SECRET:-}",KIOKU_API_URL="http://localhost:8056",KIOKU_ADMIN_API_URL="http://127.0.0.1:8001",KIOKU_ADMIN_TOKEN="${KIOKU_ADMIN_API_TOKEN}",HOST="0.0.0.0",PORT="9100",EMBEDDING_API_URL="http://localhost:11434",EMBEDDING_MODEL="nomic-embed-text-v2-moe"
+command=/usr/local/bin/kioku-hivemind
+environment=DB_HOST="localhost",DB_PORT="5432",DB_NAME="${DB_NAME}",DB_USER="${DB_USER}",DB_PASSWORD="${DB_PASSWORD}",DB_MAX_CONNECTIONS="10",DB_SCHEMA="hivemind",JWT_SECRET="${HIVEMIND_JWT_SECRET}",JWT_TTL_SECONDS="2592000",ENCRYPTION_SECRET="${HIVEMIND_ENCRYPTION_SECRET}",INTERNAL_SECRET="${INTERNAL_API_SECRET:-}",KIOKU_API_URL="http://localhost:8056",KIOKU_ADMIN_API_URL="http://127.0.0.1:8001",KIOKU_ADMIN_TOKEN="${KIOKU_ADMIN_API_TOKEN}",HOST="0.0.0.0",PORT="9100",EMBEDDING_API_URL="${EMBEDDING_API_URL:-https://openrouter.ai/api/v1}",EMBEDDING_API_KEY="${EMBEDDING_API_KEY:-${OPENROUTER_API_KEY:-}}",EMBEDDING_MODEL="${EMBEDDING_MODEL:-cohere/embed-v4}",EMBEDDING_ZDR="${EMBEDDING_ZDR:-true}",EMBEDDING_VERSION="${EMBEDDING_VERSION:-v1}"
 autostart=true
 autorestart=true
 stdout_logfile=/var/log/hivemind.log
