@@ -2,7 +2,7 @@ use crate::{api::Task, app::*};
 use egui::{
     vec2, Align, Button, Color32 as C, Context, Frame, Layout, RichText as R, Stroke, TextEdit, Ui,
 };
-use egui_pixel_kit::{ease_out_cubic, mix_color, pixel_panel, PixelTheme};
+use egui_pixel_kit::{ease_out_cubic, goldfish_animation, mix_color, pixel_animated_sprite, pixel_panel, PixelTheme};
 use serde_json::{json, Value};
 
 mod meetings;
@@ -43,36 +43,9 @@ pub fn style(ctx: &Context) {
     });
 }
 
-fn paint_logo(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
-    let fish = [
-        "......####...",
-        "#...########.",
-        "##.#####++###",
-        "###.#######@#",
-        "##.####++++##",
-        "#...###+++##.",
-        ".....######..",
-    ];
-    let gold = C::from_rgb(255, 140, 0);
-    let light = C::from_rgb(255, 184, 77);
-    let origin = rect.center() - vec2(13.0 * cell / 2.0, 7.0 * cell / 2.0);
-    for (y, row) in fish.iter().enumerate() {
-        for (x, ch) in row.chars().enumerate() {
-            let color = match ch {
-                '#' => gold,
-                '+' => light,
-                '@' => BG,
-                _ => continue,
-            };
-            let min = origin + vec2(x as f32 * cell, y as f32 * cell);
-            painter.rect_filled(egui::Rect::from_min_size(min, vec2(cell, cell)), 0.0, color);
-        }
-    }
-}
 fn brand(ui: &mut Ui) {
     ui.horizontal(|ui| {
-        let (rect, _) = ui.allocate_exact_size(vec2(34., 34.), egui::Sense::hover());
-        paint_logo(ui.painter(), rect, 2.5);
+        pixel_animated_sprite(ui, &goldfish_animation(), 2.5, false);
         ui.label(R::new("Kioku").size(26.).strong().color(INK));
     });
 }
@@ -328,8 +301,7 @@ impl Dashboard {
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
-                let (logo, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
-                paint_logo(ui.painter(), logo, 3.0);
+                pixel_animated_sprite(ui, &goldfish_animation(), 3.5, false);
                 ui.add_space(18.);
                 let heading = if self.login_started && self.login == Login::Register {
                     "Create your account"
@@ -651,8 +623,7 @@ impl Dashboard {
                 .frame(Frame::new().fill(BG).stroke(Stroke::new(1., LINE)).inner_margin(14))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
-                        let (avatar, _) = ui.allocate_exact_size(vec2(28., 28.), egui::Sense::hover());
-                        paint_logo(ui.painter(), avatar, 2.0);
+                        pixel_animated_sprite(ui, &goldfish_animation(), 2.0, false);
                         ui.add_space(4.);
                         ui.vertical(|ui| {
                             ui.label(R::new(text(&self.profile, "workspace_name")).size(13.).strong().color(INK));

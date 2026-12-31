@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit"] }
 egui = "0.33.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
-egui_pixel_kit = { git = "https://github.com/kioku-org/egui_pixel_kit", rev = "fd1cf831778e24619e5b1b93cd9b7640d757d81d" }
+egui_pixel_kit = { git = "https://github.com/kioku-org/egui_pixel_kit", rev = "f27d2d07619a55986f21485aba7723081ee6facb" }
 ehttp = { version = "0.6", features = ["multipart"] }
 serde.workspace = true
 serde_json.workspace = true

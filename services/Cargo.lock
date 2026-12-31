@@ -1756,7 +1756,7 @@ dependencies = [
 [[package]]
 name = "egui_pixel_kit"
 version = "0.1.0"
-source = "git+https://github.com/kioku-org/egui_pixel_kit?rev=fd1cf831778e24619e5b1b93cd9b7640d757d81d#fd1cf831778e24619e5b1b93cd9b7640d757d81d"
+source = "git+https://github.com/kioku-org/egui_pixel_kit?rev=f27d2d07619a55986f21485aba7723081ee6facb#f27d2d07619a55986f21485aba7723081ee6facb"
 dependencies = [
  "egui",
 ]
