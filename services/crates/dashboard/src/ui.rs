@@ -338,29 +338,13 @@ impl Dashboard {
         }
     }
     fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
-        let content_height = if !self.login_started {
-            360.
-        } else if self.login == Login::Register {
-            360.
-        } else {
-            320.
-        };
+        let content_height = if self.login_started { 510. } else { 460. };
         let top = ((ui.available_height() - content_height) * 0.5).max(12.);
         ui.add_space(top);
         let width = ui.available_width().min(348.);
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
-                if self.login_started {
-                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                        if ui.button("← Back").clicked() {
-                            self.login_started = false;
-                            self.password.clear();
-                            self.error.clear();
-                        }
-                    });
-                    ui.add_space(6.);
-                }
                 let (logo, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
                 ui.painter().rect_filled(logo, 0.0, PAPER);
                 ui.painter().rect_stroke(
@@ -371,38 +355,80 @@ impl Dashboard {
                 );
                 paint_logo(ui.painter(), logo, 3.0);
                 ui.add_space(18.);
-                if !self.login_started {
-                    ui.label(
-                        R::new("Sign in to Kioku")
-                            .size(21.)
-                            .strong()
-                            .color(INK),
-                    );
-                    ui.add_space(18.);
-                    for (label, provider) in [
-                        ("Continue with Google", "Google"),
-                        ("Continue with GitHub", "GitHub"),
-                    ] {
-                        if oauth_button(ui, width, label, provider)
-                            .on_hover_text("OAuth provider is not configured yet")
-                            .clicked()
-                        {
-                            self.error = format!("{provider} sign-in is not configured yet.");
-                        }
-                        ui.add_space(8.);
+                let heading = if self.login_started && self.login == Login::Register {
+                    "Create your account"
+                } else {
+                    "Sign in to Kioku"
+                };
+                ui.label(R::new(heading).size(21.).strong().color(INK));
+                ui.add_space(18.);
+                for (label, provider) in [
+                    ("Continue with Google", "Google"),
+                    ("Continue with GitHub", "GitHub"),
+                ] {
+                    if oauth_button(ui, width, label, provider)
+                        .on_hover_text("OAuth provider is not configured yet")
+                        .clicked()
+                    {
+                        self.error = format!("{provider} sign-in is not configured yet.");
                     }
-                    let label = "Continue with email";
-                    let button = Button::new(R::new(label).size(14.).strong().color(BG))
-                        .fill(GOLD)
-                        .stroke(Stroke::new(1., GOLD))
+                    ui.add_space(8.);
+                }
+                ui.add_space(4.);
+                let (rect, _) = ui.allocate_exact_size(vec2(width, 20.), egui::Sense::hover());
+                let painter = ui.painter();
+                let galley = painter.layout_no_wrap(
+                    "Or continue with".into(),
+                    egui::FontId::monospace(12.),
+                    MUTED,
+                );
+                let gap = 10.;
+                let line_y = rect.center().y;
+                let left_end = rect.center().x - galley.size().x / 2. - gap;
+                let right_start = rect.center().x + galley.size().x / 2. + gap;
+                let stroke = Stroke::new(1., LINE);
+                painter.line_segment(
+                    [egui::pos2(rect.left(), line_y), egui::pos2(left_end, line_y)],
+                    stroke,
+                );
+                painter.line_segment(
+                    [egui::pos2(right_start, line_y), egui::pos2(rect.right(), line_y)],
+                    stroke,
+                );
+                painter.text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "Or continue with",
+                    egui::FontId::monospace(12.),
+                    MUTED,
+                );
+                ui.add_space(8.);
+                if self.login_started && self.login == Login::Register {
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        ui.label(R::new("Full name").size(13.).color(INK));
+                    });
+                    field(ui, &mut self.name, "Full name", false);
+                    ui.add_space(6.);
+                }
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.label(R::new("Email address").size(13.).color(INK));
+                });
+                let enter_email = field(ui, &mut self.email, "hello@domain.com", false);
+                if !self.login_started {
+                    ui.add_space(4.);
+                    let ready = self.email.contains('@') && !self.busy();
+                    let button = Button::new(R::new("Continue").size(14.).strong().color(INK))
+                        .fill(C::from_rgb(76, 76, 76))
+                        .stroke(Stroke::new(1., LINE))
                         .corner_radius(0)
                         .min_size(vec2(width, 38.));
-                    if ui.add(button).clicked() {
+                    if (ui.add_enabled(ready, button).clicked() || enter_email) && ready {
                         self.login = Login::Email;
                         self.login_started = true;
                         self.error.clear();
                     }
-                    ui.add_space(20.);
+                    self.feedback(ui);
+                    ui.add_space(18.);
                     let prefix = "Don't have an account yet?";
                     let link_label = "Create account";
                     let font = egui::FontId::monospace(14.);
@@ -428,20 +454,12 @@ impl Dashboard {
                     });
                     return;
                 }
-                let heading = if self.login == Login::Register {
-                    "Create your account"
-                } else {
-                    "Sign in to Kioku"
-                };
-                ui.label(R::new(heading).size(21.).strong().color(INK));
-                ui.add_space(14.);
-                if self.login == Login::Register {
-                    sub(ui, "Full name");
-                    field(ui, &mut self.name, "", false);
-                }
-                let enter_email = field(ui, &mut self.email, "Email", false);
+                ui.add_space(6.);
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.label(R::new("Password").size(13.).color(INK));
+                });
                 let enter_password = field(ui, &mut self.password, "Password", true);
-                ui.add_space(4.);
+                ui.add_space(6.);
                 let ready = self.email.contains('@')
                     && !self.password.is_empty()
                     && (self.login != Login::Register || !self.name.trim().is_empty())
