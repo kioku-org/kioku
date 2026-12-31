@@ -418,7 +418,7 @@ impl Dashboard {
                     ui.add_space(4.);
                     let ready = self.email.contains('@') && !self.busy();
                     let button = Button::new(R::new("Continue").size(14.).strong().color(INK))
-                        .fill(C::from_rgb(76, 76, 76))
+                        .fill(PAPER)
                         .stroke(Stroke::new(1., LINE))
                         .corner_radius(0)
                         .min_size(vec2(width, 38.));
@@ -454,56 +454,65 @@ impl Dashboard {
                     });
                     return;
                 }
-                ui.add_space(6.);
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.label(R::new("Password").size(13.).color(INK));
-                });
-                let enter_password = field(ui, &mut self.password, "Password", true);
-                ui.add_space(6.);
-                let ready = self.email.contains('@')
-                    && !self.password.is_empty()
-                    && (self.login != Login::Register || !self.name.trim().is_empty())
-                    && !self.busy();
-                let label = if self.busy() {
-                    "Working…"
-                } else if self.login == Login::Register {
-                    "Create account"
-                } else {
-                    "Continue"
-                };
-                let button = Button::new(R::new(label).size(14.).strong().color(BG))
-                    .fill(GOLD)
-                    .stroke(Stroke::new(1., GOLD))
-                    .corner_radius(0)
-                    .min_size(vec2(width, 38.));
-                if (ui.add_enabled(ready, button).clicked() || enter_email || enter_password)
-                    && ready
-                {
-                    self.submit_login(ctx)
-                }
-                self.feedback(ui);
-                ui.add_space(14.);
-                let link_label = if self.login == Login::Register {
-                    "Already have an account? Sign in"
-                } else {
-                    "Don't have an account yet? Create account"
-                };
-                let link_w = ui
-                    .painter()
-                    .layout_no_wrap(link_label.into(), egui::FontId::monospace(14.), INK)
-                    .size()
-                    .x;
-                ui.horizontal(|ui| {
-                    ui.add_space(((width - link_w) * 0.5).max(0.));
-                    if ui.link(R::new(link_label).strong().color(INK)).clicked() {
-                        self.login = if self.login == Login::Register {
-                            Login::Email
-                        } else {
-                            Login::Register
-                        };
-                        self.password.clear();
-                        self.error.clear();
+                let expand = ease_out_cubic(ctx.animate_value_with_time(
+                    ui.id().with("email-expand"),
+                    if self.login_started { 1.0 } else { 0.0 },
+                    0.22,
+                ));
+                let height = 170. * expand;
+                ui.allocate_ui_with_layout(vec2(width, height), Layout::top_down(Align::Center), |ui| {
+                    ui.set_clip_rect(ui.max_rect());
+                    ui.add_space(6.);
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        ui.label(R::new("Password").size(13.).color(INK));
+                    });
+                    let enter_password = field(ui, &mut self.password, "Password", true);
+                    ui.add_space(6.);
+                    let ready = self.email.contains('@')
+                        && !self.password.is_empty()
+                        && (self.login != Login::Register || !self.name.trim().is_empty())
+                        && !self.busy();
+                    let label = if self.busy() {
+                        "Working…"
+                    } else if self.login == Login::Register {
+                        "Create account"
+                    } else {
+                        "Continue"
+                    };
+                    let button = Button::new(R::new(label).size(14.).strong().color(BG))
+                        .fill(GOLD)
+                        .stroke(Stroke::new(1., GOLD))
+                        .corner_radius(0)
+                        .min_size(vec2(width, 38.));
+                    if (ui.add_enabled(ready, button).clicked() || enter_email || enter_password)
+                        && ready
+                    {
+                        self.submit_login(ctx)
                     }
+                    self.feedback(ui);
+                    ui.add_space(14.);
+                    let link_label = if self.login == Login::Register {
+                        "Already have an account? Sign in"
+                    } else {
+                        "Don't have an account yet? Create account"
+                    };
+                    let link_w = ui
+                        .painter()
+                        .layout_no_wrap(link_label.into(), egui::FontId::monospace(14.), INK)
+                        .size()
+                        .x;
+                    ui.horizontal(|ui| {
+                        ui.add_space(((width - link_w) * 0.5).max(0.));
+                        if ui.link(R::new(link_label).strong().color(INK)).clicked() {
+                            self.login = if self.login == Login::Register {
+                                Login::Email
+                            } else {
+                                Login::Register
+                            };
+                            self.password.clear();
+                            self.error.clear();
+                        }
+                    });
                 });
             });
         });
