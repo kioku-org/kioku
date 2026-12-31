@@ -203,7 +203,7 @@ fn confirm(ui: &mut Ui, confirm: &mut String, key: String, caption: &str, id: bo
     }
 }
 
-// A sunset over layered ridges. Drawn directly in egui so it scales with the canvas.
+// A minimal moon over layered ridges, drawn directly in egui.
 fn landscape(ui: &mut Ui) {
     let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 100.), egui::Sense::hover());
     let p = ui.painter_at(area);
@@ -251,63 +251,109 @@ impl Dashboard {
         }
     }
     fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
-        ui.add_space(((ui.available_height() - 610.) * 0.36).max(4.));
+        ui.add_space(((ui.available_height() - 560.) * 0.34).max(18.));
         let width = ui.available_width().min(430.);
         ui.vertical_centered(|ui| {
-            ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Min), |ui| {
+            ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
-                brand(ui);
-                card(ui, |ui| {
-                    landscape(ui);
-                    ui.add_space(5.);
-                    ui.heading(self.t("Your meeting library", "Pustaka rapat Anda"));
-                    ui.horizontal_wrapped(|ui| {
-                        for (mode, en, id) in [
-                            (Login::Email, "Sign in", "Masuk"),
-                            (Login::Register, "Register", "Daftar"),
-                        ] {
-                            if ui
-                                .selectable_label(self.login == mode, self.t(en, id))
-                                .clicked()
-                            {
-                                self.login = mode;
-                                self.password.clear();
-                                self.key.clear();
-                                self.error.clear();
-                            }
+                let (logo, _) = ui.allocate_exact_size(vec2(72., 72.), egui::Sense::hover());
+                ui.painter().rect_filled(logo, 0.0, PAPER);
+                ui.painter().rect_stroke(
+                    logo,
+                    0.0,
+                    Stroke::new(1., INK),
+                    egui::StrokeKind::Inside,
+                );
+                paint_logo(ui.painter(), logo, 4.0);
+                ui.add_space(26.);
+                if !self.login_started {
+                    ui.label(
+                        R::new("Sign in to Kioku")
+                            .size(25.)
+                            .strong()
+                            .color(INK),
+                    );
+                    ui.add_space(24.);
+                    let label = "Continue with email";
+                    let button = Button::new(R::new(label).size(14.).strong().color(ON_ACCENT))
+                        .fill(TEAL)
+                        .stroke(Stroke::new(1., TEAL))
+                        .corner_radius(0)
+                        .min_size(vec2(width, 44.));
+                    if ui.add(button).clicked() {
+                        self.login = Login::Email;
+                        self.login_started = true;
+                        self.error.clear();
+                    }
+                    ui.add_space(28.);
+                    ui.horizontal(|ui| {
+                        let total = 290.;
+                        ui.add_space(((width - total) * 0.5).max(0.));
+                        sub(ui, "Don't have an account yet?");
+                        if ui.link(R::new("Create account").strong().color(INK)).clicked() {
+                            self.login = Login::Register;
+                            self.login_started = true;
+                            self.error.clear();
                         }
                     });
-                    let (enter, ready) = if self.login == Login::Key {
-                        ui.horizontal_wrapped(|ui| {
-                            let meeting = self.t("Meeting key", "Kunci rapat");
-                            let workspace = self.t("Workspace key", "Kunci ruang kerja");
-                            ui.selectable_value(&mut self.workspace_key, false, meeting);
-                            ui.selectable_value(&mut self.workspace_key, true, workspace);
-                        });
-                        (
-                            field(ui, &mut self.key, "••••••••", true),
-                            !self.key.trim().is_empty(),
-                        )
+                    return;
+                }
+                let heading = if self.login == Login::Register {
+                    "Create your account"
+                } else {
+                    "Sign in to Kioku"
+                };
+                ui.label(R::new(heading).size(25.).strong().color(INK));
+                ui.add_space(20.);
+                if self.login == Login::Register {
+                    sub(ui, "Full name");
+                    field(ui, &mut self.name, "", false);
+                }
+                sub(ui, "Email");
+                let enter_email = field(ui, &mut self.email, "you@example.com", false);
+                sub(ui, "Password");
+                let enter_password = field(ui, &mut self.password, "••••••••", true);
+                ui.add_space(6.);
+                let ready = self.email.contains('@')
+                    && !self.password.is_empty()
+                    && (self.login != Login::Register || !self.name.trim().is_empty())
+                    && !self.busy();
+                let label = if self.busy() {
+                    "Working…"
+                } else if self.login == Login::Register {
+                    "Create account"
+                } else {
+                    "Continue"
+                };
+                let button = Button::new(R::new(label).size(14.).strong().color(ON_ACCENT))
+                    .fill(TEAL)
+                    .stroke(Stroke::new(1., TEAL))
+                    .corner_radius(0)
+                    .min_size(vec2(width, 44.));
+                if (ui.add_enabled(ready, button).clicked() || enter_email || enter_password)
+                    && ready
+                {
+                    self.submit_login(ctx)
+                }
+                self.feedback(ui);
+                ui.add_space(20.);
+                ui.horizontal(|ui| {
+                    let link_label = if self.login == Login::Register {
+                        "Already have an account? Sign in"
                     } else {
-                        if self.login == Login::Register {
-                            sub(ui, self.t("Full name", "Nama lengkap"));
-                            field(ui, &mut self.name, "", false);
-                        }
-                        sub(ui, "Email");
-                        field(ui, &mut self.email, "you@example.com", false);
-                        sub(ui, self.t("Password", "Kata sandi"));
-                        (
-                            field(ui, &mut self.password, "••••••••", true),
-                            self.email.contains('@')
-                                && !self.password.is_empty()
-                                && (self.login != Login::Register || !self.name.trim().is_empty()),
-                        )
+                        "Don't have an account yet? Create account"
                     };
-                    let go = self.t("Continue", "Lanjut");
-                    if (primary(ui, go, ready && !self.busy()) || enter) && ready && !self.busy() {
-                        self.submit_login(ctx)
+                    let approx = 340.;
+                    ui.add_space(((width - approx) * 0.5).max(0.));
+                    if ui.link(R::new(link_label).strong().color(INK)).clicked() {
+                        self.login = if self.login == Login::Register {
+                            Login::Email
+                        } else {
+                            Login::Register
+                        };
+                        self.password.clear();
+                        self.error.clear();
                     }
-                    self.feedback(ui);
                 });
             });
         });

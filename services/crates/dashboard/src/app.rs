@@ -28,6 +28,7 @@ pub struct Dashboard {
     pub(crate) api: Api,
     pub(crate) page: Page,
     pub(crate) login: Login,
+    pub(crate) login_started: bool,
     pub(crate) id_lang: bool,
     pub(crate) profile: Value,
     pub(crate) email: String,
