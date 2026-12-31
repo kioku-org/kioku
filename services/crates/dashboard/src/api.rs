@@ -71,7 +71,45 @@ fn decode(response: ehttp::Result<ehttp::Response>) -> Result {
     ))
 }
 
+const SESSION_KEY: &str = "kioku.session";
+
+#[cfg(target_arch = "wasm32")]
+fn browser_storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok().flatten()
+}
+
 impl Api {
+    pub fn restore_session() -> String {
+        #[cfg(target_arch = "wasm32")]
+        {
+            browser_storage()
+                .and_then(|storage| storage.get_item(SESSION_KEY).ok().flatten())
+                .unwrap_or_default()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            String::new()
+        }
+    }
+
+    pub fn persist_session(&self) {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(storage) = browser_storage() {
+            if self.session.is_empty() {
+                let _ = storage.remove_item(SESSION_KEY);
+            } else {
+                let _ = storage.set_item(SESSION_KEY, &self.session);
+            }
+        }
+    }
+
+    pub fn clear_session() {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(storage) = browser_storage() {
+            let _ = storage.remove_item(SESSION_KEY);
+        }
+    }
+
     fn request(&self, method: &str, path: &str, body: Value) -> Request {
         let mut request = Request::get(format!("{}{path}", self.origin));
         request.method = method.into();
@@ -110,6 +148,7 @@ impl Api {
     }
 
     pub fn logout(&self) {
+        Self::clear_session();
         if !self.session.is_empty() {
             ehttp::fetch(
                 self.request("POST", "/hivemind/auth/signout", Value::Null),

@@ -101,14 +101,22 @@ fn rows(v: Value) -> Vec<Value> {
 impl Dashboard {
     pub fn new(ctx: &egui::Context, origin: String) -> Self {
         crate::ui::style(ctx);
-        Self {
+        let session = Api::restore_session();
+        let mut dashboard = Self {
             api: Api {
                 origin: origin.trim_end_matches('/').to_owned(),
+                session,
                 ..Default::default()
             },
             bot: "Kioku".into(),
             ..Default::default()
+        };
+        if !dashboard.api.session.is_empty() {
+            dashboard
+                .api
+                .call(ctx, Task::SignIn, "GET", "/hivemind/auth/me", Value::Null);
         }
+        dashboard
     }
     pub(crate) fn t(&self, en: &'static str, id: &'static str) -> &'static str {
         if self.id_lang {
@@ -211,9 +219,11 @@ impl Dashboard {
                 self.key.clear();
                 self.password.clear();
                 if self.api.session.is_empty() {
+                    Api::clear_session();
                     self.error = "Missing session token".into();
                     return;
                 }
+                self.api.persist_session();
                 self.profile = v;
                 self.get(ctx, Task::Link, "/hivemind/kioku/token");
             }
@@ -302,6 +312,11 @@ impl Dashboard {
                 Err(error) => {
                     if matches!(task, Task::MeetingLogin | Task::SignIn) {
                         self.api.meeting.clear()
+                    }
+                    if task == Task::SignIn {
+                        self.api.session.clear();
+                        Api::clear_session();
+                        self.profile = Value::Null;
                     }
                     if task == Task::Users {
                         self.users.clear();
