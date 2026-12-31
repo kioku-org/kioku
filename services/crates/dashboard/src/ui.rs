@@ -55,8 +55,8 @@ fn paint_logo(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
         "....######....",
         ".....####.....",
     ];
-    let gold = C::from_rgb(255, 126, 26);
-    let light = C::from_rgb(255, 193, 94);
+    let gold = C::from_rgb(255, 140, 0);
+    let light = C::from_rgb(255, 184, 77);
     let origin = rect.center() - vec2(14.0 * cell / 2.0, 10.0 * cell / 2.0);
     for (y, row) in fish.iter().enumerate() {
         for (x, ch) in row.chars().enumerate() {
