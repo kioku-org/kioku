@@ -158,37 +158,30 @@ fn nav_icon(ui: &Ui, rect: egui::Rect, page: Page, color: C) {
     }
 }
 fn paint_oauth_icon(painter: &egui::Painter, rect: egui::Rect, provider: &str) {
-    let (pattern, color): (&[&str], C) = if provider == "Google" {
-        (
-            &[
-                "..#####..",
-                ".#.....#.",
-                "#........",
-                "#...####.",
-                "#...#....",
-                "#...#....",
-                ".#...#.#.",
-                "..###.#..",
-            ],
-            C::from_rgb(66, 133, 244),
-        )
-    } else {
-        (
-            &[
-                "...####...",
-                "..######..",
-                ".########.",
-                "##.####.##",
-                "##.####.##",
-                "##########",
-                ".########.",
-                "..##..##..",
-                ".#.#..#.#.",
-            ],
-            INK,
-        )
-    };
-    let cell = (rect.width() / 10.0).floor().max(1.0);
+    let google = [
+        "..RRRRR..",
+        ".RR...RR.",
+        ".YY.....B",
+        ".YY.....B",
+        ".YYBBBBB.",
+        ".YY.....B",
+        ".YY.....B",
+        ".RR...RR.",
+        "..GGGGG..",
+    ];
+    let github = [
+        "...#####...",
+        "..#######..",
+        ".#########.",
+        "##.#####.##",
+        "##.#####.##",
+        "###########",
+        ".#########.",
+        "..##...##..",
+        ".#.#...#.#.",
+    ];
+    let pattern: &[&str] = if provider == "Google" { &google } else { &github };
+    let cell = 2.0;
     let origin = rect.center()
         - vec2(
             pattern[0].chars().count() as f32 * cell / 2.0,
@@ -196,14 +189,20 @@ fn paint_oauth_icon(painter: &egui::Painter, rect: egui::Rect, provider: &str) {
         );
     for (y, row) in pattern.iter().enumerate() {
         for (x, ch) in row.chars().enumerate() {
-            if ch == '#' {
-                let min = origin + vec2(x as f32 * cell, y as f32 * cell);
-                painter.rect_filled(
-                    egui::Rect::from_min_size(min, vec2(cell, cell)),
-                    0.0,
-                    color,
-                );
-            }
+            let color = match ch {
+                'R' => C::from_rgb(234, 67, 53),
+                'Y' => C::from_rgb(251, 188, 5),
+                'G' => C::from_rgb(52, 168, 83),
+                'B' => C::from_rgb(66, 133, 244),
+                '#' => INK,
+                _ => continue,
+            };
+            let min = origin + vec2(x as f32 * cell, y as f32 * cell);
+            painter.rect_filled(
+                egui::Rect::from_min_size(min, vec2(cell, cell)),
+                0.0,
+                color,
+            );
         }
     }
 }
