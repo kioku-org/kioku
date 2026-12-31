@@ -2,7 +2,7 @@ use crate::{api::Task, app::*};
 use egui::{
     vec2, Align, Button, Color32 as C, Context, Frame, Layout, RichText as R, Stroke, TextEdit, Ui,
 };
-use egui_pixel_kit::{pixel_panel, PixelTheme};
+use egui_pixel_kit::{ease_out_cubic, mix_color, pixel_panel, PixelTheme};
 use serde_json::{json, Value};
 
 mod meetings;
@@ -258,16 +258,50 @@ impl Dashboard {
             }
             let selected =
                 page == self.page || (page == Page::Meetings && self.page == Page::Detail);
-            let button = Button::new(
-                R::new(self.caption(page))
-                    .color(if selected { TEAL } else { INK })
-                    .strong(),
-            )
-            .fill(if selected { PALE } else { C::TRANSPARENT })
-            .stroke(Stroke::new(1., if selected { LINE } else { C::TRANSPARENT }))
-            .corner_radius(0)
-            .min_size(vec2(if compact { 0. } else { ui.available_width() }, 38.));
-            if ui.add_enabled(!self.busy(), button).clicked() {
+            let width = if compact { 180. } else { ui.available_width() };
+            let (rect, response) = ui.allocate_exact_size(vec2(width, 38.), egui::Sense::click());
+            let response = if self.busy() {
+                response
+            } else {
+                response.on_hover_cursor(egui::CursorIcon::PointingHand)
+            };
+            let hover_t = ease_out_cubic(ctx.animate_bool_with_time(
+                response.id.with("hover"),
+                response.hovered() && !self.busy(),
+                0.14,
+            ));
+            let selected_t = ease_out_cubic(ctx.animate_bool_with_time(
+                response.id.with("selected"),
+                selected,
+                0.18,
+            ));
+            if ui.is_rect_visible(rect) {
+                let hover_bg = C::from_rgb(38, 38, 38);
+                let active_bg = C::from_rgb(31, 31, 31);
+                let bg = mix_color(
+                    mix_color(C::TRANSPARENT, hover_bg, hover_t),
+                    active_bg,
+                    selected_t,
+                );
+                let painter = ui.painter();
+                painter.rect_filled(rect, 0.0, bg);
+                if selected_t > 0.001 {
+                    let bar_h = rect.height() * selected_t;
+                    let bar = egui::Rect::from_center_size(
+                        egui::pos2(rect.left() + 1.5, rect.center().y),
+                        vec2(3., bar_h),
+                    );
+                    painter.rect_filled(bar, 0.0, TEAL);
+                }
+                painter.text(
+                    egui::pos2(rect.left() + 13., rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    self.caption(page),
+                    egui::FontId::monospace(13.),
+                    mix_color(INK, C::WHITE, selected_t),
+                );
+            }
+            if response.clicked() && !self.busy() {
                 self.open(ctx, page);
                 if compact {
                     ui.close();
