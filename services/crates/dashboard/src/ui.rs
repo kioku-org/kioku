@@ -346,7 +346,6 @@ impl Dashboard {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
                 let (logo, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
-                ui.painter().rect_filled(logo, 0.0, PAPER);
                 paint_logo(ui.painter(), logo, 3.0);
                 ui.add_space(18.);
                 let heading = if self.login_started && self.login == Login::Register {
@@ -662,7 +661,6 @@ impl Dashboard {
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         let (avatar, _) = ui.allocate_exact_size(vec2(28., 28.), egui::Sense::hover());
-                        ui.painter().rect_filled(avatar, 0.0, PAPER);
                         paint_logo(ui.painter(), avatar, 2.0);
                         ui.add_space(4.);
                         ui.vertical(|ui| {
