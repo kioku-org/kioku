@@ -2999,6 +2999,7 @@ dependencies = [
  "egui",
  "egui_pixel_kit",
  "ehttp",
+ "image",
  "rfd",
  "serde",
  "serde_json",

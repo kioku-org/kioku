@@ -157,54 +157,28 @@ fn nav_icon(ui: &Ui, rect: egui::Rect, page: Page, color: C) {
         }
     }
 }
-fn paint_oauth_icon(painter: &egui::Painter, rect: egui::Rect, provider: &str) {
-    let google = [
-        "..RRRRR..",
-        ".RR...RR.",
-        ".YY.....B",
-        ".YY.....B",
-        ".YYBBBBB.",
-        ".YY.....B",
-        ".YY.....B",
-        ".RR...RR.",
-        "..GGGGG..",
-    ];
-    let github = [
-        "...#####...",
-        "..#######..",
-        ".#########.",
-        "##.#####.##",
-        "##.#####.##",
-        "###########",
-        ".#########.",
-        "..##...##..",
-        ".#.#...#.#.",
-    ];
-    let pattern: &[&str] = if provider == "Google" { &google } else { &github };
-    let cell = 2.0;
-    let origin = rect.center()
-        - vec2(
-            pattern[0].chars().count() as f32 * cell / 2.0,
-            pattern.len() as f32 * cell / 2.0,
-        );
-    for (y, row) in pattern.iter().enumerate() {
-        for (x, ch) in row.chars().enumerate() {
-            let color = match ch {
-                'R' => C::from_rgb(234, 67, 53),
-                'Y' => C::from_rgb(251, 188, 5),
-                'G' => C::from_rgb(52, 168, 83),
-                'B' => C::from_rgb(66, 133, 244),
-                '#' => INK,
-                _ => continue,
-            };
-            let min = origin + vec2(x as f32 * cell, y as f32 * cell);
-            painter.rect_filled(
-                egui::Rect::from_min_size(min, vec2(cell, cell)),
-                0.0,
-                color,
-            );
-        }
+fn oauth_texture(ctx: &egui::Context, provider: &str) -> egui::TextureHandle {
+    let key = egui::Id::new(("oauth-icon", provider));
+    if let Some(texture) = ctx.data_mut(|data| data.get_temp::<egui::TextureHandle>(key)) {
+        return texture;
     }
+    let bytes: &[u8] = if provider == "Google" {
+        include_bytes!("../assets/google.png")
+    } else {
+        include_bytes!("../assets/github.png")
+    };
+    let image = image::load_from_memory(bytes)
+        .expect("embedded provider logo")
+        .to_rgba8();
+    let size = [image.width() as usize, image.height() as usize];
+    let color = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
+    let texture = ctx.load_texture(
+        format!("oauth-icon-{provider}"),
+        color,
+        egui::TextureOptions::LINEAR,
+    );
+    ctx.data_mut(|data| data.insert_temp(key, texture.clone()));
+    texture
 }
 fn oauth_button(ui: &mut Ui, width: f32, label: &str, provider: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(width, 44.), egui::Sense::click());
@@ -229,9 +203,15 @@ fn oauth_button(ui: &mut Ui, width: f32, label: &str, provider: &str) -> egui::R
         );
         let icon_rect = egui::Rect::from_center_size(
             egui::pos2(rect.left() + 24., rect.center().y),
-            vec2(16., 16.),
+            vec2(18., 18.),
         );
-        paint_oauth_icon(painter, icon_rect, provider);
+        let texture = oauth_texture(ui.ctx(), provider);
+        painter.image(
+            texture.id(),
+            icon_rect,
+            egui::Rect::from_min_max(egui::pos2(0., 0.), egui::pos2(1., 1.)),
+            C::WHITE,
+        );
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
