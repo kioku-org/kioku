@@ -23,7 +23,7 @@ mkdir -p \
     /data/recordings \
     /run/sshd /var/run/postgresql /root/.ssh /var/log/containers
 chmod 700 /root/.ssh
-chown postgres:postgres "$PGDATA" /var/run/postgresql 2>/dev/null || true
+chown -R postgres:postgres "$PGDATA" /var/run/postgresql 2>/dev/null || true
 chown -R redis:redis /data/redis 2>/dev/null || true
 
 # ─── SSH ──────────────────────────────────────────────────────────────────────
