@@ -4,6 +4,7 @@ use egui::{
 };
 use egui_pixel_kit::{ease_out_cubic, goldfish_animation, mix_color, pixel_animated_sprite, pixel_panel, PixelTheme};
 use serde_json::{json, Value};
+use web_time::Duration;
 
 mod meetings;
 mod workspace;
@@ -278,6 +279,297 @@ fn landscape(ui: &mut Ui) {
         p.add(mesh);
     }
 }
+#[derive(Clone, Copy)]
+struct SpiralGrowth {
+    value: f32,
+    last_time: f64,
+}
+
+fn distance_to_segment(p: egui::Pos2, a: egui::Pos2, b: egui::Pos2) -> f32 {
+    let ab = b - a;
+    let len2 = ab.length_sq();
+    if len2 <= 0.0001 {
+        return p.distance(a);
+    }
+    let t = (((p - a).dot(ab)) / len2).clamp(0.0, 1.0);
+    p.distance(a + ab * t)
+}
+
+/// Draw a low-poly fractal-mutated line segment.
+fn mutated_line(
+    painter: &egui::Painter,
+    a: egui::Pos2,
+    b: egui::Pos2,
+    depth: u32,
+    energy: f32,
+    wildness: f32,
+    seed: u32,
+    color: C,
+) {
+    if depth == 0 || a.distance(b) < 2.0 {
+        painter.line_segment([a, b], egui::Stroke::new(2.0_f32, color));
+        return;
+    }
+    let dir = b - a;
+    let len = dir.length();
+    let normal = if len > 0.0 {
+        vec2(-dir.y / len, dir.x / len)
+    } else {
+        vec2(0.0, 0.0)
+    };
+    let p1 = a.lerp(b, 1.0 / 3.0);
+    let p2 = a.lerp(b, 2.0 / 3.0);
+    let sign = if seed % 2 == 0 { 1.0 } else { -1.0 };
+    let flourish = 0.28 + 0.12 * ((seed % 7) as f32 / 6.0);
+    let peak = a.lerp(b, 0.5) + normal * (len * flourish * energy * wildness * sign);
+    mutated_line(painter, a, p1, depth - 1, energy, wildness, seed * 3 + 1, color);
+    mutated_line(painter, p1, peak, depth - 1, energy * 0.92, wildness, seed * 3 + 2, color);
+    mutated_line(painter, peak, p2, depth - 1, energy * 0.92, wildness, seed * 3 + 3, color);
+    mutated_line(painter, p2, b, depth - 1, energy, wildness, seed * 3 + 4, color);
+    if depth >= 2 && len > 3.0 {
+        let angle = dir.y.atan2(dir.x);
+        let branch = len * 0.58 * energy * (0.8 + 0.18 * wildness);
+        tendril(painter, peak, angle + sign * 1.15, branch, depth - 1, energy, wildness, seed * 5 + 1, color);
+        tendril(painter, peak, angle - sign * 0.85, branch * 0.78, depth - 1, energy, wildness, seed * 5 + 2, color);
+        if depth >= 3 {
+            tendril(painter, peak, angle + sign * 2.15, branch * 0.56, depth - 2, energy * 0.9, wildness, seed * 5 + 3, color);
+        }
+    }
+}
+
+/// Curling recursive branches attached to a mutated segment.
+fn tendril(
+    painter: &egui::Painter,
+    start: egui::Pos2,
+    angle: f32,
+    length: f32,
+    depth: u32,
+    energy: f32,
+    wildness: f32,
+    seed: u32,
+    color: C,
+) {
+    if depth == 0 || length < 1.5 || energy <= 0.02 {
+        return;
+    }
+    let tip = start + vec2(angle.cos(), angle.sin()) * length;
+    let width = 1.0 + 1.4 * energy * (depth as f32 / 4.0).min(1.0);
+    painter.line_segment([start, tip], egui::Stroke::new(width, color));
+    let spin = 0.55 + 0.14 * ((seed % 5) as f32) + 0.13 * (wildness - 1.0);
+    tendril(
+        painter,
+        tip,
+        angle + spin,
+        length * 0.64 * energy * (0.85 + 0.10 * wildness),
+        depth - 1,
+        energy * 0.92,
+        wildness,
+        seed * 3 + 1,
+        color,
+    );
+    tendril(
+        painter,
+        tip,
+        angle - spin * 1.25,
+        length * 0.52 * energy * (0.85 + 0.10 * wildness),
+        depth - 1,
+        energy * 0.88,
+        wildness,
+        seed * 3 + 2,
+        color,
+    );
+}
+
+/// Low-poly golden-ratio spiral and nested golden rectangles, anchored at bottom-left.
+/// Hovering a spiral line grows a temporary fractal mutation that eases away on leave.
+fn pixel_fractal(ctx: &Context, ui: &Ui) {
+    let screen = ctx.screen_rect();
+    if screen.width() < 16.0 || screen.height() < 16.0 {
+        return;
+    }
+    let time = ui.input(|i| i.time) as f32;
+    let pointer = ctx.pointer_hover_pos();
+    let phi = 1.618_034_f32;
+    let (w, h) = if screen.width() / screen.height() > phi {
+        (screen.width(), screen.width() / phi)
+    } else {
+        (screen.height() * phi, screen.height())
+    };
+    let outer = egui::Rect::from_min_size(
+        egui::pos2(screen.left(), screen.bottom() - h),
+        vec2(w, h),
+    );
+    let cell = 8.0;
+    let quantize = |p: egui::Pos2| {
+        egui::pos2(
+            screen.left() + ((p.x - screen.left()) / cell).round() * cell,
+            screen.top() + ((p.y - screen.top()) / cell).round() * cell,
+        )
+    };
+
+    let mut arcs: Vec<Vec<egui::Pos2>> = Vec::new();
+    let mut hovered = false;
+    let mut rect = outer;
+    for step in 0..12 {
+        let side = step % 4;
+        let min_side = rect.width().min(rect.height());
+        if min_side < cell * 2.0 {
+            break;
+        }
+        let (square, next, center, start_angle, end_angle) = match side {
+            0 => {
+                let s = rect.height();
+                let sq = egui::Rect::from_min_size(rect.min, vec2(s, s));
+                let next = egui::Rect::from_min_max(
+                    egui::pos2(rect.left() + s, rect.top()),
+                    rect.max,
+                );
+                (sq, next, egui::pos2(sq.right(), sq.top()), std::f32::consts::PI * 0.5, std::f32::consts::PI)
+            }
+            1 => {
+                let s = rect.width();
+                let sq = egui::Rect::from_min_size(
+                    egui::pos2(rect.left(), rect.bottom() - s),
+                    vec2(s, s),
+                );
+                let next = egui::Rect::from_min_max(
+                    rect.min,
+                    egui::pos2(rect.right(), rect.bottom() - s),
+                );
+                (sq, next, egui::pos2(sq.left(), sq.top()), 0.0, std::f32::consts::PI * 0.5)
+            }
+            2 => {
+                let s = rect.height();
+                let sq = egui::Rect::from_min_size(
+                    egui::pos2(rect.right() - s, rect.top()),
+                    vec2(s, s),
+                );
+                let next = egui::Rect::from_min_max(
+                    rect.min,
+                    egui::pos2(rect.right() - s, rect.bottom()),
+                );
+                (sq, next, egui::pos2(sq.left(), sq.bottom()), -std::f32::consts::PI * 0.5, 0.0)
+            }
+            _ => {
+                let s = rect.width();
+                let sq = egui::Rect::from_min_size(rect.min, vec2(s, s));
+                let next = egui::Rect::from_min_max(
+                    egui::pos2(rect.left(), rect.top() + s),
+                    rect.max,
+                );
+                (sq, next, egui::pos2(sq.right(), sq.bottom()), -std::f32::consts::PI, -std::f32::consts::PI * 0.5)
+            }
+        };
+
+        let radius = min_side;
+        let samples = 10usize;
+        let mut points = Vec::with_capacity(samples + 1);
+        for i in 0..=samples {
+            let t = i as f32 / samples as f32;
+            let angle = start_angle + (end_angle - start_angle) * t;
+            let q = quantize(center + vec2(angle.cos(), angle.sin()) * radius);
+            if let (Some(prev), Some(ptr)) = (points.last().copied(), pointer) {
+                if distance_to_segment(ptr, prev, q) < 48.0 {
+                    hovered = true;
+                }
+            }
+            points.push(q);
+        }
+        arcs.push(points);
+        // Store the square rect encoded as a small detour through a parallel array.
+        arcs.push(vec![
+            square.min,
+            egui::pos2(square.max.x, square.min.y),
+            square.max,
+            egui::pos2(square.min.x, square.max.y),
+            square.min,
+        ]);
+        rect = next;
+    }
+
+    let now = time as f64;
+    let growth_key = egui::Id::new("golden-spiral-growth");
+    let mut state = ui
+        .data_mut(|data| data.get_temp::<SpiralGrowth>(growth_key))
+        .unwrap_or(SpiralGrowth {
+            value: 0.0,
+            last_time: now,
+        });
+    let dt = ((now - state.last_time) as f32).clamp(0.0, 0.1);
+    state.last_time = now;
+    if hovered && pointer.is_some() {
+        state.value = (state.value + dt * 0.24).min(8.0);
+    } else {
+        state.value = (state.value - dt * 0.85).max(0.0);
+    }
+    let growth = ease_out_cubic(1.0 - (-state.value).exp());
+    let wildness = 1.0 + state.value.min(4.0) * 0.55;
+    ui.data_mut(|data| data.insert_temp(growth_key, state));
+    let influence_radius = 140.0 + 430.0 * growth;
+    let painter = ui.painter().with_clip_rect(screen);
+    let mut arc_index = 0usize;
+    let mut step = 0usize;
+    while arc_index < arcs.len() {
+        let points = &arcs[arc_index];
+        let is_square = arc_index % 2 == 1;
+        if is_square {
+            let line_color = mix_color(BG, C::from_rgb(255, 170, 60), 0.12);
+            for i in 0..points.len() - 1 {
+                painter.line_segment(
+                    [points[i], points[i + 1]],
+                    egui::Stroke::new(1.0_f32, line_color),
+                );
+            }
+        } else {
+            for pair in points.windows(2) {
+                let last = pair[0];
+                let q = pair[1];
+                let mid = last.lerp(q, 0.5);
+                let mut brightness = 0.34 + 0.06 * ((step as f32 + time * 0.8).sin() * 0.5 + 0.5);
+                let mut local_energy = 0.0_f32;
+                if let Some(ptr) = pointer {
+                    let dist = distance_to_segment(ptr, last, q);
+                    if dist < influence_radius && growth > 0.001 {
+                        let falloff = (1.0 - dist / influence_radius).powf(1.8);
+                        brightness += falloff * 0.24 * growth;
+                        local_energy = growth * falloff;
+                    }
+                }
+                let brightness = brightness.clamp(0.0, 0.72);
+                let base_color = mix_color(
+                    BG,
+                    if step % 2 == 0 {
+                        C::from_rgb(255, 140, 0)
+                    } else {
+                        C::from_rgb(255, 196, 92)
+                    },
+                    brightness,
+                );
+                if local_energy > 0.015 {
+                    let color = mix_color(BG, C::from_rgb(255, 186, 76), brightness + local_energy * 0.28);
+                    let depth = (2.0 + local_energy * 3.0 + (wildness - 1.0) * 1.2).floor().min(8.0) as u32;
+                    mutated_line(
+                        &painter,
+                        last,
+                        q,
+                        depth,
+                        local_energy,
+                        wildness,
+                        (step as u32).wrapping_mul(31) + arc_index as u32,
+                        color,
+                    );
+                } else {
+                    let _ = mid;
+                    painter.line_segment([last, q], egui::Stroke::new(2.0_f32, base_color));
+                }
+            }
+            step += 1;
+        }
+        arc_index += 1;
+    }
+    ctx.request_repaint_after(Duration::from_millis(33));
+}
+
 impl Dashboard {
     fn feedback(&self, ui: &mut Ui) {
         if self.busy() {
@@ -294,6 +586,7 @@ impl Dashboard {
         }
     }
     fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
+        pixel_fractal(ctx, ui);
         let content_height = if self.login_started { 510. } else { 460. };
         let top = ((ui.available_height() - content_height) * 0.5).max(12.);
         ui.add_space(top);
