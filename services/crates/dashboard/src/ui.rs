@@ -339,19 +339,19 @@ impl Dashboard {
     }
     fn login_ui(&mut self, ctx: &Context, ui: &mut Ui) {
         let content_height = if !self.login_started {
-            440.
+            360.
         } else if self.login == Login::Register {
-            430.
+            360.
         } else {
-            370.
+            320.
         };
         let top = ((ui.available_height() - content_height) * 0.5).max(12.);
         ui.add_space(top);
-        let width = ui.available_width().min(430.);
+        let width = ui.available_width().min(348.);
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
-                let (logo, _) = ui.allocate_exact_size(vec2(72., 72.), egui::Sense::hover());
+                let (logo, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
                 ui.painter().rect_filled(logo, 0.0, PAPER);
                 ui.painter().rect_stroke(
                     logo,
@@ -359,16 +359,16 @@ impl Dashboard {
                     Stroke::new(1., INK),
                     egui::StrokeKind::Inside,
                 );
-                paint_logo(ui.painter(), logo, 4.0);
-                ui.add_space(26.);
+                paint_logo(ui.painter(), logo, 3.0);
+                ui.add_space(18.);
                 if !self.login_started {
                     ui.label(
                         R::new("Sign in to Kioku")
-                            .size(25.)
+                            .size(21.)
                             .strong()
                             .color(INK),
                     );
-                    ui.add_space(24.);
+                    ui.add_space(18.);
                     for (label, provider) in [
                         ("Continue with Google", "Google"),
                         ("Continue with GitHub", "GitHub"),
@@ -379,20 +379,20 @@ impl Dashboard {
                         {
                             self.error = format!("{provider} sign-in is not configured yet.");
                         }
-                        ui.add_space(10.);
+                        ui.add_space(8.);
                     }
                     let label = "Continue with email";
                     let button = Button::new(R::new(label).size(14.).strong().color(BG))
                         .fill(GOLD)
                         .stroke(Stroke::new(1., GOLD))
                         .corner_radius(0)
-                        .min_size(vec2(width, 44.));
+                        .min_size(vec2(width, 38.));
                     if ui.add(button).clicked() {
                         self.login = Login::Email;
                         self.login_started = true;
                         self.error.clear();
                     }
-                    ui.add_space(28.);
+                    ui.add_space(20.);
                     let prefix = "Don't have an account yet?";
                     let link_label = "Create account";
                     let font = egui::FontId::monospace(14.);
@@ -423,8 +423,8 @@ impl Dashboard {
                 } else {
                     "Sign in to Kioku"
                 };
-                ui.label(R::new(heading).size(25.).strong().color(INK));
-                ui.add_space(20.);
+                ui.label(R::new(heading).size(21.).strong().color(INK));
+                ui.add_space(14.);
                 if self.login == Login::Register {
                     sub(ui, "Full name");
                     field(ui, &mut self.name, "", false);
@@ -433,7 +433,7 @@ impl Dashboard {
                 let enter_email = field(ui, &mut self.email, "you@example.com", false);
                 sub(ui, "Password");
                 let enter_password = field(ui, &mut self.password, "••••••••", true);
-                ui.add_space(6.);
+                ui.add_space(4.);
                 let ready = self.email.contains('@')
                     && !self.password.is_empty()
                     && (self.login != Login::Register || !self.name.trim().is_empty())
@@ -449,14 +449,14 @@ impl Dashboard {
                     .fill(GOLD)
                     .stroke(Stroke::new(1., GOLD))
                     .corner_radius(0)
-                    .min_size(vec2(width, 44.));
+                    .min_size(vec2(width, 38.));
                 if (ui.add_enabled(ready, button).clicked() || enter_email || enter_password)
                     && ready
                 {
                     self.submit_login(ctx)
                 }
                 self.feedback(ui);
-                ui.add_space(20.);
+                ui.add_space(14.);
                 let link_label = if self.login == Login::Register {
                     "Already have an account? Sign in"
                 } else {
