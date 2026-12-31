@@ -2,42 +2,42 @@ use crate::{api::Task, app::*};
 use egui::{
     vec2, Align, Button, Color32 as C, Context, Frame, Layout, RichText as R, Stroke, TextEdit, Ui,
 };
+use egui_pixel_kit::{pixel_panel, PixelTheme};
 use serde_json::{json, Value};
 
 mod meetings;
 mod workspace;
-const INK: C = C::from_rgb(34, 38, 48);
-const MUTED: C = C::from_rgb(92, 100, 115);
-const RED: C = C::from_rgb(185, 57, 39);
-const PAPER: C = C::from_rgb(248, 248, 245);
-const LINE: C = C::from_rgb(223, 226, 224);
-const PALE: C = C::from_rgb(249, 230, 221);
-const TEAL: C = C::from_rgb(20, 109, 88);
+const BG: C = C::from_rgb(18, 18, 20);
+const INK: C = C::from_rgb(232, 228, 214);
+const MUTED: C = C::from_rgb(126, 124, 118);
+const RED: C = C::from_rgb(214, 122, 122);
+const PAPER: C = C::from_rgb(28, 28, 32);
+const LINE: C = C::from_rgb(78, 76, 70);
+const PALE: C = C::from_rgb(48, 58, 40);
+const TEAL: C = C::from_rgb(184, 210, 142);
+const ON_ACCENT: C = C::from_rgb(20, 24, 18);
 
 pub fn style(ctx: &Context) {
-    ctx.set_theme(egui::Theme::Light);
+    let theme = PixelTheme::mono_dark();
+    egui_pixel_kit::apply(ctx, &theme);
     ctx.all_styles_mut(|s| {
-        s.visuals = egui::Visuals::light();
-        s.visuals.widgets.noninteractive.fg_stroke.color = INK;
-        s.visuals.widgets.inactive.fg_stroke.color = INK;
-        s.visuals.text_edit_bg_color = Some(C::from_rgb(245, 246, 245));
-        s.spacing.item_spacing = vec2(10., 10.);
-        s.spacing.button_padding = vec2(12., 9.);
-        s.spacing.interact_size.y = 34.;
-        s.visuals.panel_fill = PAPER;
-        s.visuals.extreme_bg_color = C::WHITE;
-        s.visuals.selection.bg_fill = PALE;
-        s.visuals.selection.stroke = Stroke::new(1., INK);
-        s.visuals.widgets.inactive.weak_bg_fill = C::WHITE;
+        s.visuals.text_edit_bg_color = Some(BG);
+        s.visuals.extreme_bg_color = BG;
+        s.visuals.widgets.inactive.weak_bg_fill = PAPER;
         s.visuals.widgets.inactive.bg_stroke = Stroke::new(1., LINE);
         s.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1., LINE);
         s.visuals.widgets.hovered.weak_bg_fill = PALE;
+        s.visuals.selection.bg_fill = PALE;
+        s.spacing.item_spacing = vec2(10., 10.);
+        s.spacing.button_padding = vec2(12., 9.);
+        s.spacing.interact_size.y = 34.;
         for (kind, size) in [
-            (egui::TextStyle::Body, 15.),
-            (egui::TextStyle::Button, 14.),
-            (egui::TextStyle::Heading, 25.),
+            (egui::TextStyle::Body, 14.),
+            (egui::TextStyle::Button, 13.),
+            (egui::TextStyle::Heading, 24.),
         ] {
-            s.text_styles.insert(kind, egui::FontId::proportional(size));
+            s.text_styles
+                .insert(kind, egui::FontId::monospace(size));
         }
     });
 }
@@ -56,15 +56,11 @@ fn brand(ui: &mut Ui) {
     });
 }
 fn card(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
-    Frame::new()
-        .fill(C::WHITE)
-        .stroke(Stroke::new(1., LINE))
-        .corner_radius(13)
-        .inner_margin(18)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            contents(ui)
-        });
+    let theme = PixelTheme::mono_dark();
+    pixel_panel(ui, &theme, |ui| {
+        ui.set_width(ui.available_width());
+        contents(ui)
+    });
 }
 fn sub(ui: &mut Ui, value: impl Into<String>) {
     ui.label(R::new(value).color(MUTED).size(14.));
@@ -75,9 +71,9 @@ fn title(ui: &mut Ui, value: &str) {
 fn primary(ui: &mut Ui, label: &str, enabled: bool) -> bool {
     ui.add_enabled(
         enabled,
-        Button::new(R::new(label).strong().color(C::WHITE))
-            .fill(RED)
-            .corner_radius(8),
+        Button::new(R::new(label).strong().color(ON_ACCENT))
+            .fill(TEAL)
+            .corner_radius(0),
     )
     .clicked()
 }
@@ -112,12 +108,12 @@ fn landscape(ui: &mut Ui) {
     let p = ui.painter_at(area);
     let w = area.width();
     let at = |x: f32, y: f32| area.min + vec2(x * w, y);
-    p.rect_filled(area, 10, C::from_rgb(251, 236, 217));
-    p.circle_filled(at(0.69, 47.), 32., C::from_rgb(223, 89, 57));
+    p.rect_filled(area, 0.0, PAPER);
+    p.circle_filled(at(0.69, 47.), 32., TEAL);
     for (n, c) in [
-        C::from_rgb(224, 171, 126),
-        C::from_rgb(138, 152, 143),
-        C::from_rgb(48, 79, 76),
+        C::from_rgb(78, 76, 70),
+        C::from_rgb(52, 54, 50),
+        C::from_rgb(32, 34, 32),
     ]
     .into_iter()
     .enumerate()
@@ -264,12 +260,12 @@ impl Dashboard {
                 page == self.page || (page == Page::Meetings && self.page == Page::Detail);
             let button = Button::new(
                 R::new(self.caption(page))
-                    .color(if selected { RED } else { INK })
+                    .color(if selected { TEAL } else { INK })
                     .strong(),
             )
             .fill(if selected { PALE } else { C::TRANSPARENT })
-            .stroke(Stroke::NONE)
-            .corner_radius(8)
+            .stroke(Stroke::new(1., if selected { LINE } else { C::TRANSPARENT }))
+            .corner_radius(0)
             .min_size(vec2(if compact { 0. } else { ui.available_width() }, 38.));
             if ui.add_enabled(!self.busy(), button).clicked() {
                 self.open(ctx, page);
@@ -325,7 +321,7 @@ impl Dashboard {
             egui::SidePanel::left("sidebar")
                 .exact_width(218.)
                 .resizable(false)
-                .frame(Frame::new().fill(C::WHITE).inner_margin(18))
+                .frame(Frame::new().fill(PAPER).stroke(Stroke::new(1., LINE)).inner_margin(18))
                 .show(ctx, |ui| {
                     brand(ui);
                     ui.add_space(14.);
@@ -355,7 +351,7 @@ impl Dashboard {
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(PAPER)
+                    .fill(BG)
                     .inner_margin(if compact { 14 } else { 32 }),
             )
             .show(ctx, |ui| {

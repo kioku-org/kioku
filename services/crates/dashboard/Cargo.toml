@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit"] }
 egui = "0.33.3"
+egui_pixel_kit = { git = "https://github.com/kioku-org/egui_pixel_kit", rev = "4d101271c5709d785ad170e05e1b6cc005e6f36c" }
 ehttp = { version = "0.6", features = ["multipart"] }
 serde.workspace = true
 serde_json.workspace = true

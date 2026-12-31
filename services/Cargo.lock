@@ -1754,6 +1754,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui_pixel_kit"
+version = "0.1.0"
+source = "git+https://github.com/kioku-org/egui_pixel_kit?rev=4d101271c5709d785ad170e05e1b6cc005e6f36c#4d101271c5709d785ad170e05e1b6cc005e6f36c"
+dependencies = [
+ "egui",
+]
+
+[[package]]
 name = "ehttp"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2989,6 +2997,7 @@ dependencies = [
  "chrono",
  "eframe",
  "egui",
+ "egui_pixel_kit",
  "ehttp",
  "rfd",
  "serde",
