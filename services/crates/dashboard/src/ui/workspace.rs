@@ -115,7 +115,6 @@ impl Dashboard {
                     ),
                 );
             }
-            self.language_switch(ui);
             sub(ui, &self.api.origin);
         });
         if self.profile["role"] != "admin" {

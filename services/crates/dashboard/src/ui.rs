@@ -236,12 +236,6 @@ fn landscape(ui: &mut Ui) {
     }
 }
 impl Dashboard {
-    fn language_switch(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.id_lang, false, "English");
-            ui.selectable_value(&mut self.id_lang, true, "Indonesia");
-        });
-    }
     fn feedback(&self, ui: &mut Ui) {
         if self.busy() {
             ui.horizontal(|ui| {
@@ -262,14 +256,7 @@ impl Dashboard {
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Min), |ui| {
                 ui.set_width(width);
-                ui.horizontal(|ui| {
-                    brand(ui);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button(if self.id_lang { "EN" } else { "ID" }).clicked() {
-                            self.id_lang = !self.id_lang;
-                        }
-                    });
-                });
+                brand(ui);
                 card(ui, |ui| {
                     landscape(ui);
                     ui.add_space(5.);
@@ -278,7 +265,6 @@ impl Dashboard {
                         for (mode, en, id) in [
                             (Login::Email, "Sign in", "Masuk"),
                             (Login::Register, "Register", "Daftar"),
-                            (Login::Key, "API key", "Kunci API"),
                         ] {
                             if ui
                                 .selectable_label(self.login == mode, self.t(en, id))
@@ -323,7 +309,6 @@ impl Dashboard {
                     }
                     self.feedback(ui);
                 });
-                sub(ui, &self.api.origin);
             });
         });
     }
