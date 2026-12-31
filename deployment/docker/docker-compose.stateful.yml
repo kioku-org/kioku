@@ -21,10 +21,7 @@ services:
       # ── Redis ─────────────────────────────────────────────────────────────────
       - REDIS_PASSWORD=${REDIS_PASSWORD:-kioku-redis}
       # ── Storage ───────────────────────────────────────────────────────────────
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-kioku-access-key}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-kioku-secret-key}
-      - MINIO_BUCKET=${MINIO_BUCKET:-kioku-recordings}
-      - STORAGE_BACKEND=${STORAGE_BACKEND:-minio}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
       - RECORDING_ENABLED=${RECORDING_ENABLED:-false}
       # ── Hivemind ──────────────────────────────────────────────────────────────
       - HIVEMIND_JWT_SECRET=${HIVEMIND_JWT_SECRET}
@@ -94,7 +91,6 @@ services:
     volumes:
       - postgres-data:/data/postgresql
       - redis-data:/data/redis
-      - minio-data:/data/minio
       - ollama-data:/data/ollama/models
       - recordings-data:/data/recordings
       - ./cloudflared.yml:/etc/cloudflared/config.yml:ro
@@ -158,8 +154,6 @@ volumes:
     name: kioku-postgres-data
   redis-data:
     name: kioku-redis-data
-  minio-data:
-    name: kioku-minio-data
   ollama-data:
     name: kioku-ollama-data
   recordings-data:

@@ -9,8 +9,6 @@ DB_NAME="${DB_NAME:-kioku}"
 DB_USER="${DB_USER:-kioku}"
 DB_PASSWORD="${DB_PASSWORD:-kioku}"
 REDIS_PASSWORD="${REDIS_PASSWORD:-kioku-redis}"
-MINIO_ROOT_USER="${MINIO_ACCESS_KEY:-kioku}"
-MINIO_ROOT_PASSWORD="${MINIO_SECRET_KEY:-kioku-minio-password}"
 
 echo "[KIOKU] Preparing stateful runtime..."
 
@@ -21,7 +19,7 @@ REDIS_LOCAL_URL="redis://:${REDIS_PASSWORD}@localhost:6379/0"
 
 # ─── Prepare directories ──────────────────────────────────────────────────────
 mkdir -p \
-    /data/postgresql /data/redis /data/minio /data/ollama/models \
+    /data/postgresql /data/redis /data/ollama/models \
     /data/recordings \
     /run/sshd /var/run/postgresql /root/.ssh /var/log/containers
 chmod 700 /root/.ssh
@@ -109,23 +107,6 @@ exit 0
 WAITSCRIPT
 chmod +x /usr/local/bin/kioku-wait-for-embedding-model.sh
 
-cat > /usr/local/bin/kioku-init-minio.sh <<MINIO_INIT
-#!/usr/bin/env bash
-set -euo pipefail
-echo "[KIOKU] Waiting for MinIO..."
-for _ in \$(seq 1 60); do
-    if mc alias set minio http://localhost:9000 "${MINIO_ROOT_USER}" "${MINIO_ROOT_PASSWORD}" >/dev/null 2>&1; then
-        mc mb --ignore-existing "minio/${MINIO_BUCKET:-kioku-recordings}"
-        echo "[KIOKU] MinIO bucket ready."
-        exit 0
-    fi
-    sleep 5
-done
-echo "[KIOKU] MinIO did not become ready in time"
-exit 1
-MINIO_INIT
-chmod +x /usr/local/bin/kioku-init-minio.sh
-
 # ─── Supervisord config ───────────────────────────────────────────────────────
 cat > /etc/supervisor/conf.d/kioku.conf <<SUPERVISOR
 [supervisord]
@@ -148,14 +129,6 @@ autostart=true
 autorestart=true
 stdout_logfile=/var/log/redis.log
 stderr_logfile=/var/log/redis.err
-
-[program:minio]
-command=/usr/local/bin/minio server /data/minio --address ":9000" --console-address ":9001"
-environment=MINIO_ROOT_USER="${MINIO_ROOT_USER}",MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD}"
-autostart=true
-autorestart=true
-stdout_logfile=/var/log/minio.log
-stderr_logfile=/var/log/minio.err
 
 [program:ollama]
 command=/usr/local/bin/ollama serve
@@ -181,14 +154,6 @@ autorestart=false
 startsecs=0
 stdout_logfile=/var/log/ollama-pull.log
 stderr_logfile=/var/log/ollama-pull.err
-
-[program:minio-init]
-command=/usr/local/bin/kioku-init-minio.sh
-autostart=true
-autorestart=false
-startsecs=0
-stdout_logfile=/var/log/minio-init.log
-stderr_logfile=/var/log/minio-init.err
 
 # ── Kioku backends ─────────────────────────────────────────────────────────────
 
