@@ -42,39 +42,121 @@ pub fn style(ctx: &Context) {
     });
 }
 
+fn paint_raven(painter: &egui::Painter, rect: egui::Rect, cell: f32) {
+    let bird = [
+        ".....####....",
+        "....######...",
+        "...###@####..",
+        "..########.#.",
+        ".############",
+        "###########..",
+        "+##########..",
+        "++#########..",
+        "+++#####.....",
+        "..##.#.#.....",
+        "..#....#.....",
+    ];
+    let origin = rect.center() - vec2(12.0 * cell / 2.0, 11.0 * cell / 2.0);
+    for (y, row) in bird.iter().enumerate() {
+        for (x, ch) in row.chars().enumerate() {
+            let color = match ch {
+                '#' => INK,
+                '+' => TEAL,
+                '@' => BG,
+                _ => continue,
+            };
+            let min = origin + vec2(x as f32 * cell, y as f32 * cell);
+            painter.rect_filled(egui::Rect::from_min_size(min, vec2(cell, cell)), 0.0, color);
+        }
+    }
+}
 fn brand(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(34., 34.), egui::Sense::hover());
-        let bird = [
-            ".....####....",
-            "....######...",
-            "...###@####..",
-            "..########.#.",
-            ".############",
-            "###########..",
-            "+##########..",
-            "++#########..",
-            "+++#####.....",
-            "..##.#.#.....",
-            "..#....#.....",
-        ];
-        let cell = 3.0;
-        let origin = rect.center() - vec2(12.0 * cell / 2.0, 11.0 * cell / 2.0);
-        let painter = ui.painter();
-        for (y, row) in bird.iter().enumerate() {
-            for (x, ch) in row.chars().enumerate() {
-                let color = match ch {
-                    '#' => INK,
-                    '+' => TEAL,
-                    '@' => BG,
-                    _ => continue,
-                };
-                let min = origin + vec2(x as f32 * cell, y as f32 * cell);
-                painter.rect_filled(egui::Rect::from_min_size(min, vec2(cell, cell)), 0.0, color);
-            }
-        }
+        paint_raven(ui.painter(), rect, 3.0);
         ui.label(R::new("Kioku").size(26.).strong().color(INK));
     });
+}
+fn nav_icon(ui: &Ui, rect: egui::Rect, page: Page, color: C) {
+    let pattern: &[&str] = match page {
+        Page::Meetings | Page::Detail => &[
+            "########",
+            "#......#",
+            "#.##.#.#",
+            "#......#",
+            "#.#.##.#",
+            "#......#",
+            "########",
+        ],
+        Page::Join => &[
+            "...#....",
+            "...#....",
+            "...#....",
+            "########",
+            "...#....",
+            "...#....",
+            "...#....",
+        ],
+        Page::Knowledge => &[
+            ".######.",
+            ".#....#.",
+            ".#.##.#.",
+            ".#....#.",
+            ".#.##.#.",
+            ".#....#.",
+            ".######.",
+        ],
+        Page::Workspace => &[
+            "..#..#..",
+            ".###.###",
+            "..#..#..",
+            "........",
+            "..#..#..",
+            ".###.###",
+            "..#..#..",
+        ],
+        Page::Settings => &[
+            "........",
+            ".##..##.",
+            ".##..##.",
+            "........",
+            ".##..##.",
+            ".##..##.",
+            "........",
+        ],
+        Page::Admin => &[
+            "########",
+            "#......#",
+            "#.#..#.#",
+            "#..##..#",
+            "#......#",
+            ".#....#.",
+            "..####..",
+        ],
+        _ => &[
+            "########",
+            "#......#",
+            "#.####.#",
+            "#......#",
+            "#.####.#",
+            "#......#",
+            "########",
+        ],
+    };
+    let cell = 2.0;
+    let origin = rect.center() - vec2(8.0 * cell / 2.0, 7.0 * cell / 2.0);
+    for (y, row) in pattern.iter().enumerate() {
+        for (x, ch) in row.chars().enumerate() {
+            if ch == '#' {
+                let min = origin + vec2(x as f32 * cell, y as f32 * cell);
+                ui.painter().rect_filled(
+                    egui::Rect::from_min_size(min, vec2(cell, cell)),
+                    0.0,
+                    color,
+                );
+            }
+        }
+    }
 }
 fn card(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
     let theme = PixelTheme::mono_dark();
@@ -266,21 +348,22 @@ impl Dashboard {
             Page::Join,
             Page::Knowledge,
             Page::Workspace,
-            Page::Webhook,
-            Page::Tools,
             Page::Settings,
             Page::Admin,
         ] {
+            if page == Page::Admin && self.profile["role"] != "admin" {
+                continue;
+            }
             if self.api.session.is_empty() && matches!(page, Page::Knowledge | Page::Workspace) {
                 continue;
             }
-            if self.api.meeting.is_empty() && matches!(page, Page::Join | Page::Webhook) {
+            if self.api.meeting.is_empty() && matches!(page, Page::Join) {
                 continue;
             }
             let selected =
                 page == self.page || (page == Page::Meetings && self.page == Page::Detail);
-            let width = if compact { 180. } else { ui.available_width() };
-            let (rect, response) = ui.allocate_exact_size(vec2(width, 38.), egui::Sense::click());
+            let width = if compact { 200. } else { ui.available_width() };
+            let (rect, response) = ui.allocate_exact_size(vec2(width, 36.), egui::Sense::click());
             let response = if self.busy() {
                 response
             } else {
@@ -297,8 +380,8 @@ impl Dashboard {
                 0.18,
             ));
             if ui.is_rect_visible(rect) {
-                let hover_bg = C::from_rgb(38, 38, 38);
-                let active_bg = C::from_rgb(31, 31, 31);
+                let hover_bg = C::from_rgb(23, 23, 23);
+                let active_bg = C::from_rgb(23, 23, 23);
                 let bg = mix_color(
                     mix_color(C::TRANSPARENT, hover_bg, hover_t),
                     active_bg,
@@ -307,19 +390,35 @@ impl Dashboard {
                 let painter = ui.painter();
                 painter.rect_filled(rect, 0.0, bg);
                 if selected_t > 0.001 {
-                    let bar_h = rect.height() * selected_t;
-                    let bar = egui::Rect::from_center_size(
-                        egui::pos2(rect.left() + 1.5, rect.center().y),
-                        vec2(3., bar_h),
+                    let stroke_color = C::from_rgba_unmultiplied(
+                        TEAL.r(),
+                        TEAL.g(),
+                        TEAL.b(),
+                        (selected_t * 255.0) as u8,
                     );
-                    painter.rect_filled(bar, 0.0, TEAL);
+                    painter.rect_stroke(
+                        rect,
+                        0.0,
+                        Stroke::new(1.0, stroke_color),
+                        egui::StrokeKind::Inside,
+                    );
                 }
+                let icon_rect = egui::Rect::from_center_size(
+                    egui::pos2(rect.left() + 18., rect.center().y),
+                    vec2(16., 16.),
+                );
+                let fg = mix_color(
+                    MUTED,
+                    C::WHITE,
+                    hover_t.max(selected_t),
+                );
+                nav_icon(ui, icon_rect, page, fg);
                 painter.text(
-                    egui::pos2(rect.left() + 13., rect.center().y),
+                    egui::pos2(rect.left() + 36., rect.center().y),
                     egui::Align2::LEFT_CENTER,
                     self.caption(page),
                     egui::FontId::monospace(13.),
-                    mix_color(INK, C::WHITE, selected_t),
+                    fg,
                 );
             }
             if response.clicked() && !self.busy() {
@@ -328,6 +427,7 @@ impl Dashboard {
                     ui.close();
                 }
             }
+            ui.add_space(2.);
         }
     }
     fn content(&mut self, ctx: &Context, ui: &mut Ui) {
@@ -374,20 +474,35 @@ impl Dashboard {
         let compact = ctx.content_rect().width() < 760.;
         if signed && !compact {
             egui::SidePanel::left("sidebar")
-                .exact_width(218.)
+                .exact_width(230.)
                 .resizable(false)
-                .frame(Frame::new().fill(PAPER).stroke(Stroke::new(1., LINE)).inner_margin(18))
+                .frame(Frame::new().fill(BG).stroke(Stroke::new(1., LINE)).inner_margin(14))
                 .show(ctx, |ui| {
-                    brand(ui);
-                    ui.add_space(14.);
-                    sub(ui, text(&self.profile, "workspace_name"));
+                    ui.horizontal(|ui| {
+                        let (avatar, _) = ui.allocate_exact_size(vec2(28., 28.), egui::Sense::hover());
+                        ui.painter().rect_filled(avatar, 0.0, PAPER);
+                        ui.painter().rect_stroke(
+                            avatar,
+                            0.0,
+                            Stroke::new(1., LINE),
+                            egui::StrokeKind::Inside,
+                        );
+                        paint_raven(ui.painter(), avatar, 2.0);
+                        ui.add_space(4.);
+                        ui.vertical(|ui| {
+                            ui.label(R::new(text(&self.profile, "workspace_name")).size(13.).strong().color(INK));
+                            ui.label(R::new(text(&self.profile, "email")).size(10.).color(MUTED));
+                        });
+                    });
+                    ui.add_space(12.);
                     ui.separator();
+                    ui.add_space(8.);
                     self.nav(ctx, ui, false);
                     ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                         if ui.button(self.t("Sign out", "Keluar")).clicked() {
                             self.sign_out(ctx)
                         }
-                        sub(ui, text(&self.profile, "email"));
+                        sub(ui, text(&self.profile, "role"));
                     });
                 });
         } else if signed {
