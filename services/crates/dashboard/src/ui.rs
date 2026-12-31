@@ -439,7 +439,7 @@ impl Dashboard {
                     ui.horizontal(|ui| {
                         ui.add_space(((width - total) * 0.5).max(0.));
                         sub(ui, prefix);
-                        if ui.link(R::new(link_label).strong().color(INK)).clicked() {
+                        if ui.link(R::new(link_label).strong().color(GOLD)).clicked() {
                             self.login = Login::Register;
                             self.login_started = true;
                             self.error.clear();
@@ -484,19 +484,27 @@ impl Dashboard {
                     }
                     self.feedback(ui);
                     ui.add_space(14.);
-                    let link_label = if self.login == Login::Register {
-                        "Already have an account? Sign in"
+                    let (prefix, link_label) = if self.login == Login::Register {
+                        ("Already have an account?", "Sign in")
                     } else {
-                        "Don't have an account yet? Create account"
+                        ("Don't have an account yet?", "Create account")
                     };
-                    let link_w = ui
+                    let font = egui::FontId::monospace(14.);
+                    let prefix_w = ui
                         .painter()
-                        .layout_no_wrap(link_label.into(), egui::FontId::monospace(14.), INK)
+                        .layout_no_wrap(prefix.into(), font.clone(), MUTED)
                         .size()
                         .x;
+                    let link_w = ui
+                        .painter()
+                        .layout_no_wrap(link_label.into(), font, GOLD)
+                        .size()
+                        .x;
+                    let total = prefix_w + ui.spacing().item_spacing.x + link_w;
                     ui.horizontal(|ui| {
-                        ui.add_space(((width - link_w) * 0.5).max(0.));
-                        if ui.link(R::new(link_label).strong().color(INK)).clicked() {
+                        ui.add_space(((width - total) * 0.5).max(0.));
+                        sub(ui, prefix);
+                        if ui.link(R::new(link_label).strong().color(GOLD)).clicked() {
                             self.login = if self.login == Login::Register {
                                 Login::Email
                             } else {
