@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # ─── Stage 1: Build Zoom SDK native addon ─────────────────────────────────────
-FROM node:20-bullseye AS native-builder
+FROM node:20-bookworm AS native-builder
 
 RUN apt-get update && apt-get install -y \
     build-essential cmake python3 libssl-dev qtbase5-dev \
