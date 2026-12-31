@@ -274,6 +274,25 @@ impl Dashboard {
                             .color(INK),
                     );
                     ui.add_space(24.);
+                    for (label, provider) in [
+                        ("Continue with Google", "Google"),
+                        ("Continue with GitHub", "GitHub"),
+                    ] {
+                        let button =
+                            Button::new(R::new(label).size(14.).strong().color(INK))
+                                .fill(PAPER)
+                                .stroke(Stroke::new(1., LINE))
+                                .corner_radius(0)
+                                .min_size(vec2(width, 44.));
+                        if ui
+                            .add(button)
+                            .on_hover_text("OAuth provider is not configured yet")
+                            .clicked()
+                        {
+                            self.error = format!("{provider} sign-in is not configured yet.");
+                        }
+                        ui.add_space(10.);
+                    }
                     let label = "Continue with email";
                     let button = Button::new(R::new(label).size(14.).strong().color(ON_ACCENT))
                         .fill(TEAL)
