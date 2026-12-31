@@ -351,6 +351,16 @@ impl Dashboard {
         ui.vertical_centered(|ui| {
             ui.allocate_ui_with_layout(vec2(width, 0.), Layout::top_down(Align::Center), |ui| {
                 ui.set_width(width);
+                if self.login_started {
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        if ui.button("← Back").clicked() {
+                            self.login_started = false;
+                            self.password.clear();
+                            self.error.clear();
+                        }
+                    });
+                    ui.add_space(6.);
+                }
                 let (logo, _) = ui.allocate_exact_size(vec2(56., 56.), egui::Sense::hover());
                 ui.painter().rect_filled(logo, 0.0, PAPER);
                 ui.painter().rect_stroke(
@@ -429,10 +439,8 @@ impl Dashboard {
                     sub(ui, "Full name");
                     field(ui, &mut self.name, "", false);
                 }
-                sub(ui, "Email");
-                let enter_email = field(ui, &mut self.email, "you@example.com", false);
-                sub(ui, "Password");
-                let enter_password = field(ui, &mut self.password, "••••••••", true);
+                let enter_email = field(ui, &mut self.email, "Email", false);
+                let enter_password = field(ui, &mut self.password, "Password", true);
                 ui.add_space(4.);
                 let ready = self.email.contains('@')
                     && !self.password.is_empty()
