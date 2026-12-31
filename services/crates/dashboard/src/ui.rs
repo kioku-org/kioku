@@ -286,11 +286,24 @@ impl Dashboard {
                         self.error.clear();
                     }
                     ui.add_space(28.);
+                    let prefix = "Don't have an account yet?";
+                    let link_label = "Create account";
+                    let font = egui::FontId::monospace(14.);
+                    let prefix_w = ui
+                        .painter()
+                        .layout_no_wrap(prefix.into(), font.clone(), MUTED)
+                        .size()
+                        .x;
+                    let link_w = ui
+                        .painter()
+                        .layout_no_wrap(link_label.into(), font, INK)
+                        .size()
+                        .x;
+                    let total = prefix_w + ui.spacing().item_spacing.x + link_w;
                     ui.horizontal(|ui| {
-                        let total = 290.;
                         ui.add_space(((width - total) * 0.5).max(0.));
-                        sub(ui, "Don't have an account yet?");
-                        if ui.link(R::new("Create account").strong().color(INK)).clicked() {
+                        sub(ui, prefix);
+                        if ui.link(R::new(link_label).strong().color(INK)).clicked() {
                             self.login = Login::Register;
                             self.login_started = true;
                             self.error.clear();
@@ -337,14 +350,18 @@ impl Dashboard {
                 }
                 self.feedback(ui);
                 ui.add_space(20.);
+                let link_label = if self.login == Login::Register {
+                    "Already have an account? Sign in"
+                } else {
+                    "Don't have an account yet? Create account"
+                };
+                let link_w = ui
+                    .painter()
+                    .layout_no_wrap(link_label.into(), egui::FontId::monospace(14.), INK)
+                    .size()
+                    .x;
                 ui.horizontal(|ui| {
-                    let link_label = if self.login == Login::Register {
-                        "Already have an account? Sign in"
-                    } else {
-                        "Don't have an account yet? Create account"
-                    };
-                    let approx = 340.;
-                    ui.add_space(((width - approx) * 0.5).max(0.));
+                    ui.add_space(((width - link_w) * 0.5).max(0.));
                     if ui.link(R::new(link_label).strong().color(INK)).clicked() {
                         self.login = if self.login == Login::Register {
                             Login::Email
