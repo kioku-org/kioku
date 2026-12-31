@@ -7,15 +7,15 @@ use serde_json::{json, Value};
 
 mod meetings;
 mod workspace;
-const BG: C = C::from_rgb(18, 18, 20);
-const INK: C = C::from_rgb(232, 228, 214);
-const MUTED: C = C::from_rgb(126, 124, 118);
-const RED: C = C::from_rgb(214, 122, 122);
-const PAPER: C = C::from_rgb(28, 28, 32);
-const LINE: C = C::from_rgb(78, 76, 70);
-const PALE: C = C::from_rgb(48, 58, 40);
-const TEAL: C = C::from_rgb(184, 210, 142);
-const ON_ACCENT: C = C::from_rgb(20, 24, 18);
+const BG: C = C::from_rgb(3, 3, 3);
+const INK: C = C::from_rgb(245, 245, 245);
+const MUTED: C = C::from_rgb(161, 161, 161);
+const RED: C = C::from_rgb(255, 94, 31);
+const PAPER: C = C::from_rgb(23, 23, 23);
+const LINE: C = C::from_rgb(51, 51, 51);
+const PALE: C = C::from_rgb(17, 34, 64);
+const TEAL: C = C::from_rgb(0, 77, 204);
+const ON_ACCENT: C = C::from_rgb(255, 255, 255);
 
 pub fn style(ctx: &Context) {
     let theme = PixelTheme::mono_dark();
@@ -111,9 +111,9 @@ fn landscape(ui: &mut Ui) {
     p.rect_filled(area, 0.0, PAPER);
     p.circle_filled(at(0.69, 47.), 32., TEAL);
     for (n, c) in [
-        C::from_rgb(78, 76, 70),
-        C::from_rgb(52, 54, 50),
-        C::from_rgb(32, 34, 32),
+        C::from_rgb(51, 51, 51),
+        C::from_rgb(38, 38, 38),
+        C::from_rgb(23, 23, 23),
     ]
     .into_iter()
     .enumerate()
