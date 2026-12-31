@@ -435,15 +435,9 @@ impl Dashboard {
                     if self.login_started { 1.0 } else { 0.0 },
                     0.22,
                 ));
-                let height = 170. * expand;
-                let (expand_rect, _) = ui.allocate_exact_size(vec2(width, height), egui::Sense::hover());
-                ui.scope_builder(
-                    egui::UiBuilder::new()
-                        .max_rect(expand_rect)
-                        .layout(Layout::top_down(Align::Center)),
-                    |ui| {
+                ui.scope(|ui| {
+                    ui.multiply_opacity(expand.max(0.05));
                     ui.set_width(width);
-                    ui.set_clip_rect(expand_rect);
                     ui.add_space(6.);
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                         ui.label(R::new("Password").size(13.).color(INK));
