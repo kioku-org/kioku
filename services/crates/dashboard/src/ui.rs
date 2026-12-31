@@ -45,12 +45,33 @@ pub fn style(ctx: &Context) {
 fn brand(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(34., 34.), egui::Sense::hover());
-        for (i, h) in [10., 20., 30., 17., 9.].into_iter().enumerate() {
-            let c = rect.center() + vec2((i as f32 - 2.) * 6., 0.);
-            ui.painter().line_segment(
-                [c - vec2(0., h / 2.), c + vec2(0., h / 2.)],
-                Stroke::new(4., RED),
-            );
+        let bird = [
+            ".....####....",
+            "....######...",
+            "...###@####..",
+            "..########.#.",
+            ".############",
+            "###########..",
+            "+##########..",
+            "++#########..",
+            "+++#####.....",
+            "..##.#.#.....",
+            "..#....#.....",
+        ];
+        let cell = 3.0;
+        let origin = rect.center() - vec2(12.0 * cell / 2.0, 11.0 * cell / 2.0);
+        let painter = ui.painter();
+        for (y, row) in bird.iter().enumerate() {
+            for (x, ch) in row.chars().enumerate() {
+                let color = match ch {
+                    '#' => INK,
+                    '+' => TEAL,
+                    '@' => BG,
+                    _ => continue,
+                };
+                let min = origin + vec2(x as f32 * cell, y as f32 * cell);
+                painter.rect_filled(egui::Rect::from_min_size(min, vec2(cell, cell)), 0.0, color);
+            }
         }
         ui.label(R::new("Kioku").size(26.).strong().color(INK));
     });
