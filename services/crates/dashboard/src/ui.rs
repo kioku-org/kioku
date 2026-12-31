@@ -201,9 +201,15 @@ fn oauth_button(ui: &mut Ui, width: f32, label: &str, provider: &str) -> egui::R
             Stroke::new(1., LINE),
             egui::StrokeKind::Inside,
         );
+        let font = egui::FontId::monospace(14.);
+        let galley = painter.layout_no_wrap(label.to_owned(), font.clone(), INK);
+        let icon_size = 18.0;
+        let gap = 10.0;
+        let total = icon_size + gap + galley.size().x;
+        let start_x = rect.center().x - total / 2.0;
         let icon_rect = egui::Rect::from_center_size(
-            egui::pos2(rect.left() + 24., rect.center().y),
-            vec2(18., 18.),
+            egui::pos2(start_x + icon_size / 2.0, rect.center().y),
+            vec2(icon_size, icon_size),
         );
         let texture = oauth_texture(ui.ctx(), provider);
         painter.image(
@@ -212,11 +218,9 @@ fn oauth_button(ui: &mut Ui, width: f32, label: &str, provider: &str) -> egui::R
             egui::Rect::from_min_max(egui::pos2(0., 0.), egui::pos2(1., 1.)),
             C::WHITE,
         );
-        painter.text(
-            rect.center(),
-            egui::Align2::CENTER_CENTER,
-            label,
-            egui::FontId::monospace(14.),
+        painter.galley(
+            egui::pos2(start_x + icon_size + gap, rect.center().y - galley.size().y / 2.0),
+            galley,
             INK,
         );
     }
