@@ -11,10 +11,10 @@ Hivemind is Kioku's core API server, built in Rust with axum. Binary name: `kiok
 - **Sessions** — conversation sessions with messages and trace steps
 - **Meetings** — meeting ingest (transcript → embeddings → searchable knowledge), coding-session ingest
 - **Kioku proxy** — bot spawn/stop/status requests, meeting listing, per-user Kioku credential provisioning
-- **Kioku/Hivemind credential exchange** — `GET /kioku/token`, used by `services/mcp` to trade a Hivemind credential for the caller's own Kioku API key
+- **Kioku/Hivemind credential exchange** — `GET /kioku/token`, used by `services/crates/mcp` to trade a Hivemind credential for the caller's own Kioku API key
 
 <Note>
-  Hivemind does **not** run its own MCP server. That capability was fully migrated into the standalone `services/mcp` binary (`kioku-mcp`), which hosts every MCP tool — knowledge and meeting/bot alike — behind one endpoint. See [MCP overview](/mcp/overview).
+  Hivemind does **not** run its own MCP server. That capability was fully migrated into the standalone `services/crates/mcp` binary (`kioku-mcp`), which hosts every MCP tool — knowledge and meeting/bot alike — behind one endpoint. See [MCP overview](/mcp/overview).
 </Note>
 
 ## Stack
@@ -32,7 +32,7 @@ Hivemind is Kioku's core API server, built in Rust with axum. Binary name: `kiok
 ## Source
 
 ```
-services/hivemind/
+services/crates/hivemind/
 ├── src/
 │   ├── main.rs               # entry: init embedder + pgvector, build router, serve
 │   ├── router.rs              # all route definitions
@@ -113,7 +113,7 @@ See [Multi-Tenancy](/core-concepts/multi-tenancy) for the tenant-isolation model
 
 - Passwords: bcrypt, minimum 8 characters.
 - API key format: `kioku_<32-hex>`, looked up by a 14-char prefix. Legacy `cmp_<hex>` keys (12-char prefix) still validate for backward compatibility. Stored bcrypt-hashed in `workspace_api_keys`.
-- `resolve_claims_from_token` (the shared credential resolver behind `/kioku/token`) accepts a JWT, a `kioku_`/`cmp_` API key, or a raw session token — this is what lets `services/mcp` forward whatever credential type a caller was already holding.
+- `resolve_claims_from_token` (the shared credential resolver behind `/kioku/token`) accepts a JWT, a `kioku_`/`cmp_` API key, or a raw session token — this is what lets `services/crates/mcp` forward whatever credential type a caller was already holding.
 
 ## Knowledge pipeline
 
@@ -142,7 +142,7 @@ Supported upload formats: **PDF, DOCX, PPTX, TXT, MD** (50MB cap), with a zip-bo
 3. Persist the result on the `users` row so future calls are a local read.
 4. If provisioning fails or `kioku_admin_token` isn't configured, silently fall back to the shared `kioku_admin_token` rather than erroring.
 
-See [Kioku ↔ Hivemind credential linking](/architecture/kioku-hivemind-credentials) for the full picture, including how `services/mcp` uses `GET /kioku/token` to make one credential work against both the knowledge and meeting toolsets.
+See [Kioku ↔ Hivemind credential linking](/architecture/kioku-hivemind-credentials) for the full picture, including how `services/crates/mcp` uses `GET /kioku/token` to make one credential work against both the knowledge and meeting toolsets.
 
 ## Configuration
 

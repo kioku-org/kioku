@@ -452,42 +452,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cc-auth"
-version = "0.1.3"
-dependencies = [
- "anyhow",
- "dirs",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "cc-kioku"
-version = "0.1.3"
-dependencies = [
- "anyhow",
- "chrono",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.19",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "cc-upgrade"
-version = "0.1.3"
-dependencies = [
- "anyhow",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "cexpr"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2007,18 +1971,18 @@ name = "kioku-cli"
 version = "0.1.3"
 dependencies = [
  "anyhow",
- "cc-auth",
- "cc-kioku",
- "cc-upgrade",
  "chrono",
  "clap",
  "clap_complete",
  "crossterm",
+ "dirs",
  "pretty_assertions",
  "reqwest",
  "rprompt",
  "serde",
  "serde_json",
+ "tempfile",
+ "thiserror 2.0.19",
  "tokio",
  "tracing",
  "tracing-subscriber",

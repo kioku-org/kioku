@@ -7,70 +7,14 @@ FROM rust:1.95.0-bookworm AS workspace
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1-dev libssl-dev pkg-config && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY services/Cargo.toml services/Cargo.lock ./
-COPY services/cli/crates cli/crates
 COPY services/crates crates
-COPY services/bins bins
-COPY services/api-gateway api-gateway
-COPY services/transcription transcription
-COPY services/mcp mcp
-COPY services/hivemind hivemind
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     --mount=type=cache,id=kioku-rust,target=/build/target,sharing=locked \
-    cargo build --locked --release -p kioku-api-gateway -p kioku-mcp -p kioku-hivemind && \
-    mkdir /out && cp target/release/kioku-api-gateway target/release/kioku-mcp target/release/kioku-hivemind /out/
+    cargo build --locked --release -p kioku-server -p kioku-worker -p kioku-mcp -p kioku-hivemind && \
+    mkdir /out && cp target/release/kioku-server target/release/kioku-worker target/release/kioku-mcp target/release/kioku-hivemind /out/
 
-# ─── Stage 2: Install Python services into venv ───────────────────────────────
-# python:3.11-slim-bookworm puts Python at /usr/local/bin and stdlib at
-# /usr/local/lib/python3.11. Stage 4 (Ubuntu 22.04 + deadsnakes) puts Python
-# at /usr/bin and stdlib at /usr/lib/python3.11. Patch pyvenv.cfg home path
-# after venv creation so the venv resolves correctly at runtime.
-FROM python:3.11-slim-bookworm AS python-builder
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN python -m venv /opt/venv \
-    && sed -i 's|home = /usr/local/bin|home = /usr/bin|' /opt/venv/pyvenv.cfg
-ENV PATH="/opt/venv/bin:$PATH"
-
-WORKDIR /build
-
-# Shared libs
-COPY services/libs/schema-sync/ /build/libs/schema-sync/
-COPY services/libs/admin-models/ /build/libs/admin-models/
-RUN pip install --no-cache-dir /build/libs/schema-sync /build/libs/admin-models
-
-# Packages installed as editable deps by other services
-COPY services/meeting-api/ /build/services/meeting-api/
-RUN pip install --no-cache-dir /build/services/meeting-api
-
-COPY services/agent-api/ /build/services/agent-api/
-RUN pip install --no-cache-dir /build/services/agent-api
-
-COPY services/runtime-api/ /build/services/runtime-api/
-RUN pip install --no-cache-dir /build/services/runtime-api
-
-# Requirements for standalone services
-COPY services/admin-api/requirements.txt /tmp/admin-api-req.txt
-RUN pip install --no-cache-dir -r /tmp/admin-api-req.txt
-
-# python-pptx for hivemind's PPTX text extraction (services/hivemind/scripts/extract_pptx.py) —
-# no mature native-Rust PPTX parser exists, so hivemind shells out to this.
-RUN pip install --no-cache-dir python-pptx
-
-# cookie uses only fastapi + uvicorn — already installed above
-
-# Copy all service source into /opt/kioku/services/
-RUN mkdir -p /opt/kioku/services
-COPY services/admin-api/     /opt/kioku/services/admin-api/
-COPY services/meeting-api/   /opt/kioku/services/meeting-api/
-COPY services/agent-api/     /opt/kioku/services/agent-api/
-COPY services/runtime-api/   /opt/kioku/services/runtime-api/
-COPY services/cookie/        /opt/kioku/services/cookie/
-
-# ─── Stage 3: Build dashboard (Next.js standalone) ────────────────────────────
+# ─── Stage 2: Build dashboard (Next.js standalone) ────────────────────────────
 FROM node:20-alpine AS dashboard-builder
 WORKDIR /app
 
@@ -95,35 +39,19 @@ ENV NEXT_PUBLIC_KIOKU_OSS_VERSION=$NEXT_PUBLIC_KIOKU_OSS_VERSION
 
 RUN npm run build
 
-# ─── Stage 4: Runtime ─────────────────────────────────────────────────────────
+# ─── Stage 3: Runtime ─────────────────────────────────────────────────────────
 FROM nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PG_MAJOR=16 \
     OLLAMA_HOST=0.0.0.0:11434 \
-    OLLAMA_MODELS=/data/ollama/models \
-    PATH="/opt/venv/bin:$PATH"
-
-# Python 3.11 via deadsnakes — same minor version as python-builder so the
-# patched pyvenv.cfg home path resolves correctly at runtime.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends software-properties-common gnupg \
-    && add-apt-repository ppa:deadsnakes/ppa \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        python3.11 python3.11-venv \
-    && ln -sf /usr/bin/python3.11 /usr/bin/python3 \
-    && ln -sf /usr/bin/python3.11 /usr/bin/python \
-    && ln -sf /usr/bin/python3.11 /usr/local/bin/python3.11 \
-    && ln -sf /usr/bin/python3.11 /usr/local/bin/python3 \
-    && ln -sf /usr/bin/python3.11 /usr/local/bin/python \
-    && rm -rf /var/lib/apt/lists/*
+    OLLAMA_MODELS=/data/ollama/models
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg wget zstd \
-        openssh-server redis-server supervisor sudo \
-        libicu70 libxml2 \
+        openssh-server redis-server supervisor sudo procps \
+        libicu70 libxml2 libfontconfig1 libssl3 \
         tesseract-ocr poppler-utils \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
@@ -153,19 +81,7 @@ RUN curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/downloa
         -o /usr/local/bin/cloudflared \
     && chmod +x /usr/local/bin/cloudflared
 
-# Hivemind binary + its PPTX-extraction helper script
-COPY --from=workspace /out/kioku-hivemind /usr/local/bin/kioku-hivemind
-COPY services/hivemind/scripts/extract_pptx.py /opt/hivemind/scripts/extract_pptx.py
-
-# api-gateway binary
-COPY --from=workspace /out/kioku-api-gateway /usr/local/bin/kioku-api-gateway
-
-# mcp binary (consolidates the old Python services/mcp + hivemind's embedded MCP server)
-COPY --from=workspace /out/kioku-mcp /usr/local/bin/kioku-mcp
-
-# Python venv + all service source
-COPY --from=python-builder /opt/venv  /opt/venv
-COPY --from=python-builder /opt/kioku  /opt/kioku
+COPY --from=workspace /out/ /usr/local/bin/
 
 # Dashboard standalone bundle
 COPY --from=dashboard-builder /app/public               /opt/dashboard/public
@@ -176,6 +92,6 @@ COPY --from=dashboard-builder /app/.next/static         /opt/dashboard/.next/sta
 COPY deployment/docker/entrypoint-stateful-runtime.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 22 3001 5432 6379 8001 8056 8090 8099 8100 9000 9001 9100 11434 18888
+EXPOSE 22 3001 5432 6379 8056 9000 9001 9100 11434 18889
 
 ENTRYPOINT ["/entrypoint.sh"]

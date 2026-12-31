@@ -1,12 +1,3 @@
--- Upgrade only after draining the old writers. Preserve table and sequence ownership.
-DO $$
-BEGIN
- IF to_regnamespace('kioku') IS NULL AND to_regnamespace('vexa') IS NOT NULL THEN
-   ALTER SCHEMA vexa RENAME TO kioku;
- ELSIF to_regnamespace('kioku') IS NOT NULL AND to_regclass('kioku.meetings') IS NOT NULL THEN
-   RAISE EXCEPTION 'Conflicting meeting schemas. Reconcile before cutover.';
- END IF;
-END $$;
 CREATE SCHEMA IF NOT EXISTS kioku;
 CREATE TABLE IF NOT EXISTS kioku.meetings(
  id serial PRIMARY KEY, user_id integer NOT NULL, platform varchar(100) NOT NULL,

@@ -1,0 +1,37 @@
+[package]
+name = "kioku-cli"
+description = "Kioku CLI — context infrastructure client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kioku"
+path = "src/main.rs"
+
+[features]
+default = []
+integration = []
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+crossterm.workspace = true
+dirs.workspace = true
+reqwest = { workspace = true, features = ["multipart"] }
+rprompt = "2"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+urlencoding.workspace = true
+uuid.workspace = true
+webbrowser.workspace = true
+
+[dev-dependencies]
+pretty_assertions = "1"
+tempfile = "3"

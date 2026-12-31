@@ -83,25 +83,7 @@ fi
 echo ""
 echo "--- Checking containers ---"
 
-STATEFUL_CONTAINERS=(
-    "postgres"
-)
-
-STATELESS_CONTAINERS=(
-    "kioku-ollama"
-    "kioku-hivemind"
-    "kioku-kioku-api-gateway"
-    "kioku-kioku-admin-api"
-    "kioku-kioku-meeting-api"
-    "kioku-kioku-agent-api"
-    "kioku-kioku-transcription-service"
-    "kioku-kioku-runtime-api-local"
-    "kioku-mcp"
-    "kioku-kioku-redis"
-    "kioku-kioku-minio"
-)
-
-for container in "${STATEFUL_CONTAINERS[@]}" "${STATELESS_CONTAINERS[@]}"; do
+for container in kioku-stateful; do
     if docker ps --format '{{.Names}}' | grep -q "^${container}$"; then
         STATUS=$(docker inspect --format='{{.State.Status}}' "$container" 2>/dev/null || echo "unknown")
         if [ "$STATUS" = "running" ]; then
@@ -144,21 +126,22 @@ check_http "Kioku API Gateway" "http://localhost:8056/" "200" \
 echo ""
 echo "--- Checking internal services ---"
 
-if docker exec postgres pg_isready -U kioku -d kioku >/dev/null 2>&1; then
+if docker exec kioku-stateful pg_isready -U kioku -d kioku >/dev/null 2>&1; then
     log "Postgres: accepting connections"
 else
     fail "Postgres: not accepting connections"
 fi
 
-if docker exec kioku-kioku-redis redis-cli ping 2>/dev/null | grep -qF PONG; then
+if docker exec kioku-stateful sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qF PONG; then
     log "Redis: PONG"
 else
     fail "Redis: no PONG"
 fi
 
-check_http "Kioku Admin API" "http://kioku-admin-api:8001/admin/health" "2xx" \
-    && log "Kioku Admin API: healthy" \
-    || warn "Kioku Admin API: health endpoint may not exist at /admin/health"
+for service in kioku-server kioku-worker; do
+    docker exec kioku-stateful pgrep -x "$service" >/dev/null \
+        && log "$service: running" || fail "$service: missing"
+done
 
 #####################################
 # 5. Hivemind API tests
@@ -273,7 +256,7 @@ fi
 echo ""
 echo "--- Checking database schemas ---"
 
-SCHEMAS=$(docker exec postgres psql -U kioku -d kioku -t -c \
+SCHEMAS=$(docker exec kioku-stateful psql -U kioku -d kioku -t -c \
     "SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('public','hivemind','kioku') ORDER BY schema_name;" 2>/dev/null || echo "")
 
 for schema in public hivemind kioku; do
@@ -284,7 +267,7 @@ for schema in public hivemind kioku; do
     fi
 done
 
-TABLE_COUNT=$(docker exec postgres psql -U kioku -d kioku -t -c \
+TABLE_COUNT=$(docker exec kioku-stateful psql -U kioku -d kioku -t -c \
     "SELECT count(*) FROM pg_tables WHERE schemaname IN ('public','hivemind','kioku');" 2>/dev/null | tr -d ' ')
 log "Total tables across hivemind/public/kioku schemas: $TABLE_COUNT"
 

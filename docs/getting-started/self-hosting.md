@@ -103,8 +103,8 @@ The `cloudflared` process is managed by supervisord inside the stateful containe
 ## Install the CLI
 
 ```bash
-cd services/cli
-cargo install --path crates/cc-cli
+cd services
+cargo install --path crates/cli
 
 # Point at your server
 export KIOKU_SERVER=http://localhost:9100

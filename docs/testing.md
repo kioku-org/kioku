@@ -9,10 +9,10 @@ Run `cargo test --locked --workspace --profile ci` from `services/` for the Rust
 
 | Layer | Location | Requires Server | Run With |
 |---|---|---|---|
-| CLI unit tests | `services/cli/crates/*/tests/` | No | `cargo test` |
-| Hivemind unit tests | `services/hivemind/` (inline) | No | `cargo test --bin kioku-hivemind` |
-| Hivemind integration tests | `services/hivemind/tests/` | Yes | `cargo test` |
-| CLI integration tests | `services/cli/crates/cc-kioku/tests/` | Yes | `cargo test -p cc-kioku --features integration` |
+| CLI unit tests | `services/crates/cli/` | No | `cargo test -p kioku-cli` |
+| Hivemind unit tests | `services/crates/hivemind/` (inline) | No | `cargo test --bin kioku-hivemind` |
+| Hivemind integration tests | `services/crates/hivemind/tests/` | Yes | `cargo test` |
+| CLI integration tests | `services/crates/cli/tests/` | Yes | `cargo test -p kioku-cli --features integration` |
 
 ## CLI Unit Tests
 
@@ -22,20 +22,20 @@ These test serialization, auth file handling, and API types. No running server n
 cd services
 
 # Run all unit tests
-cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade
+cargo test --locked -p kioku-cli
 
 # Run with output
-cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- --nocapture
+cargo test --locked -p kioku-cli -- --nocapture
 ```
 
 ### Test Coverage
 
-**cc-auth** (3 tests, `tests/auth_test.rs`):
+**Authentication** (3 tests, `tests/auth_test.rs`):
 - Auth file roundtrip (write to disk, read back)
 - Full-field serialization
 - Deserialization with an omitted optional field (`active_workspace_id`)
 
-**cc-cli** (24 tests, inline `#[cfg(test)]` modules — no `tests/` dir):
+**CLI commands** (inline tests in `src/`)
 - Server URL resolution (CLI override, env var, default)
 - CLI argument parsing
 - Document delete target resolution (exact ID, prefix, ambiguous, unknown)
@@ -44,7 +44,7 @@ cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- --nocap
 - Bot-kill target resolution (exact ID, prefix, ambiguous, unknown) + segment-key selection
 - Google Calendar date parsing (valid, invalid month, wrong format) + week-range calculation
 
-**cc-kioku** (12 tests: 11 in `tests/types_test.rs`, 1 inline in `src/client.rs`):
+**HTTP client** (12 tests: 11 in `tests/types_test.rs`, 1 inline in `src/client/mod.rs`):
 - Auth session roundtrip, session defaults, workspace config/auth-key fields
 - Knowledge search request defaults + result nesting
 - Meeting ingest defaults, message roundtrip, content-part text, upload response fields
@@ -56,7 +56,7 @@ cargo test --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- --nocap
 Run the inline unit tests (knowledge chunking, PDF parsing):
 
 ```bash
-cd services/hivemind
+cd services/crates/hivemind
 SQLX_OFFLINE=true cargo test --bin kioku-hivemind
 ```
 
@@ -72,7 +72,7 @@ cp .env.example .env   # fill in secrets
 docker compose -f docker-compose.stateful.yml up -d
 
 # Run integration tests
-cd ../../services/hivemind/tests
+cd ../../services/crates/hivemind/tests
 cargo test --locked
 ```
 
@@ -95,11 +95,11 @@ Some knowledge tests require a running Ollama instance. These auto-skip in CI an
 
 ## CLI Integration Tests
 
-Tests the `cc-kioku` client library against a live server:
+Tests the `kioku_cli::client` module against a live server:
 
 ```bash
 cd services
-HIVEMIND_URL=http://localhost:9100 cargo test --locked -p cc-kioku --test integration_test --features integration
+HIVEMIND_URL=http://localhost:9100 cargo test --locked -p kioku-cli --test integration_test --features integration
 ```
 
 Tests cover:
@@ -122,7 +122,7 @@ Pushes and pull requests targeting `main` or `master` trigger this workflow when
 |---|---|
 | `hivemind-lint` | Workspace formatting and Hivemind Clippy checks |
 | `hivemind-build` | Build release binary + unit tests + upload artifact |
-| `cli-lint` | Clippy for all four CLI packages |
+| `cli-lint` | Clippy for the CLI package |
 | `cli-unit` | Unit tests (excluding integration) |
 | `dashboard-unit` | vitest |
 | `dashboard-build` | Next.js production build |
@@ -130,7 +130,7 @@ Pushes and pull requests targeting `main` or `master` trigger this workflow when
 | `mcp-lint` | Clippy for the same three packages |
 | `integration` | PostgreSQL, pgvector, Hivemind, CLI, MCP and dashboard |
 
-To verify meeting link parsing with an MCP server running locally, run `bash services/mcp/tests/smoke.sh` from the repository root. Set `PORT` if the server uses a port other than 18888. The test initializes a session and calls the parser with a sample link. It never joins a meeting.
+To verify meeting link parsing with an MCP server running locally, run `bash services/crates/mcp/tests/smoke.sh` from the repository root. Set `PORT` if the server uses a port other than 18888. The test initializes a session and calls the parser with a sample link. It never joins a meeting.
 
 ### Container builds (`.github/workflows/ci.yml`)
 
@@ -140,7 +140,7 @@ This workflow builds and publishes the stateful and stateless images. Run the se
 
 ### CLI Unit Tests
 
-Add tests in `services/cli/crates/<crate>/tests/`:
+Add tests in `services/crates/cli/tests/`:
 
 ```rust
 #[cfg(test)]
@@ -157,7 +157,7 @@ mod tests {
 
 ### Integration Tests
 
-Add tests in `services/hivemind/tests/`:
+Add tests in `services/crates/hivemind/tests/`:
 
 ```rust
 use reqwest::Client;

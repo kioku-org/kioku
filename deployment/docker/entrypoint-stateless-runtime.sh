@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Shared-transcriber mode (whisper pool shard, see meeting_api/transcriber_pool.py):
+# Shared-transcriber mode:
 # run only the transcription service, no bot. Env-based because docker/runpod
 # backends pass Cmd as *arguments* to this entrypoint, not as a replacement.
 # In-pod default is local whisper; cwd /app so kiku's model cache lands in
-# /app/models (the BOT_MODEL_CACHE_DIR mount runtime-api adds to every pod).
+# /app/models.
 export STT_BACKEND="${STT_BACKEND:-whisper}"
 
 # The kiku binary links libcuda.so.1 (normally injected by the NVIDIA
@@ -27,9 +27,7 @@ echo "[KIOKU-BOT] Starting bot pod..."
 # remote (shared) instance — then skip it and save ~2.1GB VRAM per bot.
 # Pool-slot bots have no BOT_CONFIG yet at container start, so they keep the
 # local service as a safe fallback (empty/localhost URL → local).
-TX_URL=$(printf '%s' "${BOT_CONFIG:-}" | python3 -c 'import json,sys
-try: print(json.load(sys.stdin).get("transcriptionServiceUrl") or "")
-except Exception: print("")' 2>/dev/null || echo "")
+TX_URL=$(node -e 'try { process.stdout.write(JSON.parse(process.env.BOT_CONFIG).transcriptionServiceUrl || "") } catch {}')
 
 TRANS_PID=""
 case "$TX_URL" in

@@ -14,8 +14,8 @@ uuid.workspace = true
 chrono.workspace = true
 tokio.workspace = true
 tracing.workspace = true
-kioku-storage = { path = "../../crates/storage" }
-kioku-mcp = { path = "../../mcp" }
+kioku-storage = { path = "../storage" }
+kioku-mcp = { path = "../mcp" }
 redis = { version = "0.27", features = ["tokio-comp","connection-manager"] }
 url = "2"
 [dev-dependencies]

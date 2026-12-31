@@ -93,13 +93,7 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-too
 ENV PATH=/root/.cargo/bin:$PATH
 WORKDIR /build
 COPY services/Cargo.toml services/Cargo.lock ./
-COPY services/cli/crates cli/crates
 COPY services/crates crates
-COPY services/bins bins
-COPY services/api-gateway api-gateway
-COPY services/transcription transcription
-COPY services/mcp mcp
-COPY services/hivemind hivemind
 RUN --mount=type=cache,target=/root/.cargo/registry \
     --mount=type=cache,target=/root/.cargo/git \
     --mount=type=cache,id=kioku-cuda,target=/build/target,sharing=locked \
@@ -120,7 +114,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl gnupg \
-    python3 python3-pip \
     ffmpeg libsndfile1 \
     xvfb pulseaudio xserver-xephyr \
     libssl3 libxcb-xtest0 \

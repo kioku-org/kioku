@@ -15,7 +15,7 @@ assets
 docs
 tests
 
-services/hivemind/target
+services/crates/hivemind/target
 
 services/kioku/docs
 services/kioku/tests3

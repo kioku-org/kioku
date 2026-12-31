@@ -4,35 +4,62 @@ on:
   push:
     branches: [main, master]
     paths:
+      - 'services/crates/**'
       - 'services/dashboard/**'
-      - 'services/mcp/**'
-      - 'services/hivemind/**'
-      - 'services/cli/**'
-      - 'services/api-gateway/**'
-      - 'services/transcription/**'
       - 'services/Cargo.*'
       - 'services/rust-toolchain.toml'
       - '.github/workflows/service-tests.yml'
   pull_request:
     branches: [main, master]
     paths:
+      - 'services/crates/**'
       - 'services/dashboard/**'
-      - 'services/mcp/**'
-      - 'services/hivemind/**'
-      - 'services/cli/**'
-      - 'services/api-gateway/**'
-      - 'services/transcription/**'
       - 'services/Cargo.*'
       - 'services/rust-toolchain.toml'
       - '.github/workflows/service-tests.yml'
 
 jobs:
+  rust-services:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: isolated
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services
+      - run: cargo fmt -p kioku-worker --check
+      - run: cargo clippy --locked --profile ci -p kioku-worker --all-targets -- -D warnings
+      - run: cargo test --locked --profile ci -p kioku-worker -- --include-ignored
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379/1
+      - run: cargo test --locked --profile ci -p kioku-meeting -p kioku-runtime -p kioku-server -- --include-ignored
+        env:
+          TEST_DATABASE_URL: postgres://postgres:isolated@127.0.0.1:5432/postgres
+          TEST_REDIS_URL: redis://127.0.0.1:6379/0
+
   # ── Hivemind ──────────────────────────────────────────────────────────────
   hivemind-lint:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/hivemind
+        working-directory: services/crates/hivemind
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -52,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/hivemind
+        working-directory: services/crates/hivemind
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -88,7 +115,7 @@ jobs:
         with:
           workspaces: services
       - name: Clippy
-        run: cargo clippy --locked -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade -- -W clippy::all
+        run: cargo clippy --locked -p kioku-cli -- -W clippy::all
 
   cli-unit:
     runs-on: ubuntu-latest
@@ -102,7 +129,7 @@ jobs:
         with:
           workspaces: services
       - name: Unit tests
-        run: cargo test --locked --profile ci -p kioku-cli -p cc-auth -p cc-kioku -p cc-upgrade --lib --bins --tests
+        run: cargo test --locked --profile ci -p kioku-cli --lib --bins --tests
 
   # ── Dashboard ─────────────────────────────────────────────────────────────
   dashboard-unit:
@@ -211,18 +238,9 @@ jobs:
       - name: Make binary executable
         run: chmod +x hivemind-bin/kioku-hivemind
 
-      - name: Wait for pgvector
+      - name: Verify pgvector is available
         run: |
-          for i in $(seq 1 20); do
-            if curl -sf http://localhost:6333/healthz >/dev/null 2>&1; then
-              echo "pgvector is ready"
-              exit 0
-            fi
-            echo "Waiting for pgvector... ($i/20)"
-            sleep 3
-          done
-          echo "pgvector failed to become ready"
-          exit 1
+          psql "$DATABASE_URL" -Atc "SELECT name FROM pg_available_extensions WHERE name = 'vector'" | grep -qx vector
 
       - name: Start hivemind
         run: |
@@ -247,10 +265,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.95.0
       - name: Hivemind integration tests
         run: cargo test --locked
-        working-directory: services/hivemind/tests
+        working-directory: services/crates/hivemind/tests
 
       - name: CLI integration tests
-        run: cargo test --locked -p cc-kioku --test integration_test --features integration
+        run: cargo test --locked -p kioku-cli --test integration_test --features integration
         working-directory: services
 
       - uses: actions/download-artifact@v4
@@ -264,7 +282,7 @@ jobs:
           ./mcp-bin/kioku-mcp &
           mcp_pid=$!
           trap 'kill "$mcp_pid" 2>/dev/null || true' EXIT
-          bash services/mcp/tests/smoke.sh
+          bash services/crates/mcp/tests/smoke.sh
 
       - uses: actions/setup-node@v4
         with:

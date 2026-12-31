@@ -1,19 +1,8 @@
 [workspace]
 resolver = "2"
-members = [
-    "api-gateway",
-    "crates/*",
-    "bins/*",
-    "mcp",
-    "transcription",
-    "hivemind",
-    "cli/crates/cc-auth",
-    "cli/crates/cc-cli",
-    "cli/crates/cc-kioku",
-    "cli/crates/cc-upgrade",
-]
-default-members = ["api-gateway"]
-exclude = ["hivemind/tests"]
+members = ["crates/*"]
+default-members = ["crates/api-gateway"]
+exclude = ["crates/hivemind/tests"]
 
 [workspace.package]
 version = "0.1.3"
@@ -25,9 +14,6 @@ repository = "https://github.com/kioku-org/kioku"
 [workspace.dependencies]
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono", "derive", "uuid"] }
 anyhow = "1"
-cc-auth = { path = "cli/crates/cc-auth" }
-cc-kioku = { path = "cli/crates/cc-kioku" }
-cc-upgrade = { path = "cli/crates/cc-upgrade" }
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive", "env"] }
 clap_complete = "4"

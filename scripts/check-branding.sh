@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 pattern='vexa'
 allowlist=(
-  '^services/hivemind/migrations/'
-  '^services/crates/storage/src/schema\.sql$'
-  '^services/hivemind/src/services/vector/tests\.rs$'
+  '^services/crates/hivemind/migrations/'
+  '^scripts/check-branding\.sh$'
+  '^services/crates/hivemind/src/services/vector/tests\.rs$'
   '^ACKNOWLEDGMENTS\.md$'
   '^SESSION\.md$'
   '^PLAN\.md$'
@@ -22,9 +22,11 @@ filter_allowlist() {
   done
 }
 # Paths (case-insensitive)
-path_hits=$(git ls-files | grep -i "$pattern" | filter_allowlist || true)
+path_hits=$(git ls-files | while IFS= read -r path; do
+  if [[ -e "$path" || -L "$path" ]]; then printf '%s\n' "$path"; fi
+done | grep -i "$pattern" | filter_allowlist || true)
 # Contents (case-insensitive, skip binary)
-content_hits=$(git grep -inI "$pattern" -- . ':!ACKNOWLEDGMENTS.md' ':!services/hivemind/migrations' ':!services/crates/storage/src/schema.sql' ':!services/hivemind/src/services/vector/tests.rs' ':!SESSION.md' ':!PLAN.md' || true)
+content_hits=$(git grep -ilI "$pattern" -- . | filter_allowlist || true)
 if [[ -n "$path_hits$content_hits" ]]; then
   echo "Legacy branding found:" >&2
   [[ -n "$path_hits" ]] && echo "$path_hits" >&2

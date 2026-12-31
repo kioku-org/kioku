@@ -3,19 +3,21 @@ title: "Kioku CLI"
 ---
 The `kioku` CLI is a Rust binary that provides terminal access to Hivemind, Kioku meetings, and Google Calendar.
 
-## Crates
+## CLI modules
 
-| Crate | Purpose |
+The `kioku-cli` package builds the `kioku` executable and a library shared with its tests.
+
+| Module | Purpose |
 |---|---|
-| `cc-cli` | Clap command dispatcher (binary: `kioku`) |
-| `cc-kioku` | HTTP client over reqwest |
-| `cc-auth` | Auth file management (`~/.config/kioku/auth.json`, `~/.config/kioku/google-calendar.json`) |
-| `cc-upgrade` | Self-update via GitHub releases |
+| `cli` and `commands` | Clap command dispatcher (binary: `kioku`) |
+| `client` | HTTP client over reqwest |
+| `auth` | Auth file management (`~/.config/kioku/auth.json`, `~/.config/kioku/google-calendar.json`) |
+| `upgrade` | Self-update via GitHub releases |
 
 ## Installation
 
 ```bash
-cargo install --path services/cli/crates/cc-cli
+cargo install --path services/crates/cli
 ```
 
 Or build from source:

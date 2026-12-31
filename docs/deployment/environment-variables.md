@@ -146,6 +146,6 @@ enabled, the shared `kioku-whisper` service — both run the same Rust
 | Variable | Default | Description |
 |---|---|---|
 | `KIOKU_KIOKU_PATH` | `../../services` | Root of the services directory (for Docker build contexts) |
-| `HIVEMIND_PATH` | `../../services/hivemind` | Path to hivemind source (for Docker builds) |
+| `HIVEMIND_PATH` | `../../services/crates/hivemind` | Path to hivemind source (for Docker builds) |
 | `CONTAINER_DISK_GB` | `20` | Default container disk used by `deployment/docker/scripts/runpod/deploy.sh` for the stateful pod |
 | `STATEFUL_RUNPOD_CLOUD_TYPE` | `COMMUNITY` | Cloud tier used by `deployment/docker/scripts/runpod/deploy.sh` for the long-lived stateful pod |

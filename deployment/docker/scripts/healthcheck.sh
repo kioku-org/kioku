@@ -42,24 +42,15 @@ echo "  Kioku Platform Health Check"
 echo "═══════════════════════════════════════════"
 echo ""
 
-echo "Stateful containers:"
-check_container "postgres"
-
-echo ""
-echo "Stateless containers:"
-check_container "kioku-ollama"
-check_container "kioku-hivemind"
-check_container "kioku-dashboard"
-check_container "kioku-kioku-runtime-api-local"
-check_container "kioku-mcp"
-check_container "kioku-kioku-api-gateway"
-check_container "kioku-kioku-admin-api"
-check_container "kioku-kioku-meeting-api"
-check_container "kioku-kioku-agent-api"
-check_container "kioku-kioku-transcription-service"
-check_container "kioku-kioku-redis"
-check_container "kioku-kioku-minio"
-
+echo "Stateful container:"
+check_container "kioku-stateful"
+for service in kioku-server kioku-worker; do
+    if docker exec kioku-stateful pgrep -x "$service" >/dev/null; then
+        echo "  $service running"
+    else
+        echo "  $service missing"
+    fi
+done
 
 echo ""
 echo "Bot image:"
@@ -74,10 +65,8 @@ echo ""
 echo "HTTP Endpoints:"
 check_http "http://localhost:9100/health"      "Hivemind API"
 check_http "http://localhost:8056"             "Kioku API Gateway"
-check_http "http://localhost:8057"             "Kioku Admin API"
 check_http "http://localhost:18888/health"     "Kioku MCP"
 check_http "http://localhost:3001/api/health"  "Dashboard"
-check_http "http://localhost:9000/minio/health/live" "Minio"
 
 echo ""
 echo "═══════════════════════════════════════════"

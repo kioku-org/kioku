@@ -6,23 +6,26 @@ name: kioku-model-warmup
 # Usage:
 #   BOT_MODEL_CACHE_DIR=/opt/kioku/models docker compose -f docker-compose.stateless.yml run --rm model-warmup
 #
-# The same BOT_MODEL_CACHE_DIR must be set in docker-compose.stateful.yml so
-# runtime-api-local mounts it into each spawned bot pod.
+# Mount the same directory at /app/models in local Whisper containers.
 
 services:
   model-warmup:
     image: ghcr.io/kioku-org/kioku-stateless:latest
     container_name: model-warmup
     entrypoint:
-      - python3
-      - -c
+      - /bin/sh
+      - -ec
       - |
-        from faster_whisper import WhisperModel
-        import os
-        m = os.getenv("MODEL_SIZE", "large-v3-turbo")
-        print(f"[warmup] downloading {m} ...")
-        WhisperModel(m, download_root="/app/models", device="cpu", compute_type="int8")
-        print("[warmup] done.")
+        case "$$MODEL_SIZE" in ""|*[!a-zA-Z0-9_.-]*) exit 2 ;; esac
+        model="ggml-$$MODEL_SIZE.bin"
+        cd /app/models
+        test ! -s "$$model" || exit 0
+        tmp=$$(mktemp .warmup.XXXXXXXX)
+        trap 'rm -f "$$tmp"' EXIT
+        curl -fsSL --retry 3 "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$$model" -o "$$tmp"
+        test -s "$$tmp"
+        chmod 644 "$$tmp"
+        mv "$$tmp" "$$model"
     environment:
       - MODEL_SIZE=${BOT_WHISPER_MODEL:-large-v3-turbo}
     volumes:

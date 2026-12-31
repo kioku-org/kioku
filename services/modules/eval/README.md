@@ -11,9 +11,7 @@ correctly?
 Two properties make it more than a demo:
 
 - **Ground truth.** Every bot speaks a known TTS clip that leads with a self-ID
-  ("Boris here…"), so we know *exactly* who said what and when. The captured
-  transcript can be **scored automatically** (completeness / leakage /
-  attribution), not just eyeballed.
+  ("Boris here…"), so we know *exactly* who said what and when. Compare the transcript with the saved timeline.
 - **Reproducible & controllable.** You dial the stressors — number of speakers,
   speech length, overlap — and replay the *same* meeting shape. Precisely the
   thing you can't do with real humans.
@@ -28,7 +26,7 @@ And the *same* live workflow works on a genuine meeting with real people on the
 desktop — this harness just makes the setup **reproducible and controllable**
 instead of ad-hoc.
 
-## What it does — four stages
+## What it does — three stages
 
 1. **corpus** — generate & cache a pool of TTS clips per speaker (Deepgram Aura,
    1–30 s). The clip **text is the ground truth**.
@@ -36,14 +34,12 @@ instead of ad-hoc.
    a time, staggered**, so the egress IP isn't flagged. Each is its own test account.
 3. **drive** — the admitted bots speak the clips on a controlled timeline (you set
    #speakers, length, overlap); who-spoke-when is written to `truth.jsonl`.
-4. **judge** — pull the captured transcript and score it against ground truth
-   (eyeball the same meeting live in the extension at the same time).
 
 ## Operating it
 
 The setup, the run commands, the dials, and the metrics are in the agent guide —
 **[CLAUDE.md](CLAUDE.md)**. In short: fill `secrets.env`, then
-`./bin/eval.sh launch` → `drive` → `judge`.
+`./bin/eval.sh launch` → `drive`.
 
 > Fixtures (`cache/`), `truth.jsonl`, and `secrets.env` are git-ignored — speech
 > fixtures and real transcripts **never** go in the repo.

@@ -20,22 +20,20 @@ licenses noted below.
   top of. Copyright © Vexa-ai. **Apache License 2.0.** Kioku started as a
   clone of Vexa (`services/vexa`), later flattened directly into `services/`.
   Vexa-derived code makes up the bot/meeting/dashboard layer:
-  `services/vexa-bot/`, `services/modules/`, `services/dashboard/`,
-  `services/mcp/`, `services/meeting-api/`, `services/admin-api/`,
-  `services/agent-api/`, `services/api-gateway/`, `services/router/`,
-  `services/cookie/`, `services/runtime-api/`, and `services/transcription-service/`.
+  `services/kioku-bot/`, `services/modules/`, `services/dashboard/`,
+  `services/crates/mcp/`, `services/crates/api-gateway/`, and `services/crates/transcription/`.
   It has since been extended and rebranded
   (dashboard UI, auth flow, MCP tools) but the architecture and a large share
   of the implementation is Vexa's. The `@vexaai/transcript-rendering` npm
   package and internal `@vexa/*` workspace modules are used as-is from
-  upstream. **`services/hivemind/` (the Rust knowledge/vector layer) and
-  `services/cli/` are Kioku-original, not derived from Vexa.**
+  upstream. **`services/crates/hivemind/` (the Rust knowledge/vector layer) and
+  `services/crates/cli/` are Kioku-original, not derived from Vexa.**
 - **[langchain-rust](https://github.com/Abraxas-365/langchain-rust)** by
   **Abraxas-365** — Rust LLM/vectorstore framework. Copyright © Abraxas-365.
   **MIT License.** Hivemind depends on a fork,
   [`coolcmyk/langchain-rust-openrouter`](https://github.com/coolcmyk/langchain-rust-openrouter),
   which adds OpenRouter support on top of the upstream crate (`Cargo.toml`
-  in `services/hivemind/`).
+  in `services/crates/hivemind/`).
 
 ---
 
@@ -57,7 +55,7 @@ Hub images):
 
 ## Rust dependencies
 
-Core crates used by `services/hivemind/` and `services/cli/` (both
+Core crates used by `services/crates/hivemind/` and `services/crates/cli/` (both
 MIT-licensed workspaces):
 
 | Crate | Purpose | License |
@@ -75,37 +73,13 @@ MIT-licensed workspaces):
 | [reqwest](https://github.com/seanmonstar/reqwest) | HTTP client | MIT / Apache-2.0 |
 | [serde](https://github.com/serde-rs/serde) / [serde_json](https://github.com/serde-rs/json) | Serialization | MIT / Apache-2.0 |
 | [uuid](https://github.com/uuid-rs/uuid) | UUID generation | MIT / Apache-2.0 |
-| [clap](https://github.com/clap-rs/clap) | CLI argument parsing (`services/cli/`) | MIT / Apache-2.0 |
+| [clap](https://github.com/clap-rs/clap) | CLI argument parsing (`services/crates/cli/`) | MIT / Apache-2.0 |
 | [crossterm](https://github.com/crossterm-rs/crossterm) | Terminal UI for the CLI's provider selector | MIT |
 | [tracing](https://github.com/tokio-rs/tracing) | Structured logging | MIT |
 
-## Python dependencies
-
-Shared across `meeting-api`, `mcp`, `admin-api`, `agent-api`, `api-gateway`,
-`router` and `transcription-service`.
-
-| Package | Purpose | License |
-|---|---|---|
-| [FastAPI](https://github.com/tiangolo/fastapi) | Web framework for all Python services | MIT |
-| [Uvicorn](https://github.com/encode/uvicorn) | ASGI server | BSD-3-Clause |
-| [Starlette](https://github.com/encode/starlette) | ASGI toolkit (FastAPI dependency) | BSD-3-Clause |
-| [Pydantic](https://github.com/pydantic/pydantic) | Data validation | MIT |
-| [HTTPX](https://github.com/encode/httpx) | Async HTTP client | BSD-3-Clause |
-| [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy) + [asyncpg](https://github.com/MagicStack/asyncpg) | ORM / async Postgres driver | MIT / Apache-2.0 |
-| [Alembic](https://github.com/sqlalchemy/alembic) | DB migrations | MIT |
-| [redis-py](https://github.com/redis/redis-py) | Redis client | MIT |
-| [boto3](https://github.com/boto/boto3) | S3/MinIO client | Apache-2.0 |
-| [fastapi-mcp](https://github.com/tadata-org/fastapi_mcp) | Exposes FastAPI routes as MCP tools | MIT |
-| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Speech-to-text transcription engine | MIT |
-| [langdetect](https://github.com/Mimino666/langdetect) | Language detection for TTS | MIT |
-| [croniter](https://github.com/kiorky/croniter) | Cron schedule parsing (`agent-api`) | MIT |
-| [python-multipart](https://github.com/Kludex/python-multipart) | Multipart/form-data parsing | Apache-2.0 |
-| [NumPy](https://github.com/numpy/numpy) | Numeric arrays for audio processing | BSD-3-Clause |
-| [soundfile](https://github.com/bastibe/python-soundfile) | Audio I/O | BSD-3-Clause |
-
 ## Node / dashboard dependencies
 
-`services/dashboard/` (Next.js) and `services/vexa-bot/core/`:
+`services/dashboard/` (Next.js) and `services/kioku-bot/core/`:
 
 | Package | Purpose | License |
 |---|---|---|
@@ -144,12 +118,12 @@ Kioku's own code is **MIT** (see [`LICENSE`](LICENSE)). Two things are worth
 flagging for anyone redistributing a build:
 
 - **Vexa-derived services are Apache-2.0.** Per Apache-2.0 §4, any
-  redistribution of `services/vexa-bot/`, `services/dashboard/`,
-  `services/mcp/`, and the other Vexa-originated services listed above must
+  redistribution of `services/kioku-bot/`, `services/dashboard/`,
+  `services/crates/mcp/`, and the other Vexa-originated services listed above must
   retain Vexa's copyright and license notices (see
-  [`services/vexa-bot/LICENSE`](services/vexa-bot/LICENSE)) and note that
-  those files were changed. This does not affect `services/hivemind/` or
-  `services/cli/`, which are MIT and Kioku-original.
+  [`services/kioku-bot/LICENSE`](services/kioku-bot/LICENSE)) and note that
+  those files were changed. This does not affect `services/crates/hivemind/` or
+  `services/crates/cli/`, which are MIT and Kioku-original.
 - **MinIO is AGPL-3.0.** It is bundled as an unmodified binary in the
   stateful image purely as infrastructure (S3-compatible storage for
   recordings), the same way Postgres or Redis are — Kioku's own code does not

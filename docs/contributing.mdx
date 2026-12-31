@@ -8,31 +8,21 @@ Development setup, testing, and git workflow.
 ```
 kioku/
 ├── services/
-│   ├── cli/                    # Kioku CLI (Rust)
-│   │   ├── crates/
-│   │   │   ├── cc-cli/         # Binary: kioku
-│   │   │   ├── cc-kioku/       # HTTP client
-│   │   │   ├── cc-auth/        # Auth file management
-│   │   │   └── cc-upgrade/     # Self-update
-│   │   └── AGENTS.md           # Rust agent guidelines
-│   ├── hivemind/                # Core API server (Rust/axum) — auth, workspaces,
-│   │   ├── src/                 # knowledge base, meeting ingestion
-│   │   │   ├── handlers/        # HTTP handlers
-│   │   │   ├── repos/           # Data access layer
-│   │   │   └── services/        # Business logic
-│   │   └── migrations/          # SQL migrations
-│   ├── mcp/                     # MCP server (Rust) — search/meetings/docs tools
-│   ├── meeting-api/             # Meeting lifecycle + transcript collection (Python)
-│   ├── api-gateway/             # Public Kioku-compatible gateway (Rust)
-│   ├── admin-api/                # Admin/billing API (Python)
-│   ├── agent-api/                # AI agent chat backend (Python)
-│   ├── runtime-api/              # Bot pod orchestration — local Docker or RunPod (Python)
-│   ├── transcription/             # STT service (Rust, kiku/whisper.cpp) — local GPU/CPU
-│   │                               # or cloud (Chirp/gpt-4o-mini-transcribe via OpenRouter)
+│   ├── Cargo.toml               # Rust workspace
+│   ├── crates/
+│   │   ├── server/              # HTTP server
+│   │   ├── worker/              # Background jobs
+│   │   ├── admin/               # Authentication and administration
+│   │   ├── api-gateway/         # Public API routing
+│   │   ├── meeting/             # Meeting lifecycle
+│   │   ├── runtime/             # Bot infrastructure
+│   │   ├── storage/             # PostgreSQL schema and connections
+│   │   ├── hivemind/            # Knowledge and retrieval
+│   │   ├── mcp/                 # MCP tools
+│   │   ├── transcription/       # Speech recognition
+│   │   └── cli/                 # kioku executable, HTTP client, auth and updates
 │   ├── kioku-bot/                  # Meeting-joining browser bot (TypeScript, Playwright)
 │   ├── dashboard/                 # Next.js web dashboard
-│   ├── cookie/                    # Google session cookie service (Python)
-│   ├── libs/                      # Shared Rust libs (admin-models, meeting-models, schema-sync)
 │   └── modules/                   # Shared bot-pipeline modules (gmeet, recorder, recording, ...)
 ├── deployment/
 │   └── docker/
@@ -60,11 +50,9 @@ cargo test --locked -p kioku-hivemind --bin kioku-hivemind
 cargo run --locked -p kioku-cli -- --help
 ```
 
-Run `cargo test --locked --workspace --profile ci` to check all eight packages. The Hivemind live suite has its own manifest at `hivemind/tests/Cargo.toml`. See [Testing](/testing) for service prerequisites.
+Run `cargo test --locked --workspace --profile ci` to check all workspace packages. The Hivemind live suite has its own manifest at `crates/hivemind/tests/Cargo.toml`. See [Testing](/testing) for service prerequisites.
 
 For a local build with timing data, run `cargo build --locked --timings -p kioku-api-gateway`. Keep your target directory and compiler flags stable between edits to reuse artifacts. Build Docker images from the repository root so Cargo can resolve every member.
-
-See `services/cli/AGENTS.md` for Rust coding guidelines.
 
 ### CLI Releases
 

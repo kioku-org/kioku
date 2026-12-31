@@ -67,10 +67,10 @@ one workspace, but the relationship is many-to-many via `workspace_members`.
 
 ## Why two systems, not one
 
-- **Hivemind** (`services/hivemind`, schema `hivemind`): `kioku_<hex>` keys,
+- **Hivemind** (`services/crates/hivemind`, schema `hivemind`): `kioku_<hex>` keys,
   bcrypt-hashed in `workspace_api_keys`. Owns CLI/MCP-facing auth — the
   credential a user actually holds (`kioku signin --api-key ...`).
-- **Kioku** (`services/admin-api` + `services/meeting-api`, schema `kioku`):
+- **Kioku** (`services/crates/admin` + `services/crates/meeting`, schema `kioku`):
   plaintext `api_tokens`, validated by `admin-api`'s `POST /internal/validate`.
   Owns bot-management auth (`X-API-Key` on the gateway's `/bots*` routes).
 
@@ -85,7 +85,7 @@ provisioned lazily.
 1. A Hivemind user calls anything that proxies to Kioku (`POST /kioku/bots`,
    `GET /kioku/bots/status`, `DELETE /kioku/bots/:platform/:native_meeting_id`,
    `GET /kioku/meetings`, or the `GET /kioku/token` exchange endpoint).
-2. `resolve_kioku_api_key` (`services/hivemind/src/handlers/kioku.rs`) checks
+2. `resolve_kioku_api_key` (`services/crates/hivemind/src/handlers/kioku.rs`) checks
    `hivemind.users.kioku_token`. If already set, use it — no network call.
 3. If unset, find-or-create the Kioku user by email
    (`POST {kioku_admin_api_url}/admin/users`, admin-api's existing
@@ -106,9 +106,9 @@ downtime-risking migration of either service's existing credential table.
 
 ## MCP unification
 
-The single unified MCP server (`services/mcp`, `kioku-mcp`, port 18888) hosts both the
+The single unified MCP server (`services/crates/mcp`, `kioku-mcp`, port 18888) hosts both the
 knowledge tools and the meeting/bot tools behind one endpoint. For meeting/bot tools, it
-calls `GET /kioku/token` on Hivemind first (`resolve_kioku_key` in `services/mcp/src/auth.rs`) to resolve
+calls `GET /kioku/token` on Hivemind first (`resolve_kioku_key` in `services/crates/mcp/src/auth.rs`) to resolve
 whichever Kioku credential it was given (JWT, `kioku_...` key, or a raw Kioku key) into the
 caller's per-user Kioku API key, then forwards to the Kioku gateway as `X-API-Key`. For
 knowledge tools, it forwards the caller's original bearer token straight to Hivemind, which

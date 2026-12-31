@@ -7,13 +7,11 @@ services:
       context: ../../
       dockerfile: deployment/docker/Dockerfile.stateful
     container_name: kioku-stateful
-    group_add:
-      - "${DOCKER_GID:-983}"
     ports:
       - "${KIOKU_API_PORT:-8056}:8056"
       - "${HIVEMIND_PORT:-9100}:9100"
       - "3001:3001"
-      - "18888:18888"
+      - "18888:18889"
       - "2222:22"
     environment:
       # ── Database ──────────────────────────────────────────────────────────────
@@ -58,8 +56,6 @@ services:
       - RUNPOD_API_KEY=${RUNPOD_API_KEY:-}
       - RUNPOD_GPU_TYPES=${RUNPOD_GPU_TYPES:-NVIDIA GeForce RTX 3090,NVIDIA RTX A5000,NVIDIA RTX A4000}
       - RUNPOD_CLOUD_TYPE=${RUNPOD_CLOUD_TYPE:-COMMUNITY}
-      # ── Cookie service ────────────────────────────────────────────────────────
-      - COOKIE_SERVICE_TOKEN=${COOKIE_SERVICE_TOKEN:-}
       # ── Integrations ──────────────────────────────────────────────────────────
       - KIOKU_TRANSCRIBER_API_KEY=${KIOKU_TRANSCRIBER_API_KEY:-}
       - ZOOM_CLIENT_ID=${ZOOM_CLIENT_ID:-}
@@ -99,14 +95,11 @@ services:
       - /dev/dri:/dev/dri
       - /dev/nvidia-modeset:/dev/nvidia-modeset
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - postgres-data:/data/postgresql
       - redis-data:/data/redis
       - minio-data:/data/minio
       - ollama-data:/data/ollama/models
-      - cookie-data:/data/cookie
       - recordings-data:/data/recordings
-      - ./configs/runtime-profiles.yaml:/app/profiles.yaml:ro
       - ./cloudflared.yml:/etc/cloudflared/config.yml:ro
       - ${CLOUDFLARED_CREDENTIALS_DIR:-~/.cloudflared}:/etc/cloudflared/creds:ro
     networks:
@@ -182,8 +175,6 @@ volumes:
     name: kioku-minio-data
   ollama-data:
     name: kioku-ollama-data
-  cookie-data:
-    name: kioku-cookie-data
   recordings-data:
     name: kioku-recordings-data
 

@@ -15,7 +15,7 @@ Root causes:
 
 ## WHAT -- current 3-layer protection and where it fails
 
-### Layer 1: [transcription-service](../../transcription-service/README.md) (faster-whisper parameters)
+### Layer 1: [transcription-service](../../crates/transcription/README.md) (faster-whisper parameters)
 
 | Parameter | Current Value | Status |
 |---|---|---|

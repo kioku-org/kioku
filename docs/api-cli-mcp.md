@@ -78,8 +78,8 @@ The `kioku` CLI is a Rust binary that wraps Hivemind, Kioku, and Google Calendar
 ### Install
 
 ```bash
-cd services/cli
-cargo install --path crates/cc-cli
+cd services
+cargo install --path crates/cli
 ```
 
 ### Configure
@@ -164,7 +164,7 @@ hidden commands, and the sign-in OAuth flow.
 
 ## MCP Tools
 
-Kioku runs **one** unified MCP server (`services/mcp`, binary `kioku-mcp`) at
+Kioku runs **one** unified MCP server (`services/crates/mcp`, binary `kioku-mcp`) at
 `/mcp` (Streamable HTTP), port **18888** — reachable at `mcp.kioku.chat/mcp` on hosted, or
 via api-gateway's `/mcp` forward. It hosts both the knowledge tools and the meeting/bot
 tools behind one endpoint and one credential.

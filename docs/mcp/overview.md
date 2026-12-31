@@ -5,7 +5,7 @@ Connect AI clients to your Kioku knowledge base and meeting tools via the Model 
 
 ## What is MCP?
 
-The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is an open standard that lets AI applications call external tools. Kioku runs **one** MCP server — `services/mcp`, a Rust binary called `kioku-mcp` — exposing all 25 tools (knowledge and meetings alike) behind a single Streamable HTTP endpoint.
+The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is an open standard that lets AI applications call external tools. Kioku runs **one** MCP server — `services/crates/mcp`, a Rust binary called `kioku-mcp` — exposing all 25 tools (knowledge and meetings alike) behind a single Streamable HTTP endpoint.
 
 <Note>
   Earlier revisions of this service were split into a Python meeting-MCP and a

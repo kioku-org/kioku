@@ -204,7 +204,7 @@ declare function addSegment<T extends TranscriptSegment>(segments: readonly T[],
 declare function bootstrapSegments<T extends TranscriptSegment>(segments: T[]): T[];
 
 /**
- * Raw WebSocket message from the Vexa gateway.
+ * Raw WebSocket message from the Kioku gateway.
  * Handles both current ("transcript") and legacy ("transcript.mutable") formats.
  */
 interface TranscriptMessage {
@@ -259,7 +259,7 @@ interface TranscriptManager<T extends TranscriptSegment = TranscriptSegment> {
  * Create a transcript manager that handles the full pipeline:
  * WS message parsing → confirmed/pending state → dedup → sort.
  *
- * The manager understands both the current Vexa WS format
+ * The manager understands both the current Kioku WS format
  * (`{type: "transcript", confirmed: [...], pending: [...]}`) and
  * the legacy format (`{type: "transcript.mutable", payload: {segments: [...]}}`).
  */
