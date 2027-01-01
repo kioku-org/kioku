@@ -339,7 +339,6 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let pool = kioku_storage::connect().await?;
     kioku_storage::migrate(&pool).await?;
-    kioku_admin::migrate(&pool).await?;
     let client = redis::Client::open(std::env::var("REDIS_URL")?)?;
     let mut redis = client.get_connection_manager().await?;
     let http = reqwest::Client::builder()

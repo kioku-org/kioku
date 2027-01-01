@@ -48,7 +48,6 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let pool = kioku_storage::connect().await?;
     kioku_storage::migrate(&pool).await?;
-    kioku_admin::migrate(&pool).await?;
     let redis = redis::Client::open(env::var("REDIS_URL")?)?
         .get_connection_manager()
         .await?;
@@ -80,7 +79,6 @@ async fn main() -> anyhow::Result<()> {
         _ => gateway,
     };
     tokio::try_join!(
-        serve(local(8001), kioku_admin::router(pool.clone())),
         serve(local(meeting_port), kioku_meeting::router(pool, redis)),
         serve(local(18888), kioku_mcp::router().0),
         serve(SocketAddr::new(bind, port), gateway),

@@ -37,7 +37,6 @@ fn screens_render_at_phone_and_desktop_widths() {
                 Page::Knowledge,
                 Page::Workspace,
                 Page::Settings,
-                Page::Admin,
                 Page::Webhook,
                 Page::Tools,
             ] {
@@ -55,14 +54,13 @@ fn signout_discards_in_flight_data_and_credentials() {
     let mut dashboard = Dashboard::new(&ctx, "https://example.test/".into());
     dashboard.profile = json!({"email":"one@example.test"});
     dashboard.api.meeting = "test".into();
-    dashboard.api.admin = "admin".into();
     dashboard.secret = "secret".into();
     dashboard.id_lang = true;
     let (tx, rx) = mpsc::channel();
     dashboard.api.pending = Some((Task::List, rx));
     dashboard.sign_out(&ctx);
     assert!(tx.send(Ok(json!({"meetings":[{"id":1}]}))).is_err());
-    assert!(dashboard.api.admin.is_empty() && dashboard.api.meeting.is_empty());
+    assert!(dashboard.api.meeting.is_empty());
     assert!(dashboard.profile.is_null() && dashboard.secret.is_empty());
     assert!(dashboard.id_lang);
     assert_eq!(dashboard.api.origin, "https://example.test");

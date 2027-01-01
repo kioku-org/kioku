@@ -12,7 +12,6 @@ pub enum Page {
     Workspace,
     Settings,
     Webhook,
-    Admin,
     Tools,
 }
 #[derive(Default, PartialEq, Clone, Copy)]
@@ -55,7 +54,6 @@ pub struct Dashboard {
     pub(crate) search: String,
     pub(crate) hits: Vec<Value>,
     pub(crate) members: Vec<Value>,
-    pub(crate) users: Vec<Value>,
     pub(crate) keys: Vec<Value>,
     pub(crate) key_name: String,
     pub(crate) secret: String,
@@ -157,10 +155,6 @@ impl Dashboard {
         self.next_poll = None;
         self.secret.clear();
         self.signing_secret.clear();
-        if page != Page::Admin {
-            self.api.admin.clear();
-            self.users.clear()
-        }
         match page {
             Page::Meetings if !self.api.meeting.is_empty() => self.load(ctx),
             Page::Knowledge => self.get(ctx, Task::Documents, "/hivemind/knowledge/documents"),
@@ -290,8 +284,6 @@ impl Dashboard {
                 self.key_name.clear();
                 self.get(ctx, Task::Keys, "/hivemind/workspace/auth-keys");
             }
-            Task::Users => self.users = rows(v),
-            Task::UserSaved => self.get(ctx, Task::Users, "/admin/users"),
             Task::Webhook => {
                 self.signing_secret.clear();
                 self.notice = self.t("Webhook updated", "Webhook diperbarui").into();
@@ -318,10 +310,6 @@ impl Dashboard {
                         self.api.session.clear();
                         Api::clear_session();
                         self.profile = Value::Null;
-                    }
-                    if task == Task::Users {
-                        self.users.clear();
-                        self.api.admin.clear()
                     }
                     self.error = error;
                 }

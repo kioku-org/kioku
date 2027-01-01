@@ -203,59 +203,6 @@ impl Dashboard {
             }
         });
     }
-    pub(super) fn admin(&mut self, ctx: &Context, ui: &mut Ui) {
-        card(ui, |ui| {
-            title(ui, self.t("Operator access", "Akses operator"));
-            sub(ui,self.t("The server requires a separate admin key. Leaving this page clears it.","Server memerlukan kunci admin terpisah. Kunci dihapus saat Anda meninggalkan halaman ini."));
-            field(ui, &mut self.api.admin, "X-Admin-API-Key", true);
-            if primary(
-                ui,
-                self.t("List users", "Daftar pengguna"),
-                !self.busy() && !self.api.admin.trim().is_empty(),
-            ) {
-                self.get(ctx, Task::Users, "/admin/users")
-            }
-        });
-        let mut edit = None;
-        for u in &mut self.users {
-            let id = u["id"].as_i64().unwrap_or_default();
-            ui.push_id(id, |ui| {
-                card(ui, |ui| {
-                    title(ui, text(u, "email"));
-                    sub(ui, text(u, "tier"));
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(if self.id_lang {
-                            "Batas bot"
-                        } else {
-                            "Concurrent bots"
-                        });
-                        let mut limit = u["max_concurrent_bots"].as_i64().unwrap_or_default();
-                        if ui
-                            .add(egui::DragValue::new(&mut limit).range(0..=1000))
-                            .changed()
-                        {
-                            u["max_concurrent_bots"] = json!(limit)
-                        }
-                        if ui
-                            .button(if self.id_lang { "Simpan" } else { "Save" })
-                            .clicked()
-                        {
-                            edit = Some((id, limit))
-                        }
-                    });
-                })
-            });
-        }
-        if let Some((id, limit)) = edit {
-            self.call(
-                ctx,
-                Task::UserSaved,
-                "PATCH",
-                &format!("/admin/users/{id}"),
-                json!({"max_concurrent_bots":limit}),
-            );
-        }
-    }
     pub(super) fn tools(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             title(ui, "MCP");

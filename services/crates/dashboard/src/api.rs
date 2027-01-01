@@ -21,10 +21,8 @@ pub enum Task {
     Keys,
     CreatedKey,
     Members,
-    Users,
     Webhook,
     Upload,
-    UserSaved,
     Revoke,
     Removed,
     Stop,
@@ -37,7 +35,6 @@ pub struct Api {
     pub origin: String,
     pub session: String,
     pub meeting: String,
-    pub admin: String,
     pub pending: Option<(Task, Receiver<Result>)>,
 }
 
@@ -117,9 +114,7 @@ impl Api {
             request.headers.insert("Content-Type", "application/json");
             request.body = body.to_string().into_bytes();
         }
-        if path.starts_with("/admin/") {
-            request.headers.insert("X-Admin-API-Key", &self.admin);
-        } else if path == "/hivemind/auth/token" {
+        if path == "/hivemind/auth/token" {
             request.headers.insert("X-API-Key", &self.meeting);
         } else if path.starts_with("/hivemind/") {
             if !self.session.is_empty() {
@@ -217,17 +212,15 @@ mod tests {
         let api = Api {
             session: "session".into(),
             meeting: "personal".into(),
-            admin: "operator".into(),
             ..Default::default()
         };
         for (path, name, expected) in [
             ("/meetings", "X-API-Key", "personal"),
             ("/hivemind/auth/me", "Authorization", "Bearer session"),
-            ("/admin/users", "X-Admin-API-Key", "operator"),
         ] {
             let r = api.request("GET", path, Value::Null);
             assert_eq!(r.headers.get(name), Some(expected));
-            for other in ["X-API-Key", "Authorization", "X-Admin-API-Key"] {
+            for other in ["X-API-Key", "Authorization"] {
                 if other != name {
                     assert_eq!(r.headers.get(other), None);
                 }

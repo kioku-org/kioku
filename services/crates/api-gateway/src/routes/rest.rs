@@ -28,16 +28,6 @@ fn not_configured(name: &str) -> Response {
         .into_response()
 }
 
-/// Generic `/admin/{path}` forwarder — admin-api validates X-Admin-API-Key itself.
-async fn forward_admin(
-    State(state): State<AppState>,
-    Path(path): Path<String>,
-    req: Request<Body>,
-) -> Response {
-    let url = format!("{}/admin/{}", state.config.admin_api_url, path);
-    proxy::forward(&state, req, url, false).await
-}
-
 /// GET /auth/me — identity of the caller based on their API key.
 async fn auth_me(State(state): State<AppState>, req: Request<Body>) -> Response {
     let api_key = req
@@ -334,14 +324,6 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route(
             "/user/workspace-git",
             put(fwd!(admin, "/user/workspace-git")).delete(fwd!(admin, "/user/workspace-git")),
-        )
-        .route(
-            "/admin/*path",
-            get(forward_admin)
-                .post(forward_admin)
-                .put(forward_admin)
-                .delete(forward_admin)
-                .patch(forward_admin),
         )
         .route(
             "/mcp",

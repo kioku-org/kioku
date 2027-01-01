@@ -97,15 +97,6 @@ fn nav_icon(ui: &Ui, rect: egui::Rect, page: Page, color: C) {
             ".##..##.",
             "........",
         ],
-        Page::Admin => &[
-            "########",
-            "#......#",
-            "#.#..#.#",
-            "#..##..#",
-            "#......#",
-            ".#....#.",
-            "..####..",
-        ],
         _ => &[
             "########",
             "#......#",
@@ -225,7 +216,7 @@ fn primary(ui: &mut Ui, label: &str, enabled: bool) -> bool {
 fn field(ui: &mut Ui, value: &mut String, hint: &str, secret: bool) -> bool {
     let response = ui.add(
         TextEdit::singleline(value)
-            .hint_text(hint)
+            .hint_text(R::new(hint).color(C::from_rgb(78, 78, 78)))
             .password(secret)
             .desired_width(f32::INFINITY)
             .margin(10),
@@ -775,7 +766,6 @@ impl Dashboard {
             Page::Workspace => self.t("Workspace", "Ruang kerja"),
             Page::Settings => self.t("Account", "Akun"),
             Page::Webhook => "Webhook",
-            Page::Admin => "Admin",
             Page::Tools => "API & MCP",
         }
     }
@@ -786,11 +776,7 @@ impl Dashboard {
             Page::Knowledge,
             Page::Workspace,
             Page::Settings,
-            Page::Admin,
         ] {
-            if page == Page::Admin && self.profile["role"] != "admin" {
-                continue;
-            }
             if self.api.session.is_empty() && matches!(page, Page::Knowledge | Page::Workspace) {
                 continue;
             }
@@ -893,7 +879,6 @@ impl Dashboard {
             Page::Knowledge => self.knowledge(ctx, ui),
             Page::Workspace => self.workspace(ctx, ui),
             Page::Settings => self.settings(ctx, ui),
-            Page::Admin => self.admin(ctx, ui),
             Page::Webhook => self.webhook(ctx, ui),
             Page::Tools => self.tools(ui),
         }
