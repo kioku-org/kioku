@@ -943,7 +943,16 @@ impl Dashboard {
                     .id_salt(self.page)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        if self.profile.is_null() {
+                        if self.restoring {
+                            ui.add_space(((ui.available_height() - 160.) * 0.34).max(20.));
+                            ui.vertical_centered(|ui| {
+                                ui.allocate_ui_with_layout(vec2(348., 0.), Layout::top_down(Align::Center), |ui| {
+                                    pixel_animated_sprite(ui, &goldfish_animation(), 3.0, false);
+                                    ui.add_space(12.);
+                                    ui.label(R::new("Opening Kioku…").size(14.).color(MUTED));
+                                });
+                            });
+                        } else if self.profile.is_null() {
                             self.login_ui(ctx, ui)
                         } else {
                             self.content(ctx, ui)

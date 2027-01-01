@@ -61,6 +61,7 @@ pub struct Dashboard {
     pub(crate) signing_secret: String,
     pub(crate) confirm: String,
     pub(crate) next_poll: Option<Instant>,
+    pub(crate) restoring: bool,
 }
 
 pub fn text<'a>(v: &'a Value, key: &str) -> &'a str {
@@ -101,6 +102,7 @@ impl Dashboard {
     pub fn new(ctx: &egui::Context, origin: String) -> Self {
         crate::ui::style(ctx);
         let session = Api::restore_session();
+        let restoring = !session.is_empty();
         let mut dashboard = Self {
             api: Api {
                 origin: origin.trim_end_matches('/').to_owned(),
@@ -108,9 +110,10 @@ impl Dashboard {
                 ..Default::default()
             },
             bot: "Kioku".into(),
+            restoring,
             ..Default::default()
         };
-        if !dashboard.api.session.is_empty() {
+        if restoring {
             dashboard
                 .api
                 .call(ctx, Task::SignIn, "GET", "/hivemind/auth/me", Value::Null);
@@ -299,6 +302,9 @@ impl Dashboard {
                 Err(_) => Err("Request cancelled".into()),
             };
             self.api.pending = None;
+            if task == Task::SignIn {
+                self.restoring = false;
+            }
             self.confirm.clear();
             match res {
                 Ok(v) => self.received(ctx, task, v),
